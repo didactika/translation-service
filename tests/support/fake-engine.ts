@@ -1,11 +1,5 @@
 import http from "node:http";
-
-/** One call the fake engine received. */
-export interface FakeCall {
-    readonly method: string;
-    readonly path: string;
-    readonly body: Record<string, unknown> | null;
-}
+import type { FakeCall } from "./types/fake-engine.types";
 
 /** The port the tests reach the fake engine on; `ENGINE_URL` points at it. */
 export const FAKE_ENGINE_PORT = 58091;

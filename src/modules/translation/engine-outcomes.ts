@@ -1,7 +1,7 @@
 import type { ProcessQueue } from "@prisma/client";
 import { EngineError } from "../engine/engine.error";
 import type { RequestJobDetails } from "../../types/queue/process-details.types";
-import type { ProcessOutcome } from "../../types/queue/process-queue.types";
+import type { EngineVerdict } from "../../types/translation/engine-outcomes.types";
 
 /** The failure codes a request or a target language may end with, as the events tell them. */
 export const FAILURE_CODES: ReadonlySet<string> = new Set([
@@ -11,12 +11,6 @@ export const FAILURE_CODES: ReadonlySet<string> = new Set([
     "engine_unavailable",
     "retries_exhausted",
 ]);
-
-/** What a job does about an error of the engine. */
-export type EngineVerdict =
-    | { readonly action: "wait"; readonly outcome: ProcessOutcome }
-    | { readonly action: "retry"; readonly outcome: ProcessOutcome }
-    | { readonly action: "fail"; readonly code: string; readonly message: string; readonly retryable: boolean };
 
 /**
  * Decides what a job does about an error of the engine: wait without spending

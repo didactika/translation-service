@@ -1,4 +1,4 @@
-import type { ContentPart } from "../../modules/assembly/content-parts";
+import type { ContentPart } from "../assembly/content-parts.types";
 import type { RouteUsed } from "../translation/translation.types";
 
 /** What an event says of the request it belongs to; nothing else of the request travels. */

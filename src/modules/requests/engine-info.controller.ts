@@ -1,6 +1,7 @@
 import { Controller, Get } from "@nestjs/common";
 import { RequireScope } from "../auth/auth.decorators";
-import { EngineClient, type EngineCapacity, type EngineRoute } from "../engine/engine.client";
+import { EngineClient } from "../engine/engine.client";
+import type { EngineCapacity, EngineRoute } from "../../types/engine/engine.types";
 import { EngineError } from "../engine/engine.error";
 import { ProblemError } from "../../shared/http/problem.error";
 

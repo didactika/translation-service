@@ -10,7 +10,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from .models.base import TranslationModel
+from .protocols import TranslationModel
 from .models.fake import FakeModel
 
 ROMANCE_TAGS = {"es": "spa", "pt": "por", "fr": "fra", "it": "ita", "en": "eng", "de": "deu"}

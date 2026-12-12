@@ -3,16 +3,12 @@ import { RequestSource } from "@prisma/client";
 import { CurrentIdentity, RequireScope } from "../auth/auth.decorators";
 import { AuditService } from "../audit/audit.service";
 import { ImmediateTranslationSchema, LanguageCodeSchema, ResultQuerySchema, TranslationBodySchema, TranslationListQuerySchema } from "./request.schemas";
-import type { TranslationView } from "./request.views";
-import { ImmediateTranslationService, type ImmediateResult } from "./immediate-translation.service";
-import { RequestsService, type Requester } from "./requests.service";
+import type { Requester, TranslationView } from "../../types/requests/requests.types";
+import { ImmediateTranslationService } from "./immediate-translation.service";
+import type { ImmediateResult } from "../../types/requests/immediate-translation.types";
+import { RequestsService } from "./requests.service";
 import type { Identity } from "../../types/auth/identity.types";
-
-interface ReplyLike {
-    status(code: number): ReplyLike;
-    header(name: string, value: string): ReplyLike;
-    send(body: unknown): void;
-}
+import type { ReplyLike } from "../../types/http/http.types";
 
 /**
  * `/v1/translations`: the same requests as the orders, and the reading of their

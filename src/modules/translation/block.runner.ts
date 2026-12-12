@@ -3,7 +3,8 @@ import { BlockStatus, ProcessType, RequestStatus, TargetStatus, type Prisma, typ
 import { PrismaService } from "../../database/prisma.service";
 import { activeClient, runTransaction } from "../../database/transaction-context";
 import ContentUnitsBuilder from "../content/content-units";
-import { EngineClient, type EngineItem, type EngineTranslation } from "../engine/engine.client";
+import { EngineClient } from "../engine/engine.client";
+import type { EngineItem, EngineTranslation } from "../../types/engine/engine.types";
 import { EventOutbox } from "../events/event-outbox";
 import { ProcessQueueService } from "../queue/process-queue.service";
 import { RequestLedger } from "../requests/request-ledger";

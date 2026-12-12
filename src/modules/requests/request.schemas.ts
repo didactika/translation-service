@@ -84,15 +84,3 @@ export const TranslationListQuerySchema = PageQuerySchema.extend({
 export const ResultQuerySchema = z.object({
     format: z.enum(["json", "vtt", "srt", "text"]).default("json"),
 }).strict();
-
-export type TranslationBody = z.infer<typeof TranslationBodySchema>;
-
-export type TranslateContentOrder = z.infer<typeof TranslateContentOrderSchema>;
-
-export type CancelTranslationOrder = z.infer<typeof CancelTranslationOrderSchema>;
-
-export type ImmediateTranslation = z.infer<typeof ImmediateTranslationSchema>;
-
-export type TranslationListQuery = z.infer<typeof TranslationListQuerySchema>;
-
-export type ResultQuery = z.infer<typeof ResultQuerySchema>;

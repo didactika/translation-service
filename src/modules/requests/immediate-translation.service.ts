@@ -1,17 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { ProblemError } from "../../shared/http/problem.error";
-import { EngineClient, type EngineTranslation } from "../engine/engine.client";
+import { EngineClient } from "../engine/engine.client";
+import type { EngineTranslation } from "../../types/engine/engine.types";
 import { EngineError } from "../engine/engine.error";
-import type { ImmediateTranslation } from "./request.schemas";
-
-/** The answer of `POST /v1/translate`. */
-export interface ImmediateResult {
-    readonly source_language: string;
-    readonly target_language: string;
-    readonly texts: string[];
-    readonly route: { model: string; score: number | null };
-}
+import type { ImmediateTranslation } from "../../types/requests/requests.types";
+import type { ImmediateResult } from "../../types/requests/immediate-translation.types";
 
 /**
  * Translates short loose texts at once, without storing anything, like an

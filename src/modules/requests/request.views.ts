@@ -1,56 +1,9 @@
 import type { Request, Result, Target } from "@prisma/client";
 import ContentParts from "../assembly/content-parts";
-import type { HistoryEntry } from "./request-ledger";
+import type { HistoryEntry } from "../../types/requests/request-ledger.types";
 import type { FailureBody } from "../../types/events/event.types";
 import type { RouteUsed, SegmentItem, TextItem, TranslatedContent } from "../../types/translation/translation.types";
-
-/** A target language of a request, as the API shows it. */
-export interface TargetView {
-    language: string;
-    status: string;
-    blocks: { total: number; done: number };
-    copied: number;
-    untranslated: number;
-    routes: RouteUsed[];
-    failure: FailureBody | null;
-    finished_at: string | null;
-}
-
-/** A request as the API shows it. */
-export interface TranslationView {
-    uuid: string;
-    reference: string | null;
-    priority: string;
-    source: string;
-    status: string;
-    source_language: string;
-    kind: string;
-    units: number;
-    characters: number;
-    targets: TargetView[];
-    failure: FailureBody | null;
-    history: HistoryEntry[];
-    created_at: string;
-    started_at: string | null;
-    finished_at: string | null;
-}
-
-/** A result as `GET /v1/translations/{uuid}/targets/{language}/result` gives it in JSON. */
-export interface ResultView {
-    request: { uuid: string; reference: string | null };
-    target: {
-        language: string;
-        routes: RouteUsed[];
-        copied: number;
-        untranslated: number;
-        item_count: number;
-        sha256: string;
-        bytes: number;
-        content: TranslatedContent;
-    };
-    metrics: { compute_ms: number };
-    expires_at: string;
-}
+import type { ResultView, TargetView, TranslationView } from "../../types/requests/requests.types";
 
 /** Turns rows into what the API answers. */
 export default class RequestViews {

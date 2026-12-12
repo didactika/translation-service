@@ -6,12 +6,8 @@ import { AssemblyRunner } from "../../src/modules/translation/assembly.runner";
 import { BlockRunner } from "../../src/modules/translation/block.runner";
 import { PlanRunner } from "../../src/modules/translation/plan.runner";
 import { RetentionRunner } from "../../src/modules/worker/runners/retention.runner";
-import type { ProcessOutcome, ProcessRunner } from "../../src/types/queue/process-queue.types";
-
-/** An outcome with the type of the job it belongs to. */
-export interface DrainedOutcome extends ProcessOutcome {
-    readonly type: ProcessType;
-}
+import type { ProcessRunner } from "../../src/types/queue/process-queue.types";
+import type { DrainedOutcome } from "./types/queue-drain.types";
 
 /**
  * Runs queued jobs one by one, in the order they were queued, until none is

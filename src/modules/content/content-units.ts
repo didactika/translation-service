@@ -1,11 +1,6 @@
-import DocumentCodec, { type ParsedDocument } from "./document-codec";
-import type { Content, SegmentItem, TextItem, TranslatedContent, Unit } from "../../types/translation/translation.types";
-
-/** The units of a content, and the document taken apart when it is one. */
-export interface ContentUnits {
-    readonly units: readonly Unit[];
-    readonly document: ParsedDocument | null;
-}
+import DocumentCodec from "./document-codec";
+import type { Content, SegmentItem, TextItem, TranslatedContent } from "../../types/translation/translation.types";
+import type { ContentUnits } from "../../types/content/content-units.types";
 
 /**
  * Turns any content into units to translate, each in its source language, and

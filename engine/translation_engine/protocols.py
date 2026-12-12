@@ -1,8 +1,8 @@
-"""The interface every translation model implements."""
+"""The contracts of the engine: what a translation model must offer."""
 
 from typing import Protocol
 
-from ..text import Translation
+from .text import Translation
 
 
 class TranslationModel(Protocol):

@@ -5,24 +5,16 @@ import { PrismaService } from "../../database/prisma.service";
 import { activeClient, runTransaction } from "../../database/transaction-context";
 import BlockPlanner from "../content/block-planner";
 import ContentUnitsBuilder from "../content/content-units";
-import { EngineClient, type EngineRoute } from "../engine/engine.client";
+import { EngineClient } from "../engine/engine.client";
+import type { EngineRoute } from "../../types/engine/engine.types";
 import { ProcessQueueService } from "../queue/process-queue.service";
 import { RequestLedger } from "../requests/request-ledger";
 import { QUEUE_PRIORITY } from "../requests/requests.service";
 import EngineOutcomes from "./engine-outcomes";
 import type { RequestJobDetails } from "../../types/queue/process-details.types";
 import type { ProcessOutcome, ProcessRunner } from "../../types/queue/process-queue.types";
-import type { Content, RouteUsed, Unit } from "../../types/translation/translation.types";
-
-/** What the plan decided for one target language. */
-interface TargetPlan {
-    readonly language: string;
-    readonly blocks: ReturnType<typeof BlockPlanner.plan>;
-    readonly copied: number;
-    readonly untranslated: number;
-    readonly routes: RouteUsed[];
-    readonly unsupported: boolean;
-}
+import type { Content, Unit } from "../../types/translation/translation.types";
+import type { TargetPlan } from "../../types/translation/plan.types";
 
 /**
  * `TRANSLATION_PLAN`: for every target language and every source language of

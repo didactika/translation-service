@@ -10,13 +10,6 @@ export const ACTIVE_STATUSES: readonly RequestStatus[] = [RequestStatus.QUEUED, 
 /** The statuses of a target language that is still being worked on. */
 export const OPEN_TARGET_STATUSES: readonly TargetStatus[] = [TargetStatus.PENDING, TargetStatus.TRANSLATING, TargetStatus.ASSEMBLING];
 
-/** One step of the history of a request. */
-export interface HistoryEntry {
-    readonly status: string;
-    readonly at: string;
-    readonly reason?: string;
-}
-
 /**
  * The only place that moves a request, or one of its target languages, from
  * one status to another. Every move is conditional on the status the caller
