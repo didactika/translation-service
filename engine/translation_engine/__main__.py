@@ -31,7 +31,8 @@ def main() -> None:
     engine = TranslationEngine(plan, catalogue)
     ready = threading.Event()
     server = serve(engine, config, ready)
-    print(f"[engine] {plan.describe()}", flush=True)
+    tokens = max((getattr(model, "batch_tokens", 0) for model in catalogue.models.values()), default=0)
+    print(f"[engine] {plan.describe()}, batches of up to {tokens} tokens", flush=True)
 
     def load() -> None:
         for model in catalogue.models.values():

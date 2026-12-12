@@ -34,7 +34,7 @@ class Plan:
         :returns: The description.
         """
         memory = f"{self.memory_bytes / 1024**3:.1f} GiB" if self.memory_bytes else "unknown memory"
-        return f"{self.cores} cores, {memory}: {self.slots} slots x {self.threads_per_slot} threads, batches of {self.batch_size}"
+        return f"{self.cores} cores, {memory}: {self.slots} slots x {self.threads_per_slot} threads"
 
 
 def _read(path: Path) -> Optional[str]:
