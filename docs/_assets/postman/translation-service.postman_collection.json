@@ -1,0 +1,3367 @@
+{
+  "info": {
+    "_postman_id": "d8ece6dc-1bdd-4cd7-a66c-a090bffc925b",
+    "name": "Translation service API",
+    "version": "1.0.0",
+    "description": "Contract of the HTTP API of the translation service. Everything that can be asked with an\norder on the message bus can be asked here with the same body, and read back afterwards:\nthe status and history of a request, the state of each target language and its result.\nShort loose texts can also be translated at once, like an online translator.\n\n**Access.** Every route asks for `Authorization: Bearer`, with scopes by action; the only\nexceptions are the health routes. Requests are limited by identity (`429`). A requester sees\nonly its own requests unless it has `translations:read_all`.\n\n**Requests.** `request.uuid` is chosen by the requester, or by the service when left out. A\nrepeated `request.uuid` creates no new work. `request.reference` is an opaque text of the\nrequester, at most 200 characters, without secrets or personal data, given back unchanged.\n\n**Content.** `texts` (loose texts, each in the main language or in its own), `segments`\n(timed segments, whose times are kept) or `document` (plain text, Markdown or HTML, whose\nformat is kept). Each piece is translated from its own language by the best route of the\nengine; what is already in the target language is copied; a secondary language without a\nroute is left as it is and counted as `untranslated`.\n\n**Conventions.** Every identifier that is a uuid is called `uuid`; no internal database\nidentifier is ever returned. Lists are paged with a cursor. Errors use\n`application/problem+json`.\n\nEvery example uses invented data.\n\n\nWritten from docs/api/openapi.yaml by tools/build-postman.mjs. Set the variables `baseUrl` and `key` of the collection before sending a request.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{key}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "description": "Where the API answers."
+    },
+    {
+      "key": "key",
+      "value": "",
+      "description": "A service key or a JWT with the scopes of the requests you send."
+    }
+  ],
+  "item": [
+    {
+      "name": "translations",
+      "description": "Asking for, reading and canceling translations",
+      "item": [
+        {
+          "name": "Ask for a translation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/translations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "translations"
+              ]
+            },
+            "description": "The same body as the order `translate_content`, without its envelope. Stores the request and queues its plan in one transaction. A repeated `request.uuid` answers `200` with the request that already exists and creates no new work; one used by another requester answers `409`.\n\nScope: translations:write.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"request\": {\n    \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n    \"reference\": \"course-2026/unit-01\",\n    \"priority\": \"normal\"\n  },\n  \"source_language\": \"es\",\n  \"target_languages\": [\n    \"en\",\n    \"fr\"\n  ],\n  \"content\": {\n    \"type\": \"segments\",\n    \"items\": [\n      {\n        \"start_ms\": 1200,\n        \"end_ms\": 4380,\n        \"text\": \"Bienvenidos a la primera sesión del curso.\"\n      },\n      {\n        \"start_ms\": 8400,\n        \"end_ms\": 11900,\n        \"text\": \"Let us start with the reading list.\",\n        \"language\": \"en\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 existing",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations"
+                  ]
+                },
+                "description": "The same body as the order `translate_content`, without its envelope. Stores the request and queues its plan in one transaction. A repeated `request.uuid` answers `200` with the request that already exists and creates no new work; one used by another requester answers `409`.\n\nScope: translations:write.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"request\": {\n    \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n    \"reference\": \"course-2026/unit-01\",\n    \"priority\": \"normal\"\n  },\n  \"source_language\": \"es\",\n  \"target_languages\": [\n    \"en\",\n    \"fr\"\n  ],\n  \"content\": {\n    \"type\": \"segments\",\n    \"items\": [\n      {\n        \"start_ms\": 1200,\n        \"end_ms\": 4380,\n        \"text\": \"Bienvenidos a la primera sesión del curso.\"\n      },\n      {\n        \"start_ms\": 8400,\n        \"end_ms\": 11900,\n        \"text\": \"Let us start with the reading list.\",\n        \"language\": \"en\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n  \"reference\": \"course-2026/unit-01\",\n  \"priority\": \"normal\",\n  \"source\": \"api\",\n  \"status\": \"completed\",\n  \"source_language\": \"es\",\n  \"kind\": \"segments\",\n  \"units\": 2,\n  \"characters\": 77,\n  \"targets\": [\n    {\n      \"language\": \"en\",\n      \"status\": \"done\",\n      \"blocks\": {\n        \"total\": 1,\n        \"done\": 1\n      },\n      \"copied\": 1,\n      \"untranslated\": 0,\n      \"routes\": [\n        {\n          \"source\": \"es\",\n          \"model\": \"opus-mt-es-en\",\n          \"score\": 0.93\n        }\n      ],\n      \"failure\": null,\n      \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n    },\n    {\n      \"language\": \"it\",\n      \"status\": \"failed\",\n      \"blocks\": {\n        \"total\": 0,\n        \"done\": 0\n      },\n      \"copied\": 0,\n      \"untranslated\": 0,\n      \"routes\": [],\n      \"failure\": {\n        \"reason_code\": \"pair_unsupported\",\n        \"message\": \"No route translates es into it.\",\n        \"retryable\": false,\n        \"attempts\": 1\n      },\n      \"finished_at\": \"2026-12-11T09:00:01.300Z\"\n    }\n  ],\n  \"failure\": null,\n  \"history\": [\n    {\n      \"status\": \"queued\",\n      \"at\": \"2026-12-11T09:00:01.000Z\"\n    },\n    {\n      \"status\": \"planning\",\n      \"at\": \"2026-12-11T09:00:01.100Z\"\n    },\n    {\n      \"status\": \"translating\",\n      \"at\": \"2026-12-11T09:00:01.300Z\"\n    },\n    {\n      \"status\": \"completed\",\n      \"at\": \"2026-12-11T09:00:04.210Z\"\n    }\n  ],\n  \"created_at\": \"2026-12-11T09:00:01.000Z\",\n  \"started_at\": \"2026-12-11T09:00:01.400Z\",\n  \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n}"
+            },
+            {
+              "name": "201 queued",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations"
+                  ]
+                },
+                "description": "The same body as the order `translate_content`, without its envelope. Stores the request and queues its plan in one transaction. A repeated `request.uuid` answers `200` with the request that already exists and creates no new work; one used by another requester answers `409`.\n\nScope: translations:write.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"request\": {\n    \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n    \"reference\": \"course-2026/unit-01\",\n    \"priority\": \"normal\"\n  },\n  \"source_language\": \"es\",\n  \"target_languages\": [\n    \"en\",\n    \"fr\"\n  ],\n  \"content\": {\n    \"type\": \"segments\",\n    \"items\": [\n      {\n        \"start_ms\": 1200,\n        \"end_ms\": 4380,\n        \"text\": \"Bienvenidos a la primera sesión del curso.\"\n      },\n      {\n        \"start_ms\": 8400,\n        \"end_ms\": 11900,\n        \"text\": \"Let us start with the reading list.\",\n        \"language\": \"en\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n  \"reference\": \"course-2026/unit-01\",\n  \"priority\": \"normal\",\n  \"source\": \"api\",\n  \"status\": \"queued\",\n  \"source_language\": \"es\",\n  \"kind\": \"segments\",\n  \"units\": 2,\n  \"characters\": 77,\n  \"targets\": [\n    {\n      \"language\": \"en\",\n      \"status\": \"pending\",\n      \"blocks\": {\n        \"total\": 0,\n        \"done\": 0\n      },\n      \"copied\": 0,\n      \"untranslated\": 0,\n      \"routes\": [],\n      \"failure\": null,\n      \"finished_at\": null\n    },\n    {\n      \"language\": \"fr\",\n      \"status\": \"pending\",\n      \"blocks\": {\n        \"total\": 0,\n        \"done\": 0\n      },\n      \"copied\": 0,\n      \"untranslated\": 0,\n      \"routes\": [],\n      \"failure\": null,\n      \"finished_at\": null\n    }\n  ],\n  \"failure\": null,\n  \"history\": [\n    {\n      \"status\": \"queued\",\n      \"at\": \"2026-12-11T09:00:01.000Z\"\n    }\n  ],\n  \"created_at\": \"2026-12-11T09:00:01.000Z\",\n  \"started_at\": null,\n  \"finished_at\": null\n}"
+            },
+            {
+              "name": "400 invalid",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations"
+                  ]
+                },
+                "description": "The same body as the order `translate_content`, without its envelope. Stores the request and queues its plan in one transaction. A repeated `request.uuid` answers `200` with the request that already exists and creates no new work; one used by another requester answers `409`.\n\nScope: translations:write.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"request\": {\n    \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n    \"reference\": \"course-2026/unit-01\",\n    \"priority\": \"normal\"\n  },\n  \"source_language\": \"es\",\n  \"target_languages\": [\n    \"en\",\n    \"fr\"\n  ],\n  \"content\": {\n    \"type\": \"segments\",\n    \"items\": [\n      {\n        \"start_ms\": 1200,\n        \"end_ms\": 4380,\n        \"text\": \"Bienvenidos a la primera sesión del curso.\"\n      },\n      {\n        \"start_ms\": 8400,\n        \"end_ms\": 11900,\n        \"text\": \"Let us start with the reading list.\",\n        \"language\": \"en\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/invalid-request\",\n  \"title\": \"Invalid request\",\n  \"status\": 400,\n  \"detail\": \"content.type: Invalid input\",\n  \"code\": \"invalid_request\"\n}"
+            },
+            {
+              "name": "401 unauthorized",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations"
+                  ]
+                },
+                "description": "The same body as the order `translate_content`, without its envelope. Stores the request and queues its plan in one transaction. A repeated `request.uuid` answers `200` with the request that already exists and creates no new work; one used by another requester answers `409`.\n\nScope: translations:write.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"request\": {\n    \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n    \"reference\": \"course-2026/unit-01\",\n    \"priority\": \"normal\"\n  },\n  \"source_language\": \"es\",\n  \"target_languages\": [\n    \"en\",\n    \"fr\"\n  ],\n  \"content\": {\n    \"type\": \"segments\",\n    \"items\": [\n      {\n        \"start_ms\": 1200,\n        \"end_ms\": 4380,\n        \"text\": \"Bienvenidos a la primera sesión del curso.\"\n      },\n      {\n        \"start_ms\": 8400,\n        \"end_ms\": 11900,\n        \"text\": \"Let us start with the reading list.\",\n        \"language\": \"en\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/unauthorized\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"A valid service key or token is required.\",\n  \"code\": \"unauthorized\"\n}"
+            },
+            {
+              "name": "403 forbidden",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations"
+                  ]
+                },
+                "description": "The same body as the order `translate_content`, without its envelope. Stores the request and queues its plan in one transaction. A repeated `request.uuid` answers `200` with the request that already exists and creates no new work; one used by another requester answers `409`.\n\nScope: translations:write.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"request\": {\n    \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n    \"reference\": \"course-2026/unit-01\",\n    \"priority\": \"normal\"\n  },\n  \"source_language\": \"es\",\n  \"target_languages\": [\n    \"en\",\n    \"fr\"\n  ],\n  \"content\": {\n    \"type\": \"segments\",\n    \"items\": [\n      {\n        \"start_ms\": 1200,\n        \"end_ms\": 4380,\n        \"text\": \"Bienvenidos a la primera sesión del curso.\"\n      },\n      {\n        \"start_ms\": 8400,\n        \"end_ms\": 11900,\n        \"text\": \"Let us start with the reading list.\",\n        \"language\": \"en\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/insufficient-scope\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"detail\": \"This operation needs the scope translations:write.\",\n  \"code\": \"insufficient_scope\"\n}"
+            },
+            {
+              "name": "409 taken",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations"
+                  ]
+                },
+                "description": "The same body as the order `translate_content`, without its envelope. Stores the request and queues its plan in one transaction. A repeated `request.uuid` answers `200` with the request that already exists and creates no new work; one used by another requester answers `409`.\n\nScope: translations:write.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"request\": {\n    \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n    \"reference\": \"course-2026/unit-01\",\n    \"priority\": \"normal\"\n  },\n  \"source_language\": \"es\",\n  \"target_languages\": [\n    \"en\",\n    \"fr\"\n  ],\n  \"content\": {\n    \"type\": \"segments\",\n    \"items\": [\n      {\n        \"start_ms\": 1200,\n        \"end_ms\": 4380,\n        \"text\": \"Bienvenidos a la primera sesión del curso.\"\n      },\n      {\n        \"start_ms\": 8400,\n        \"end_ms\": 11900,\n        \"text\": \"Let us start with the reading list.\",\n        \"language\": \"en\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/request-uuid-taken\",\n  \"title\": \"Conflict\",\n  \"status\": 409,\n  \"detail\": \"Another requester already used this request.uuid.\",\n  \"code\": \"request_uuid_taken\"\n}"
+            },
+            {
+              "name": "422 tooLarge",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations"
+                  ]
+                },
+                "description": "The same body as the order `translate_content`, without its envelope. Stores the request and queues its plan in one transaction. A repeated `request.uuid` answers `200` with the request that already exists and creates no new work; one used by another requester answers `409`.\n\nScope: translations:write.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"request\": {\n    \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n    \"reference\": \"course-2026/unit-01\",\n    \"priority\": \"normal\"\n  },\n  \"source_language\": \"es\",\n  \"target_languages\": [\n    \"en\",\n    \"fr\"\n  ],\n  \"content\": {\n    \"type\": \"segments\",\n    \"items\": [\n      {\n        \"start_ms\": 1200,\n        \"end_ms\": 4380,\n        \"text\": \"Bienvenidos a la primera sesión del curso.\"\n      },\n      {\n        \"start_ms\": 8400,\n        \"end_ms\": 11900,\n        \"text\": \"Let us start with the reading list.\",\n        \"language\": \"en\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/content-too-large\",\n  \"title\": \"Unprocessable content\",\n  \"status\": 422,\n  \"detail\": \"The content has 60000 pieces to translate; at most 50000.\",\n  \"code\": \"content_too_large\"\n}"
+            },
+            {
+              "name": "429 limited",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations"
+                  ]
+                },
+                "description": "The same body as the order `translate_content`, without its envelope. Stores the request and queues its plan in one transaction. A repeated `request.uuid` answers `200` with the request that already exists and creates no new work; one used by another requester answers `409`.\n\nScope: translations:write.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"request\": {\n    \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n    \"reference\": \"course-2026/unit-01\",\n    \"priority\": \"normal\"\n  },\n  \"source_language\": \"es\",\n  \"target_languages\": [\n    \"en\",\n    \"fr\"\n  ],\n  \"content\": {\n    \"type\": \"segments\",\n    \"items\": [\n      {\n        \"start_ms\": 1200,\n        \"end_ms\": 4380,\n        \"text\": \"Bienvenidos a la primera sesión del curso.\"\n      },\n      {\n        \"start_ms\": 8400,\n        \"end_ms\": 11900,\n        \"text\": \"Let us start with the reading list.\",\n        \"language\": \"en\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/rate-limited\",\n  \"title\": \"Too many requests\",\n  \"status\": 429,\n  \"detail\": \"Too many requests; try again later.\",\n  \"code\": \"rate_limited\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Ask for a translation (A Markdown document)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/translations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "translations"
+              ]
+            },
+            "description": "The same body as the order `translate_content`, without its envelope. Stores the request and queues its plan in one transaction. A repeated `request.uuid` answers `200` with the request that already exists and creates no new work; one used by another requester answers `409`.\n\nScope: translations:write.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source_language\": \"es\",\n  \"target_languages\": [\n    \"en\"\n  ],\n  \"content\": {\n    \"type\": \"document\",\n    \"format\": \"markdown\",\n    \"text\": \"# Bienvenida\\n\\nLee [la guía](https://docs.example.org/guia) antes.\\n\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ask for a translation (Loose texts)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/translations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "translations"
+              ]
+            },
+            "description": "The same body as the order `translate_content`, without its envelope. Stores the request and queues its plan in one transaction. A repeated `request.uuid` answers `200` with the request that already exists and creates no new work; one used by another requester answers `409`.\n\nScope: translations:write.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source_language\": \"es\",\n  \"target_languages\": [\n    \"pt\"\n  ],\n  \"content\": {\n    \"type\": \"texts\",\n    \"items\": [\n      \"Guardar\",\n      \"Cancelar\",\n      {\n        \"text\": \"Upload\",\n        \"language\": \"en\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List translations, newest first",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/translations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "translations"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50",
+                  "description": "Size of the page.",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMC4wMDBaIiwidXVpZCI6IjViMGM5YTUyLTdmMWUtNGM1OC05ZDBhLTJmNmYzZjFmOGExMSJ9",
+                  "description": "The `next_cursor` of the previous page.",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "completed",
+                  "description": "Only the translations in this status.",
+                  "disabled": true
+                },
+                {
+                  "key": "reference",
+                  "value": "course-2026/unit-01",
+                  "description": "Only the translations with this `request.reference`.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Scope: translations:read."
+          },
+          "response": [
+            {
+              "name": "200 page",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "50",
+                      "description": "Size of the page.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMC4wMDBaIiwidXVpZCI6IjViMGM5YTUyLTdmMWUtNGM1OC05ZDBhLTJmNmYzZjFmOGExMSJ9",
+                      "description": "The `next_cursor` of the previous page.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "completed",
+                      "description": "Only the translations in this status.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "reference",
+                      "value": "course-2026/unit-01",
+                      "description": "Only the translations with this `request.reference`.",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Scope: translations:read."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"items\": [\n    {\n      \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n      \"reference\": \"course-2026/unit-01\",\n      \"priority\": \"normal\",\n      \"source\": \"api\",\n      \"status\": \"completed\",\n      \"source_language\": \"es\",\n      \"kind\": \"segments\",\n      \"units\": 2,\n      \"characters\": 77,\n      \"targets\": [\n        {\n          \"language\": \"en\",\n          \"status\": \"done\",\n          \"blocks\": {\n            \"total\": 1,\n            \"done\": 1\n          },\n          \"copied\": 1,\n          \"untranslated\": 0,\n          \"routes\": [\n            {\n              \"source\": \"es\",\n              \"model\": \"opus-mt-es-en\",\n              \"score\": 0.91\n            }\n          ],\n          \"failure\": null,\n          \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n        }\n      ],\n      \"failure\": null,\n      \"history\": [\n        {\n          \"status\": \"queued\",\n          \"at\": \"2026-12-11T09:00:01.000Z\"\n        },\n        {\n          \"status\": \"completed\",\n          \"at\": \"2026-12-11T09:00:04.210Z\"\n        }\n      ],\n      \"created_at\": \"2026-12-11T09:00:01.000Z\",\n      \"started_at\": \"2026-12-11T09:00:01.400Z\",\n      \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n    }\n  ],\n  \"next_cursor\": null\n}"
+            },
+            {
+              "name": "400 invalid",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "50",
+                      "description": "Size of the page.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMC4wMDBaIiwidXVpZCI6IjViMGM5YTUyLTdmMWUtNGM1OC05ZDBhLTJmNmYzZjFmOGExMSJ9",
+                      "description": "The `next_cursor` of the previous page.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "completed",
+                      "description": "Only the translations in this status.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "reference",
+                      "value": "course-2026/unit-01",
+                      "description": "Only the translations with this `request.reference`.",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Scope: translations:read."
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/invalid-request\",\n  \"title\": \"Invalid request\",\n  \"status\": 400,\n  \"detail\": \"content.type: Invalid input\",\n  \"code\": \"invalid_request\"\n}"
+            },
+            {
+              "name": "401 unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "50",
+                      "description": "Size of the page.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMC4wMDBaIiwidXVpZCI6IjViMGM5YTUyLTdmMWUtNGM1OC05ZDBhLTJmNmYzZjFmOGExMSJ9",
+                      "description": "The `next_cursor` of the previous page.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "completed",
+                      "description": "Only the translations in this status.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "reference",
+                      "value": "course-2026/unit-01",
+                      "description": "Only the translations with this `request.reference`.",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Scope: translations:read."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/unauthorized\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"A valid service key or token is required.\",\n  \"code\": \"unauthorized\"\n}"
+            },
+            {
+              "name": "403 forbidden",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "50",
+                      "description": "Size of the page.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMC4wMDBaIiwidXVpZCI6IjViMGM5YTUyLTdmMWUtNGM1OC05ZDBhLTJmNmYzZjFmOGExMSJ9",
+                      "description": "The `next_cursor` of the previous page.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "completed",
+                      "description": "Only the translations in this status.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "reference",
+                      "value": "course-2026/unit-01",
+                      "description": "Only the translations with this `request.reference`.",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Scope: translations:read."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/insufficient-scope\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"detail\": \"This operation needs the scope translations:write.\",\n  \"code\": \"insufficient_scope\"\n}"
+            },
+            {
+              "name": "429 limited",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "50",
+                      "description": "Size of the page.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMC4wMDBaIiwidXVpZCI6IjViMGM5YTUyLTdmMWUtNGM1OC05ZDBhLTJmNmYzZjFmOGExMSJ9",
+                      "description": "The `next_cursor` of the previous page.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "completed",
+                      "description": "Only the translations in this status.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "reference",
+                      "value": "course-2026/unit-01",
+                      "description": "Only the translations with this `request.reference`.",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Scope: translations:read."
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/rate-limited\",\n  \"title\": \"Too many requests\",\n  \"status\": 429,\n  \"detail\": \"Too many requests; try again later.\",\n  \"code\": \"rate_limited\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Read a translation: status, history and the state of each target language",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/translations/:uuid",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "translations",
+                ":uuid"
+              ],
+              "variable": [
+                {
+                  "key": "uuid",
+                  "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                  "description": "The `request.uuid` of the translation."
+                }
+              ]
+            },
+            "description": "Scope: translations:read."
+          },
+          "response": [
+            {
+              "name": "200 completed",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid"
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    }
+                  ]
+                },
+                "description": "Scope: translations:read."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n  \"reference\": \"course-2026/unit-01\",\n  \"priority\": \"normal\",\n  \"source\": \"api\",\n  \"status\": \"completed\",\n  \"source_language\": \"es\",\n  \"kind\": \"segments\",\n  \"units\": 2,\n  \"characters\": 77,\n  \"targets\": [\n    {\n      \"language\": \"en\",\n      \"status\": \"done\",\n      \"blocks\": {\n        \"total\": 1,\n        \"done\": 1\n      },\n      \"copied\": 1,\n      \"untranslated\": 0,\n      \"routes\": [\n        {\n          \"source\": \"es\",\n          \"model\": \"opus-mt-es-en\",\n          \"score\": 0.93\n        }\n      ],\n      \"failure\": null,\n      \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n    },\n    {\n      \"language\": \"it\",\n      \"status\": \"failed\",\n      \"blocks\": {\n        \"total\": 0,\n        \"done\": 0\n      },\n      \"copied\": 0,\n      \"untranslated\": 0,\n      \"routes\": [],\n      \"failure\": {\n        \"reason_code\": \"pair_unsupported\",\n        \"message\": \"No route translates es into it.\",\n        \"retryable\": false,\n        \"attempts\": 1\n      },\n      \"finished_at\": \"2026-12-11T09:00:01.300Z\"\n    }\n  ],\n  \"failure\": null,\n  \"history\": [\n    {\n      \"status\": \"queued\",\n      \"at\": \"2026-12-11T09:00:01.000Z\"\n    },\n    {\n      \"status\": \"planning\",\n      \"at\": \"2026-12-11T09:00:01.100Z\"\n    },\n    {\n      \"status\": \"translating\",\n      \"at\": \"2026-12-11T09:00:01.300Z\"\n    },\n    {\n      \"status\": \"completed\",\n      \"at\": \"2026-12-11T09:00:04.210Z\"\n    }\n  ],\n  \"created_at\": \"2026-12-11T09:00:01.000Z\",\n  \"started_at\": \"2026-12-11T09:00:01.400Z\",\n  \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n}"
+            },
+            {
+              "name": "400 invalid",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid"
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    }
+                  ]
+                },
+                "description": "Scope: translations:read."
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/invalid-request\",\n  \"title\": \"Invalid request\",\n  \"status\": 400,\n  \"detail\": \"content.type: Invalid input\",\n  \"code\": \"invalid_request\"\n}"
+            },
+            {
+              "name": "401 unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid"
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    }
+                  ]
+                },
+                "description": "Scope: translations:read."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/unauthorized\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"A valid service key or token is required.\",\n  \"code\": \"unauthorized\"\n}"
+            },
+            {
+              "name": "403 forbidden",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid"
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    }
+                  ]
+                },
+                "description": "Scope: translations:read."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/insufficient-scope\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"detail\": \"This operation needs the scope translations:write.\",\n  \"code\": \"insufficient_scope\"\n}"
+            },
+            {
+              "name": "404 notFound",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid"
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    }
+                  ]
+                },
+                "description": "Scope: translations:read."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/not-found\",\n  \"title\": \"Not found\",\n  \"status\": 404,\n  \"detail\": \"Translation not found.\",\n  \"code\": \"not_found\"\n}"
+            },
+            {
+              "name": "429 limited",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid"
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    }
+                  ]
+                },
+                "description": "Scope: translations:read."
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/rate-limited\",\n  \"title\": \"Too many requests\",\n  \"status\": 429,\n  \"detail\": \"Too many requests; try again later.\",\n  \"code\": \"rate_limited\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Cancel a translation and erase what is left of it",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/translations/:uuid",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "translations",
+                ":uuid"
+              ],
+              "variable": [
+                {
+                  "key": "uuid",
+                  "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                  "description": "The `request.uuid` of the translation."
+                }
+              ]
+            },
+            "description": "The same as the order `cancel_translation`. Blocks that have not started are skipped; the content and every result are deleted at once. Canceling a translation already canceled changes nothing.\n\nScope: translations:write."
+          },
+          "response": [
+            {
+              "name": "202 canceled",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid"
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    }
+                  ]
+                },
+                "description": "The same as the order `cancel_translation`. Blocks that have not started are skipped; the content and every result are deleted at once. Canceling a translation already canceled changes nothing.\n\nScope: translations:write."
+              },
+              "status": "Accepted",
+              "code": 202,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"uuid\": \"ec786b8e-9100-44af-aea7-63057c93d17b\",\n  \"reference\": \"example-100002\",\n  \"priority\": \"low\",\n  \"source\": \"api\",\n  \"status\": \"canceled\",\n  \"source_language\": \"es\",\n  \"kind\": \"document\",\n  \"units\": 120,\n  \"characters\": 18240,\n  \"targets\": [\n    {\n      \"language\": \"en\",\n      \"status\": \"canceled\",\n      \"blocks\": {\n        \"total\": 1,\n        \"done\": 0\n      },\n      \"copied\": 0,\n      \"untranslated\": 0,\n      \"routes\": [\n        {\n          \"source\": \"es\",\n          \"model\": \"opus-mt-es-en\",\n          \"score\": 0.93\n        }\n      ],\n      \"failure\": null,\n      \"finished_at\": \"2026-12-11T09:03:10.000Z\"\n    }\n  ],\n  \"failure\": null,\n  \"history\": [\n    {\n      \"status\": \"queued\",\n      \"at\": \"2026-12-11T09:02:00.000Z\"\n    },\n    {\n      \"status\": \"planning\",\n      \"at\": \"2026-12-11T09:02:00.100Z\"\n    },\n    {\n      \"status\": \"translating\",\n      \"at\": \"2026-12-11T09:02:00.300Z\"\n    },\n    {\n      \"status\": \"canceled\",\n      \"at\": \"2026-12-11T09:03:10.000Z\",\n      \"reason\": \"canceled\"\n    }\n  ],\n  \"created_at\": \"2026-12-11T09:02:00.000Z\",\n  \"started_at\": null,\n  \"finished_at\": \"2026-12-11T09:03:10.000Z\"\n}"
+            },
+            {
+              "name": "400 invalid",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid"
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    }
+                  ]
+                },
+                "description": "The same as the order `cancel_translation`. Blocks that have not started are skipped; the content and every result are deleted at once. Canceling a translation already canceled changes nothing.\n\nScope: translations:write."
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/invalid-request\",\n  \"title\": \"Invalid request\",\n  \"status\": 400,\n  \"detail\": \"content.type: Invalid input\",\n  \"code\": \"invalid_request\"\n}"
+            },
+            {
+              "name": "401 unauthorized",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid"
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    }
+                  ]
+                },
+                "description": "The same as the order `cancel_translation`. Blocks that have not started are skipped; the content and every result are deleted at once. Canceling a translation already canceled changes nothing.\n\nScope: translations:write."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/unauthorized\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"A valid service key or token is required.\",\n  \"code\": \"unauthorized\"\n}"
+            },
+            {
+              "name": "403 forbidden",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid"
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    }
+                  ]
+                },
+                "description": "The same as the order `cancel_translation`. Blocks that have not started are skipped; the content and every result are deleted at once. Canceling a translation already canceled changes nothing.\n\nScope: translations:write."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/insufficient-scope\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"detail\": \"This operation needs the scope translations:write.\",\n  \"code\": \"insufficient_scope\"\n}"
+            },
+            {
+              "name": "404 notFound",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid"
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    }
+                  ]
+                },
+                "description": "The same as the order `cancel_translation`. Blocks that have not started are skipped; the content and every result are deleted at once. Canceling a translation already canceled changes nothing.\n\nScope: translations:write."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/not-found\",\n  \"title\": \"Not found\",\n  \"status\": 404,\n  \"detail\": \"Translation not found.\",\n  \"code\": \"not_found\"\n}"
+            },
+            {
+              "name": "429 limited",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid"
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    }
+                  ]
+                },
+                "description": "The same as the order `cancel_translation`. Blocks that have not started are skipped; the content and every result are deleted at once. Canceling a translation already canceled changes nothing.\n\nScope: translations:write."
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/rate-limited\",\n  \"title\": \"Too many requests\",\n  \"status\": 429,\n  \"detail\": \"Too many requests; try again later.\",\n  \"code\": \"rate_limited\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Read the result of one target language",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/translations/:uuid/targets/:language/result",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "translations",
+                ":uuid",
+                "targets",
+                ":language",
+                "result"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "vtt",
+                  "description": "",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "uuid",
+                  "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                  "description": "The `request.uuid` of the translation."
+                },
+                {
+                  "key": "language",
+                  "value": "en",
+                  "description": "The target language."
+                }
+              ]
+            },
+            "description": "JSON always. Segments also as WebVTT, SubRip or text; loose texts as text, one per line; a document as text, in its own format (`text/plain`, `text/markdown` or `text/html`). The result exists once its language is done, until `RESULT_RETENTION_HOURS` after it.\n\nScope: translations:read."
+          },
+          "response": [
+            {
+              "name": "200 segments",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid/targets/:language/result",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid",
+                    "targets",
+                    ":language",
+                    "result"
+                  ],
+                  "query": [
+                    {
+                      "key": "format",
+                      "value": "vtt",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    },
+                    {
+                      "key": "language",
+                      "value": "en",
+                      "description": "The target language."
+                    }
+                  ]
+                },
+                "description": "JSON always. Segments also as WebVTT, SubRip or text; loose texts as text, one per line; a document as text, in its own format (`text/plain`, `text/markdown` or `text/html`). The result exists once its language is done, until `RESULT_RETENTION_HOURS` after it.\n\nScope: translations:read."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"request\": {\n    \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n    \"reference\": \"course-2026/unit-01\"\n  },\n  \"target\": {\n    \"language\": \"en\",\n    \"routes\": [\n      {\n        \"source\": \"es\",\n        \"model\": \"opus-mt-es-en\",\n        \"score\": 0.91\n      }\n    ],\n    \"copied\": 1,\n    \"untranslated\": 0,\n    \"item_count\": 2,\n    \"sha256\": \"91aba74923a6ef5c5c6c4d173cf5ea13d4963a26624b8de4bb006a99bf7bb59e\",\n    \"bytes\": 164,\n    \"content\": {\n      \"type\": \"segments\",\n      \"items\": [\n        {\n          \"start_ms\": 1200,\n          \"end_ms\": 4380,\n          \"text\": \"Welcome to the first session of the course.\"\n        },\n        {\n          \"start_ms\": 8400,\n          \"end_ms\": 11900,\n          \"text\": \"Let us start with the reading list.\"\n        }\n      ]\n    }\n  },\n  \"metrics\": {\n    \"compute_ms\": 412\n  },\n  \"expires_at\": \"2026-12-18T09:00:04.210Z\"\n}"
+            },
+            {
+              "name": "200 vtt",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid/targets/:language/result",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid",
+                    "targets",
+                    ":language",
+                    "result"
+                  ],
+                  "query": [
+                    {
+                      "key": "format",
+                      "value": "vtt",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    },
+                    {
+                      "key": "language",
+                      "value": "en",
+                      "description": "The target language."
+                    }
+                  ]
+                },
+                "description": "JSON always. Segments also as WebVTT, SubRip or text; loose texts as text, one per line; a document as text, in its own format (`text/plain`, `text/markdown` or `text/html`). The result exists once its language is done, until `RESULT_RETENTION_HOURS` after it.\n\nScope: translations:read."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/vtt"
+                }
+              ],
+              "body": "WEBVTT\n\n00:00:01.200 --> 00:00:04.380\nWelcome to the first session of the course.\n"
+            },
+            {
+              "name": "200 srt",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid/targets/:language/result",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid",
+                    "targets",
+                    ":language",
+                    "result"
+                  ],
+                  "query": [
+                    {
+                      "key": "format",
+                      "value": "vtt",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    },
+                    {
+                      "key": "language",
+                      "value": "en",
+                      "description": "The target language."
+                    }
+                  ]
+                },
+                "description": "JSON always. Segments also as WebVTT, SubRip or text; loose texts as text, one per line; a document as text, in its own format (`text/plain`, `text/markdown` or `text/html`). The result exists once its language is done, until `RESULT_RETENTION_HOURS` after it.\n\nScope: translations:read."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/x-subrip"
+                }
+              ],
+              "body": "1\n00:00:01,200 --> 00:00:04,380\nWelcome to the first session of the course.\n"
+            },
+            {
+              "name": "200 text",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid/targets/:language/result",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid",
+                    "targets",
+                    ":language",
+                    "result"
+                  ],
+                  "query": [
+                    {
+                      "key": "format",
+                      "value": "vtt",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    },
+                    {
+                      "key": "language",
+                      "value": "en",
+                      "description": "The target language."
+                    }
+                  ]
+                },
+                "description": "JSON always. Segments also as WebVTT, SubRip or text; loose texts as text, one per line; a document as text, in its own format (`text/plain`, `text/markdown` or `text/html`). The result exists once its language is done, until `RESULT_RETENTION_HOURS` after it.\n\nScope: translations:read."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "Welcome to the first session of the course.\n"
+            },
+            {
+              "name": "200 markdown",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid/targets/:language/result",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid",
+                    "targets",
+                    ":language",
+                    "result"
+                  ],
+                  "query": [
+                    {
+                      "key": "format",
+                      "value": "vtt",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    },
+                    {
+                      "key": "language",
+                      "value": "en",
+                      "description": "The target language."
+                    }
+                  ]
+                },
+                "description": "JSON always. Segments also as WebVTT, SubRip or text; loose texts as text, one per line; a document as text, in its own format (`text/plain`, `text/markdown` or `text/html`). The result exists once its language is done, until `RESULT_RETENTION_HOURS` after it.\n\nScope: translations:read."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/markdown"
+                }
+              ],
+              "body": "# Welcome\n\nRead [the guide](https://docs.example.org/guia) first.\n"
+            },
+            {
+              "name": "200 html",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid/targets/:language/result",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid",
+                    "targets",
+                    ":language",
+                    "result"
+                  ],
+                  "query": [
+                    {
+                      "key": "format",
+                      "value": "vtt",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    },
+                    {
+                      "key": "language",
+                      "value": "en",
+                      "description": "The target language."
+                    }
+                  ]
+                },
+                "description": "JSON always. Segments also as WebVTT, SubRip or text; loose texts as text, one per line; a document as text, in its own format (`text/plain`, `text/markdown` or `text/html`). The result exists once its language is done, until `RESULT_RETENTION_HOURS` after it.\n\nScope: translations:read."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/html"
+                }
+              ],
+              "body": "<p>Welcome to the <b>first</b> session.</p>"
+            },
+            {
+              "name": "400 invalid",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid/targets/:language/result",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid",
+                    "targets",
+                    ":language",
+                    "result"
+                  ],
+                  "query": [
+                    {
+                      "key": "format",
+                      "value": "vtt",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    },
+                    {
+                      "key": "language",
+                      "value": "en",
+                      "description": "The target language."
+                    }
+                  ]
+                },
+                "description": "JSON always. Segments also as WebVTT, SubRip or text; loose texts as text, one per line; a document as text, in its own format (`text/plain`, `text/markdown` or `text/html`). The result exists once its language is done, until `RESULT_RETENTION_HOURS` after it.\n\nScope: translations:read."
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/invalid-request\",\n  \"title\": \"Invalid request\",\n  \"status\": 400,\n  \"detail\": \"content.type: Invalid input\",\n  \"code\": \"invalid_request\"\n}"
+            },
+            {
+              "name": "401 unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid/targets/:language/result",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid",
+                    "targets",
+                    ":language",
+                    "result"
+                  ],
+                  "query": [
+                    {
+                      "key": "format",
+                      "value": "vtt",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    },
+                    {
+                      "key": "language",
+                      "value": "en",
+                      "description": "The target language."
+                    }
+                  ]
+                },
+                "description": "JSON always. Segments also as WebVTT, SubRip or text; loose texts as text, one per line; a document as text, in its own format (`text/plain`, `text/markdown` or `text/html`). The result exists once its language is done, until `RESULT_RETENTION_HOURS` after it.\n\nScope: translations:read."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/unauthorized\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"A valid service key or token is required.\",\n  \"code\": \"unauthorized\"\n}"
+            },
+            {
+              "name": "403 forbidden",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid/targets/:language/result",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid",
+                    "targets",
+                    ":language",
+                    "result"
+                  ],
+                  "query": [
+                    {
+                      "key": "format",
+                      "value": "vtt",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    },
+                    {
+                      "key": "language",
+                      "value": "en",
+                      "description": "The target language."
+                    }
+                  ]
+                },
+                "description": "JSON always. Segments also as WebVTT, SubRip or text; loose texts as text, one per line; a document as text, in its own format (`text/plain`, `text/markdown` or `text/html`). The result exists once its language is done, until `RESULT_RETENTION_HOURS` after it.\n\nScope: translations:read."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/insufficient-scope\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"detail\": \"This operation needs the scope translations:write.\",\n  \"code\": \"insufficient_scope\"\n}"
+            },
+            {
+              "name": "404 notFound",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid/targets/:language/result",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid",
+                    "targets",
+                    ":language",
+                    "result"
+                  ],
+                  "query": [
+                    {
+                      "key": "format",
+                      "value": "vtt",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    },
+                    {
+                      "key": "language",
+                      "value": "en",
+                      "description": "The target language."
+                    }
+                  ]
+                },
+                "description": "JSON always. Segments also as WebVTT, SubRip or text; loose texts as text, one per line; a document as text, in its own format (`text/plain`, `text/markdown` or `text/html`). The result exists once its language is done, until `RESULT_RETENTION_HOURS` after it.\n\nScope: translations:read."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/not-found\",\n  \"title\": \"Not found\",\n  \"status\": 404,\n  \"detail\": \"Translation not found.\",\n  \"code\": \"not_found\"\n}"
+            },
+            {
+              "name": "409 notReady",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid/targets/:language/result",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid",
+                    "targets",
+                    ":language",
+                    "result"
+                  ],
+                  "query": [
+                    {
+                      "key": "format",
+                      "value": "vtt",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    },
+                    {
+                      "key": "language",
+                      "value": "en",
+                      "description": "The target language."
+                    }
+                  ]
+                },
+                "description": "JSON always. Segments also as WebVTT, SubRip or text; loose texts as text, one per line; a document as text, in its own format (`text/plain`, `text/markdown` or `text/html`). The result exists once its language is done, until `RESULT_RETENTION_HOURS` after it.\n\nScope: translations:read."
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/result-not-ready\",\n  \"title\": \"Conflict\",\n  \"status\": 409,\n  \"detail\": \"The translation into en is translating; a result exists only once it is done.\",\n  \"code\": \"result_not_ready\"\n}"
+            },
+            {
+              "name": "410 expired",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid/targets/:language/result",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid",
+                    "targets",
+                    ":language",
+                    "result"
+                  ],
+                  "query": [
+                    {
+                      "key": "format",
+                      "value": "vtt",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    },
+                    {
+                      "key": "language",
+                      "value": "en",
+                      "description": "The target language."
+                    }
+                  ]
+                },
+                "description": "JSON always. Segments also as WebVTT, SubRip or text; loose texts as text, one per line; a document as text, in its own format (`text/plain`, `text/markdown` or `text/html`). The result exists once its language is done, until `RESULT_RETENTION_HOURS` after it.\n\nScope: translations:read."
+              },
+              "status": "Gone",
+              "code": 410,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/result-expired\",\n  \"title\": \"Gone\",\n  \"status\": 410,\n  \"detail\": \"The result has passed its retention and was deleted.\",\n  \"code\": \"result_expired\"\n}"
+            },
+            {
+              "name": "422 format",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid/targets/:language/result",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid",
+                    "targets",
+                    ":language",
+                    "result"
+                  ],
+                  "query": [
+                    {
+                      "key": "format",
+                      "value": "vtt",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    },
+                    {
+                      "key": "language",
+                      "value": "en",
+                      "description": "The target language."
+                    }
+                  ]
+                },
+                "description": "JSON always. Segments also as WebVTT, SubRip or text; loose texts as text, one per line; a document as text, in its own format (`text/plain`, `text/markdown` or `text/html`). The result exists once its language is done, until `RESULT_RETENTION_HOURS` after it.\n\nScope: translations:read."
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/format-unsupported\",\n  \"title\": \"Unprocessable content\",\n  \"status\": 422,\n  \"detail\": \"A document is given in JSON or as text, in its own format.\",\n  \"code\": \"format_unsupported\"\n}"
+            },
+            {
+              "name": "429 limited",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations/:uuid/targets/:language/result",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations",
+                    ":uuid",
+                    "targets",
+                    ":language",
+                    "result"
+                  ],
+                  "query": [
+                    {
+                      "key": "format",
+                      "value": "vtt",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "uuid",
+                      "value": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+                      "description": "The `request.uuid` of the translation."
+                    },
+                    {
+                      "key": "language",
+                      "value": "en",
+                      "description": "The target language."
+                    }
+                  ]
+                },
+                "description": "JSON always. Segments also as WebVTT, SubRip or text; loose texts as text, one per line; a document as text, in its own format (`text/plain`, `text/markdown` or `text/html`). The result exists once its language is done, until `RESULT_RETENTION_HOURS` after it.\n\nScope: translations:read."
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/rate-limited\",\n  \"title\": \"Too many requests\",\n  \"status\": 429,\n  \"detail\": \"Too many requests; try again later.\",\n  \"code\": \"rate_limited\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "immediate",
+      "description": "Short texts translated at once",
+      "item": [
+        {
+          "name": "Translate short loose texts at once",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/translate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "translate"
+              ]
+            },
+            "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 buttons",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translate",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translate"
+                  ]
+                },
+                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Save\",\n    \"Cancel\"\n  ],\n  \"route\": {\n    \"model\": \"opus-mt-es-en\",\n    \"score\": 0.91\n  }\n}"
+            },
+            {
+              "name": "400 invalid",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translate",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translate"
+                  ]
+                },
+                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/invalid-request\",\n  \"title\": \"Invalid request\",\n  \"status\": 400,\n  \"detail\": \"content.type: Invalid input\",\n  \"code\": \"invalid_request\"\n}"
+            },
+            {
+              "name": "401 unauthorized",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translate",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translate"
+                  ]
+                },
+                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/unauthorized\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"A valid service key or token is required.\",\n  \"code\": \"unauthorized\"\n}"
+            },
+            {
+              "name": "403 forbidden",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translate",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translate"
+                  ]
+                },
+                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/insufficient-scope\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"detail\": \"This operation needs the scope translations:write.\",\n  \"code\": \"insufficient_scope\"\n}"
+            },
+            {
+              "name": "422 tooLarge",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translate",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translate"
+                  ]
+                },
+                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/content-too-large\",\n  \"title\": \"Unprocessable content\",\n  \"status\": 422,\n  \"detail\": \"Translate at most 100 texts and 10000 characters at once; ask for larger content with POST /v1/translations.\",\n  \"code\": \"content_too_large\"\n}"
+            },
+            {
+              "name": "422 pair",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translate",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translate"
+                  ]
+                },
+                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/pair-unsupported\",\n  \"title\": \"Unprocessable content\",\n  \"status\": 422,\n  \"detail\": \"No route from es to it\",\n  \"code\": \"pair_unsupported\"\n}"
+            },
+            {
+              "name": "429 limited",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translate",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translate"
+                  ]
+                },
+                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/rate-limited\",\n  \"title\": \"Too many requests\",\n  \"status\": 429,\n  \"detail\": \"Too many requests; try again later.\",\n  \"code\": \"rate_limited\"\n}"
+            },
+            {
+              "name": "503 busy",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translate",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translate"
+                  ]
+                },
+                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/engine-busy\",\n  \"title\": \"Service unavailable\",\n  \"status\": 503,\n  \"detail\": \"The translation engine is busy; try again in a few seconds.\",\n  \"code\": \"engine_busy\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "engine",
+      "description": "Routes, languages and capacity of the translation engine",
+      "item": [
+        {
+          "name": "Every pair the service translates, with the model and the score of its route",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/routes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "routes"
+              ]
+            },
+            "description": "Scope: translations:read."
+          },
+          "response": [
+            {
+              "name": "200 routes",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/routes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "routes"
+                  ]
+                },
+                "description": "Scope: translations:read."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"items\": [\n    {\n      \"source\": \"en\",\n      \"target\": \"es\",\n      \"model\": \"opus-mt-en-es\",\n      \"score\": 0.91\n    },\n    {\n      \"source\": \"es\",\n      \"target\": \"en\",\n      \"model\": \"opus-mt-es-en\",\n      \"score\": 0.93\n    }\n  ]\n}"
+            },
+            {
+              "name": "401 unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/routes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "routes"
+                  ]
+                },
+                "description": "Scope: translations:read."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/unauthorized\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"A valid service key or token is required.\",\n  \"code\": \"unauthorized\"\n}"
+            },
+            {
+              "name": "403 forbidden",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/routes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "routes"
+                  ]
+                },
+                "description": "Scope: translations:read."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/insufficient-scope\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"detail\": \"This operation needs the scope translations:write.\",\n  \"code\": \"insufficient_scope\"\n}"
+            },
+            {
+              "name": "429 limited",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/routes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "routes"
+                  ]
+                },
+                "description": "Scope: translations:read."
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/rate-limited\",\n  \"title\": \"Too many requests\",\n  \"status\": 429,\n  \"detail\": \"Too many requests; try again later.\",\n  \"code\": \"rate_limited\"\n}"
+            },
+            {
+              "name": "503 unavailable",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/routes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "routes"
+                  ]
+                },
+                "description": "Scope: translations:read."
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/engine-unavailable\",\n  \"title\": \"Service unavailable\",\n  \"status\": 503,\n  \"detail\": \"The translation engine does not answer now.\",\n  \"code\": \"engine_unavailable\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "The languages the service translates, each with the languages it translates into",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/languages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "languages"
+              ]
+            },
+            "description": "Scope: translations:read."
+          },
+          "response": [
+            {
+              "name": "200 languages",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/languages",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "languages"
+                  ]
+                },
+                "description": "Scope: translations:read."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"items\": [\n    {\n      \"language\": \"en\",\n      \"targets\": [\n        \"es\",\n        \"fr\",\n        \"it\",\n        \"pt\"\n      ]\n    },\n    {\n      \"language\": \"es\",\n      \"targets\": [\n        \"en\",\n        \"fr\",\n        \"it\",\n        \"pt\"\n      ]\n    }\n  ]\n}"
+            },
+            {
+              "name": "401 unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/languages",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "languages"
+                  ]
+                },
+                "description": "Scope: translations:read."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/unauthorized\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"A valid service key or token is required.\",\n  \"code\": \"unauthorized\"\n}"
+            },
+            {
+              "name": "403 forbidden",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/languages",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "languages"
+                  ]
+                },
+                "description": "Scope: translations:read."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/insufficient-scope\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"detail\": \"This operation needs the scope translations:write.\",\n  \"code\": \"insufficient_scope\"\n}"
+            },
+            {
+              "name": "429 limited",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/languages",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "languages"
+                  ]
+                },
+                "description": "Scope: translations:read."
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/rate-limited\",\n  \"title\": \"Too many requests\",\n  \"status\": 429,\n  \"detail\": \"Too many requests; try again later.\",\n  \"code\": \"rate_limited\"\n}"
+            },
+            {
+              "name": "503 unavailable",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/languages",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "languages"
+                  ]
+                },
+                "description": "Scope: translations:read."
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/engine-unavailable\",\n  \"title\": \"Service unavailable\",\n  \"status\": 503,\n  \"detail\": \"The translation engine does not answer now.\",\n  \"code\": \"engine_unavailable\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "The capacity of the translation engine: slots, threads, batch size, memory and models",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/operations/engine",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "operations",
+                "engine"
+              ]
+            },
+            "description": "Scope: operations:read."
+          },
+          "response": [
+            {
+              "name": "200 capacity",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/operations/engine",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "operations",
+                    "engine"
+                  ]
+                },
+                "description": "Scope: operations:read."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"device\": \"cpu\",\n  \"cores\": 16,\n  \"slots\": 4,\n  \"slots_free\": 4,\n  \"threads_per_slot\": 4,\n  \"batch_size\": 2048,\n  \"memory_budget_bytes\": 12884901888,\n  \"model\": \"opus-mt\",\n  \"languages\": [\n    \"en\",\n    \"es\",\n    \"fr\",\n    \"it\",\n    \"pt\"\n  ],\n  \"models\": [\n    \"from_romance\",\n    \"to_romance\"\n  ]\n}"
+            },
+            {
+              "name": "401 unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/operations/engine",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "operations",
+                    "engine"
+                  ]
+                },
+                "description": "Scope: operations:read."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/unauthorized\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"A valid service key or token is required.\",\n  \"code\": \"unauthorized\"\n}"
+            },
+            {
+              "name": "403 forbidden",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/operations/engine",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "operations",
+                    "engine"
+                  ]
+                },
+                "description": "Scope: operations:read."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/insufficient-scope\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"detail\": \"This operation needs the scope translations:write.\",\n  \"code\": \"insufficient_scope\"\n}"
+            },
+            {
+              "name": "429 limited",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/operations/engine",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "operations",
+                    "engine"
+                  ]
+                },
+                "description": "Scope: operations:read."
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/rate-limited\",\n  \"title\": \"Too many requests\",\n  \"status\": 429,\n  \"detail\": \"Too many requests; try again later.\",\n  \"code\": \"rate_limited\"\n}"
+            },
+            {
+              "name": "503 unavailable",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/operations/engine",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "operations",
+                    "engine"
+                  ]
+                },
+                "description": "Scope: operations:read."
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/engine-unavailable\",\n  \"title\": \"Service unavailable\",\n  \"status\": 503,\n  \"detail\": \"The translation engine does not answer now.\",\n  \"code\": \"engine_unavailable\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "operations",
+      "description": "Queue, metrics and health",
+      "item": [
+        {
+          "name": "Work waiting and in progress, by job type",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/operations/queue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "operations",
+                "queue"
+              ]
+            },
+            "description": "Scope: operations:read."
+          },
+          "response": [
+            {
+              "name": "200 busy",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/operations/queue",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "operations",
+                    "queue"
+                  ]
+                },
+                "description": "Scope: operations:read."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"types\": [\n    {\n      \"type\": \"TRANSLATION_BLOCK\",\n      \"pending\": 24,\n      \"processing\": 4,\n      \"retrying\": 0,\n      \"failed\": 0,\n      \"oldest_pending_seconds\": 12\n    },\n    {\n      \"type\": \"TRANSLATION_PLAN\",\n      \"pending\": 0,\n      \"processing\": 1,\n      \"retrying\": 0,\n      \"failed\": 0,\n      \"oldest_pending_seconds\": 0\n    }\n  ]\n}"
+            },
+            {
+              "name": "401 unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/operations/queue",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "operations",
+                    "queue"
+                  ]
+                },
+                "description": "Scope: operations:read."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/unauthorized\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"A valid service key or token is required.\",\n  \"code\": \"unauthorized\"\n}"
+            },
+            {
+              "name": "403 forbidden",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/operations/queue",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "operations",
+                    "queue"
+                  ]
+                },
+                "description": "Scope: operations:read."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/insufficient-scope\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"detail\": \"This operation needs the scope translations:write.\",\n  \"code\": \"insufficient_scope\"\n}"
+            },
+            {
+              "name": "429 limited",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/operations/queue",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "operations",
+                    "queue"
+                  ]
+                },
+                "description": "Scope: operations:read."
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/rate-limited\",\n  \"title\": \"Too many requests\",\n  \"status\": 429,\n  \"detail\": \"Too many requests; try again later.\",\n  \"code\": \"rate_limited\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Metrics of the service",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/operations/metrics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "operations",
+                "metrics"
+              ]
+            },
+            "description": "The figures of the messaging library plus those of the queue and of the calls to the engine. `Accept: text/plain` gives the same in the Prometheus text format.\n\nScope: operations:read."
+          },
+          "response": [
+            {
+              "name": "200 sample",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/operations/metrics",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "operations",
+                    "metrics"
+                  ]
+                },
+                "description": "The figures of the messaging library plus those of the queue and of the calls to the engine. `Accept: text/plain` gives the same in the Prometheus text format.\n\nScope: operations:read."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"messaging\": {\n    \"window_seconds\": 3600,\n    \"published\": 210,\n    \"consumed\": 60,\n    \"retried\": 0,\n    \"dead_lettered\": 0,\n    \"reconnections\": 0\n  },\n  \"queue\": {\n    \"pending\": 24,\n    \"processing\": 5,\n    \"failed\": 0\n  },\n  \"outbound_calls\": [\n    {\n      \"target\": \"engine\",\n      \"total\": 180,\n      \"failed\": 1,\n      \"average_ms\": 940\n    }\n  ]\n}"
+            },
+            {
+              "name": "200 prometheus",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/operations/metrics",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "operations",
+                    "metrics"
+                  ]
+                },
+                "description": "The figures of the messaging library plus those of the queue and of the calls to the engine. `Accept: text/plain` gives the same in the Prometheus text format.\n\nScope: operations:read."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "service_queue_pending 24\nservice_outbound_calls_last_hour{target=\"engine\"} 180\n"
+            },
+            {
+              "name": "401 unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/operations/metrics",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "operations",
+                    "metrics"
+                  ]
+                },
+                "description": "The figures of the messaging library plus those of the queue and of the calls to the engine. `Accept: text/plain` gives the same in the Prometheus text format.\n\nScope: operations:read."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/unauthorized\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"A valid service key or token is required.\",\n  \"code\": \"unauthorized\"\n}"
+            },
+            {
+              "name": "403 forbidden",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/operations/metrics",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "operations",
+                    "metrics"
+                  ]
+                },
+                "description": "The figures of the messaging library plus those of the queue and of the calls to the engine. `Accept: text/plain` gives the same in the Prometheus text format.\n\nScope: operations:read."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/insufficient-scope\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"detail\": \"This operation needs the scope translations:write.\",\n  \"code\": \"insufficient_scope\"\n}"
+            },
+            {
+              "name": "429 limited",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/operations/metrics",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "operations",
+                    "metrics"
+                  ]
+                },
+                "description": "The figures of the messaging library plus those of the queue and of the calls to the engine. `Accept: text/plain` gives the same in the Prometheus text format.\n\nScope: operations:read."
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/rate-limited\",\n  \"title\": \"Too many requests\",\n  \"status\": 429,\n  \"detail\": \"Too many requests; try again later.\",\n  \"code\": \"rate_limited\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "The process is up",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health/live",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health",
+                "live"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "200 ok",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/health/live",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "health",
+                    "live"
+                  ]
+                },
+                "description": "",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"ok\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "The process can serve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health/ready",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health",
+                "ready"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "200 ok",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/health/ready",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "health",
+                    "ready"
+                  ]
+                },
+                "description": "",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"ok\",\n  \"checks\": {\n    \"database\": \"ok\"\n  }\n}"
+            },
+            {
+              "name": "503 down",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/health/ready",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "health",
+                    "ready"
+                  ]
+                },
+                "description": "",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"unavailable\",\n  \"checks\": {\n    \"database\": \"unavailable\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
