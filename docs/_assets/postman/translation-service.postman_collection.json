@@ -105,7 +105,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n  \"reference\": \"course-2026/unit-01\",\n  \"priority\": \"normal\",\n  \"source\": \"api\",\n  \"status\": \"completed\",\n  \"source_language\": \"es\",\n  \"kind\": \"segments\",\n  \"units\": 2,\n  \"characters\": 77,\n  \"targets\": [\n    {\n      \"language\": \"en\",\n      \"status\": \"done\",\n      \"blocks\": {\n        \"total\": 1,\n        \"done\": 1\n      },\n      \"copied\": 1,\n      \"untranslated\": 0,\n      \"routes\": [\n        {\n          \"source\": \"es\",\n          \"model\": \"opus-mt-es-en\",\n          \"score\": 0.93\n        }\n      ],\n      \"failure\": null,\n      \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n    },\n    {\n      \"language\": \"it\",\n      \"status\": \"failed\",\n      \"blocks\": {\n        \"total\": 0,\n        \"done\": 0\n      },\n      \"copied\": 0,\n      \"untranslated\": 0,\n      \"routes\": [],\n      \"failure\": {\n        \"reason_code\": \"pair_unsupported\",\n        \"message\": \"No route translates es into it.\",\n        \"retryable\": false,\n        \"attempts\": 1\n      },\n      \"finished_at\": \"2026-12-11T09:00:01.300Z\"\n    }\n  ],\n  \"failure\": null,\n  \"history\": [\n    {\n      \"status\": \"queued\",\n      \"at\": \"2026-12-11T09:00:01.000Z\"\n    },\n    {\n      \"status\": \"planning\",\n      \"at\": \"2026-12-11T09:00:01.100Z\"\n    },\n    {\n      \"status\": \"translating\",\n      \"at\": \"2026-12-11T09:00:01.300Z\"\n    },\n    {\n      \"status\": \"completed\",\n      \"at\": \"2026-12-11T09:00:04.210Z\"\n    }\n  ],\n  \"created_at\": \"2026-12-11T09:00:01.000Z\",\n  \"started_at\": \"2026-12-11T09:00:01.400Z\",\n  \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n}"
+              "body": "{\n  \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n  \"reference\": \"course-2026/unit-01\",\n  \"priority\": \"normal\",\n  \"source\": \"api\",\n  \"status\": \"completed\",\n  \"source_language\": \"es\",\n  \"kind\": \"segments\",\n  \"units\": 2,\n  \"characters\": 77,\n  \"targets\": [\n    {\n      \"language\": \"en\",\n      \"status\": \"done\",\n      \"blocks\": {\n        \"total\": 1,\n        \"done\": 1\n      },\n      \"copied\": 1,\n      \"untranslated\": 0,\n      \"routes\": [\n        {\n          \"source\": \"es\",\n          \"model\": \"from_romance\",\n          \"score\": null\n        }\n      ],\n      \"failure\": null,\n      \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n    },\n    {\n      \"language\": \"it\",\n      \"status\": \"failed\",\n      \"blocks\": {\n        \"total\": 0,\n        \"done\": 0\n      },\n      \"copied\": 0,\n      \"untranslated\": 0,\n      \"routes\": [],\n      \"failure\": {\n        \"reason_code\": \"pair_unsupported\",\n        \"message\": \"No route translates es into it.\",\n        \"retryable\": false,\n        \"attempts\": 1\n      },\n      \"finished_at\": \"2026-12-11T09:00:01.300Z\"\n    }\n  ],\n  \"failure\": null,\n  \"history\": [\n    {\n      \"status\": \"queued\",\n      \"at\": \"2026-12-11T09:00:01.000Z\"\n    },\n    {\n      \"status\": \"planning\",\n      \"at\": \"2026-12-11T09:00:01.100Z\"\n    },\n    {\n      \"status\": \"translating\",\n      \"at\": \"2026-12-11T09:00:01.300Z\"\n    },\n    {\n      \"status\": \"completed\",\n      \"at\": \"2026-12-11T09:00:04.210Z\"\n    }\n  ],\n  \"created_at\": \"2026-12-11T09:00:01.000Z\",\n  \"started_at\": \"2026-12-11T09:00:01.400Z\",\n  \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n}"
             },
             {
               "name": "201 queued",
@@ -357,7 +357,7 @@
                   "value": "application/problem+json"
                 }
               ],
-              "body": "{\n  \"type\": \"https://translation.example.org/problems/content-too-large\",\n  \"title\": \"Unprocessable content\",\n  \"status\": 422,\n  \"detail\": \"The content has 60000 pieces to translate; at most 50000.\",\n  \"code\": \"content_too_large\"\n}"
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/content-too-large\",\n  \"title\": \"Unprocessable request\",\n  \"status\": 422,\n  \"detail\": \"The content has 60000 pieces to translate; at most 50000.\",\n  \"code\": \"content_too_large\"\n}"
             },
             {
               "name": "429 limited",
@@ -565,7 +565,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"items\": [\n    {\n      \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n      \"reference\": \"course-2026/unit-01\",\n      \"priority\": \"normal\",\n      \"source\": \"api\",\n      \"status\": \"completed\",\n      \"source_language\": \"es\",\n      \"kind\": \"segments\",\n      \"units\": 2,\n      \"characters\": 77,\n      \"targets\": [\n        {\n          \"language\": \"en\",\n          \"status\": \"done\",\n          \"blocks\": {\n            \"total\": 1,\n            \"done\": 1\n          },\n          \"copied\": 1,\n          \"untranslated\": 0,\n          \"routes\": [\n            {\n              \"source\": \"es\",\n              \"model\": \"opus-mt-es-en\",\n              \"score\": 0.91\n            }\n          ],\n          \"failure\": null,\n          \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n        }\n      ],\n      \"failure\": null,\n      \"history\": [\n        {\n          \"status\": \"queued\",\n          \"at\": \"2026-12-11T09:00:01.000Z\"\n        },\n        {\n          \"status\": \"completed\",\n          \"at\": \"2026-12-11T09:00:04.210Z\"\n        }\n      ],\n      \"created_at\": \"2026-12-11T09:00:01.000Z\",\n      \"started_at\": \"2026-12-11T09:00:01.400Z\",\n      \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n    }\n  ],\n  \"next_cursor\": null\n}"
+              "body": "{\n  \"items\": [\n    {\n      \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n      \"reference\": \"course-2026/unit-01\",\n      \"priority\": \"normal\",\n      \"source\": \"api\",\n      \"status\": \"completed\",\n      \"source_language\": \"es\",\n      \"kind\": \"segments\",\n      \"units\": 2,\n      \"characters\": 77,\n      \"targets\": [\n        {\n          \"language\": \"en\",\n          \"status\": \"done\",\n          \"blocks\": {\n            \"total\": 1,\n            \"done\": 1\n          },\n          \"copied\": 1,\n          \"untranslated\": 0,\n          \"routes\": [\n            {\n              \"source\": \"es\",\n              \"model\": \"from_romance\",\n              \"score\": null\n            }\n          ],\n          \"failure\": null,\n          \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n        }\n      ],\n      \"failure\": null,\n      \"history\": [\n        {\n          \"status\": \"queued\",\n          \"at\": \"2026-12-11T09:00:01.000Z\"\n        },\n        {\n          \"status\": \"completed\",\n          \"at\": \"2026-12-11T09:00:04.210Z\"\n        }\n      ],\n      \"created_at\": \"2026-12-11T09:00:01.000Z\",\n      \"started_at\": \"2026-12-11T09:00:01.400Z\",\n      \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n    }\n  ],\n  \"next_cursor\": null\n}"
             },
             {
               "name": "400 invalid",
@@ -845,7 +845,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n  \"reference\": \"course-2026/unit-01\",\n  \"priority\": \"normal\",\n  \"source\": \"api\",\n  \"status\": \"completed\",\n  \"source_language\": \"es\",\n  \"kind\": \"segments\",\n  \"units\": 2,\n  \"characters\": 77,\n  \"targets\": [\n    {\n      \"language\": \"en\",\n      \"status\": \"done\",\n      \"blocks\": {\n        \"total\": 1,\n        \"done\": 1\n      },\n      \"copied\": 1,\n      \"untranslated\": 0,\n      \"routes\": [\n        {\n          \"source\": \"es\",\n          \"model\": \"opus-mt-es-en\",\n          \"score\": 0.93\n        }\n      ],\n      \"failure\": null,\n      \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n    },\n    {\n      \"language\": \"it\",\n      \"status\": \"failed\",\n      \"blocks\": {\n        \"total\": 0,\n        \"done\": 0\n      },\n      \"copied\": 0,\n      \"untranslated\": 0,\n      \"routes\": [],\n      \"failure\": {\n        \"reason_code\": \"pair_unsupported\",\n        \"message\": \"No route translates es into it.\",\n        \"retryable\": false,\n        \"attempts\": 1\n      },\n      \"finished_at\": \"2026-12-11T09:00:01.300Z\"\n    }\n  ],\n  \"failure\": null,\n  \"history\": [\n    {\n      \"status\": \"queued\",\n      \"at\": \"2026-12-11T09:00:01.000Z\"\n    },\n    {\n      \"status\": \"planning\",\n      \"at\": \"2026-12-11T09:00:01.100Z\"\n    },\n    {\n      \"status\": \"translating\",\n      \"at\": \"2026-12-11T09:00:01.300Z\"\n    },\n    {\n      \"status\": \"completed\",\n      \"at\": \"2026-12-11T09:00:04.210Z\"\n    }\n  ],\n  \"created_at\": \"2026-12-11T09:00:01.000Z\",\n  \"started_at\": \"2026-12-11T09:00:01.400Z\",\n  \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n}"
+              "body": "{\n  \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n  \"reference\": \"course-2026/unit-01\",\n  \"priority\": \"normal\",\n  \"source\": \"api\",\n  \"status\": \"completed\",\n  \"source_language\": \"es\",\n  \"kind\": \"segments\",\n  \"units\": 2,\n  \"characters\": 77,\n  \"targets\": [\n    {\n      \"language\": \"en\",\n      \"status\": \"done\",\n      \"blocks\": {\n        \"total\": 1,\n        \"done\": 1\n      },\n      \"copied\": 1,\n      \"untranslated\": 0,\n      \"routes\": [\n        {\n          \"source\": \"es\",\n          \"model\": \"from_romance\",\n          \"score\": null\n        }\n      ],\n      \"failure\": null,\n      \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n    },\n    {\n      \"language\": \"it\",\n      \"status\": \"failed\",\n      \"blocks\": {\n        \"total\": 0,\n        \"done\": 0\n      },\n      \"copied\": 0,\n      \"untranslated\": 0,\n      \"routes\": [],\n      \"failure\": {\n        \"reason_code\": \"pair_unsupported\",\n        \"message\": \"No route translates es into it.\",\n        \"retryable\": false,\n        \"attempts\": 1\n      },\n      \"finished_at\": \"2026-12-11T09:00:01.300Z\"\n    }\n  ],\n  \"failure\": null,\n  \"history\": [\n    {\n      \"status\": \"queued\",\n      \"at\": \"2026-12-11T09:00:01.000Z\"\n    },\n    {\n      \"status\": \"planning\",\n      \"at\": \"2026-12-11T09:00:01.100Z\"\n    },\n    {\n      \"status\": \"translating\",\n      \"at\": \"2026-12-11T09:00:01.300Z\"\n    },\n    {\n      \"status\": \"completed\",\n      \"at\": \"2026-12-11T09:00:04.210Z\"\n    }\n  ],\n  \"created_at\": \"2026-12-11T09:00:01.000Z\",\n  \"started_at\": \"2026-12-11T09:00:01.400Z\",\n  \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n}"
             },
             {
               "name": "400 invalid",
@@ -1089,7 +1089,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"uuid\": \"ec786b8e-9100-44af-aea7-63057c93d17b\",\n  \"reference\": \"example-100002\",\n  \"priority\": \"low\",\n  \"source\": \"api\",\n  \"status\": \"canceled\",\n  \"source_language\": \"es\",\n  \"kind\": \"document\",\n  \"units\": 120,\n  \"characters\": 18240,\n  \"targets\": [\n    {\n      \"language\": \"en\",\n      \"status\": \"canceled\",\n      \"blocks\": {\n        \"total\": 1,\n        \"done\": 0\n      },\n      \"copied\": 0,\n      \"untranslated\": 0,\n      \"routes\": [\n        {\n          \"source\": \"es\",\n          \"model\": \"opus-mt-es-en\",\n          \"score\": 0.93\n        }\n      ],\n      \"failure\": null,\n      \"finished_at\": \"2026-12-11T09:03:10.000Z\"\n    }\n  ],\n  \"failure\": null,\n  \"history\": [\n    {\n      \"status\": \"queued\",\n      \"at\": \"2026-12-11T09:02:00.000Z\"\n    },\n    {\n      \"status\": \"planning\",\n      \"at\": \"2026-12-11T09:02:00.100Z\"\n    },\n    {\n      \"status\": \"translating\",\n      \"at\": \"2026-12-11T09:02:00.300Z\"\n    },\n    {\n      \"status\": \"canceled\",\n      \"at\": \"2026-12-11T09:03:10.000Z\",\n      \"reason\": \"canceled\"\n    }\n  ],\n  \"created_at\": \"2026-12-11T09:02:00.000Z\",\n  \"started_at\": null,\n  \"finished_at\": \"2026-12-11T09:03:10.000Z\"\n}"
+              "body": "{\n  \"uuid\": \"ec786b8e-9100-44af-aea7-63057c93d17b\",\n  \"reference\": \"example-100002\",\n  \"priority\": \"low\",\n  \"source\": \"api\",\n  \"status\": \"canceled\",\n  \"source_language\": \"es\",\n  \"kind\": \"document\",\n  \"units\": 120,\n  \"characters\": 18240,\n  \"targets\": [\n    {\n      \"language\": \"en\",\n      \"status\": \"canceled\",\n      \"blocks\": {\n        \"total\": 1,\n        \"done\": 0\n      },\n      \"copied\": 0,\n      \"untranslated\": 0,\n      \"routes\": [\n        {\n          \"source\": \"es\",\n          \"model\": \"from_romance\",\n          \"score\": null\n        }\n      ],\n      \"failure\": null,\n      \"finished_at\": \"2026-12-11T09:03:10.000Z\"\n    }\n  ],\n  \"failure\": null,\n  \"history\": [\n    {\n      \"status\": \"queued\",\n      \"at\": \"2026-12-11T09:02:00.000Z\"\n    },\n    {\n      \"status\": \"planning\",\n      \"at\": \"2026-12-11T09:02:00.100Z\"\n    },\n    {\n      \"status\": \"translating\",\n      \"at\": \"2026-12-11T09:02:00.300Z\"\n    },\n    {\n      \"status\": \"canceled\",\n      \"at\": \"2026-12-11T09:03:10.000Z\",\n      \"reason\": \"canceled\"\n    }\n  ],\n  \"created_at\": \"2026-12-11T09:02:00.000Z\",\n  \"started_at\": null,\n  \"finished_at\": \"2026-12-11T09:03:10.000Z\"\n}"
             },
             {
               "name": "400 invalid",
@@ -1365,7 +1365,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"request\": {\n    \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n    \"reference\": \"course-2026/unit-01\"\n  },\n  \"target\": {\n    \"language\": \"en\",\n    \"routes\": [\n      {\n        \"source\": \"es\",\n        \"model\": \"opus-mt-es-en\",\n        \"score\": 0.91\n      }\n    ],\n    \"copied\": 1,\n    \"untranslated\": 0,\n    \"item_count\": 2,\n    \"sha256\": \"91aba74923a6ef5c5c6c4d173cf5ea13d4963a26624b8de4bb006a99bf7bb59e\",\n    \"bytes\": 164,\n    \"content\": {\n      \"type\": \"segments\",\n      \"items\": [\n        {\n          \"start_ms\": 1200,\n          \"end_ms\": 4380,\n          \"text\": \"Welcome to the first session of the course.\"\n        },\n        {\n          \"start_ms\": 8400,\n          \"end_ms\": 11900,\n          \"text\": \"Let us start with the reading list.\"\n        }\n      ]\n    }\n  },\n  \"metrics\": {\n    \"compute_ms\": 412\n  },\n  \"expires_at\": \"2026-12-18T09:00:04.210Z\"\n}"
+              "body": "{\n  \"request\": {\n    \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n    \"reference\": \"course-2026/unit-01\"\n  },\n  \"target\": {\n    \"language\": \"en\",\n    \"routes\": [\n      {\n        \"source\": \"es\",\n        \"model\": \"from_romance\",\n        \"score\": null\n      }\n    ],\n    \"copied\": 1,\n    \"untranslated\": 0,\n    \"item_count\": 2,\n    \"sha256\": \"91aba74923a6ef5c5c6c4d173cf5ea13d4963a26624b8de4bb006a99bf7bb59e\",\n    \"bytes\": 164,\n    \"content\": {\n      \"type\": \"segments\",\n      \"items\": [\n        {\n          \"start_ms\": 1200,\n          \"end_ms\": 4380,\n          \"text\": \"Welcome to the first session of the course.\"\n        },\n        {\n          \"start_ms\": 8400,\n          \"end_ms\": 11900,\n          \"text\": \"Let us start with the reading list.\"\n        }\n      ]\n    }\n  },\n  \"metrics\": {\n    \"compute_ms\": 412\n  },\n  \"expires_at\": \"2026-12-18T09:00:04.210Z\"\n}"
             },
             {
               "name": "200 vtt",
@@ -1989,7 +1989,7 @@
                   "value": "application/problem+json"
                 }
               ],
-              "body": "{\n  \"type\": \"https://translation.example.org/problems/format-unsupported\",\n  \"title\": \"Unprocessable content\",\n  \"status\": 422,\n  \"detail\": \"A document is given in JSON or as text, in its own format.\",\n  \"code\": \"format_unsupported\"\n}"
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/format-unsupported\",\n  \"title\": \"Unprocessable request\",\n  \"status\": 422,\n  \"detail\": \"A document is given in JSON or as text, in its own format.\",\n  \"code\": \"format_unsupported\"\n}"
             },
             {
               "name": "429 limited",
@@ -2123,7 +2123,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Save\",\n    \"Cancel\"\n  ],\n  \"route\": {\n    \"model\": \"opus-mt-es-en\",\n    \"score\": 0.91\n  }\n}"
+              "body": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Save\",\n    \"Cancel\"\n  ],\n  \"route\": {\n    \"model\": \"from_romance\",\n    \"score\": null\n  }\n}"
             },
             {
               "name": "400 invalid",
@@ -2291,7 +2291,7 @@
                   "value": "application/problem+json"
                 }
               ],
-              "body": "{\n  \"type\": \"https://translation.example.org/problems/content-too-large\",\n  \"title\": \"Unprocessable content\",\n  \"status\": 422,\n  \"detail\": \"Translate at most 100 texts and 10000 characters at once; ask for larger content with POST /v1/translations.\",\n  \"code\": \"content_too_large\"\n}"
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/content-too-large\",\n  \"title\": \"Unprocessable request\",\n  \"status\": 422,\n  \"detail\": \"Translate at most 100 texts and 10000 characters at once; ask for larger content with POST /v1/translations.\",\n  \"code\": \"content_too_large\"\n}"
             },
             {
               "name": "422 pair",
@@ -2333,7 +2333,7 @@
                   "value": "application/problem+json"
                 }
               ],
-              "body": "{\n  \"type\": \"https://translation.example.org/problems/pair-unsupported\",\n  \"title\": \"Unprocessable content\",\n  \"status\": 422,\n  \"detail\": \"No route from es to it\",\n  \"code\": \"pair_unsupported\"\n}"
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/pair-unsupported\",\n  \"title\": \"Unprocessable request\",\n  \"status\": 422,\n  \"detail\": \"No route from es to it\",\n  \"code\": \"pair_unsupported\"\n}"
             },
             {
               "name": "429 limited",
@@ -2417,7 +2417,7 @@
                   "value": "application/problem+json"
                 }
               ],
-              "body": "{\n  \"type\": \"https://translation.example.org/problems/engine-busy\",\n  \"title\": \"Service unavailable\",\n  \"status\": 503,\n  \"detail\": \"The translation engine is busy; try again in a few seconds.\",\n  \"code\": \"engine_busy\"\n}"
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/engine-busy\",\n  \"title\": \"Unavailable\",\n  \"status\": 503,\n  \"detail\": \"The translation engine is busy; try again in a few seconds.\",\n  \"code\": \"engine_busy\"\n}"
             }
           ]
         }
@@ -2471,7 +2471,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"items\": [\n    {\n      \"source\": \"en\",\n      \"target\": \"es\",\n      \"model\": \"opus-mt-en-es\",\n      \"score\": 0.91\n    },\n    {\n      \"source\": \"es\",\n      \"target\": \"en\",\n      \"model\": \"opus-mt-es-en\",\n      \"score\": 0.93\n    }\n  ]\n}"
+              "body": "{\n  \"items\": [\n    {\n      \"source\": \"en\",\n      \"target\": \"es\",\n      \"model\": \"to_romance\",\n      \"score\": null\n    },\n    {\n      \"source\": \"es\",\n      \"target\": \"en\",\n      \"model\": \"from_romance\",\n      \"score\": null\n    }\n  ]\n}"
             },
             {
               "name": "401 unauthorized",
@@ -2583,7 +2583,7 @@
                   "value": "application/problem+json"
                 }
               ],
-              "body": "{\n  \"type\": \"https://translation.example.org/problems/engine-unavailable\",\n  \"title\": \"Service unavailable\",\n  \"status\": 503,\n  \"detail\": \"The translation engine does not answer now.\",\n  \"code\": \"engine_unavailable\"\n}"
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/engine-unavailable\",\n  \"title\": \"Unavailable\",\n  \"status\": 503,\n  \"detail\": \"The translation engine does not answer now.\",\n  \"code\": \"engine_unavailable\"\n}"
             }
           ]
         },
@@ -2743,7 +2743,7 @@
                   "value": "application/problem+json"
                 }
               ],
-              "body": "{\n  \"type\": \"https://translation.example.org/problems/engine-unavailable\",\n  \"title\": \"Service unavailable\",\n  \"status\": 503,\n  \"detail\": \"The translation engine does not answer now.\",\n  \"code\": \"engine_unavailable\"\n}"
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/engine-unavailable\",\n  \"title\": \"Unavailable\",\n  \"status\": 503,\n  \"detail\": \"The translation engine does not answer now.\",\n  \"code\": \"engine_unavailable\"\n}"
             }
           ]
         },
@@ -2909,7 +2909,7 @@
                   "value": "application/problem+json"
                 }
               ],
-              "body": "{\n  \"type\": \"https://translation.example.org/problems/engine-unavailable\",\n  \"title\": \"Service unavailable\",\n  \"status\": 503,\n  \"detail\": \"The translation engine does not answer now.\",\n  \"code\": \"engine_unavailable\"\n}"
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/engine-unavailable\",\n  \"title\": \"Unavailable\",\n  \"status\": 503,\n  \"detail\": \"The translation engine does not answer now.\",\n  \"code\": \"engine_unavailable\"\n}"
             }
           ]
         }

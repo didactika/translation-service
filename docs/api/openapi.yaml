@@ -147,7 +147,7 @@ paths:
                         units: 2
                         characters: 77
                         targets:
-                          - { language: en, status: done, blocks: {total: 1, done: 1}, copied: 1, untranslated: 0, routes: [{source: es, model: opus-mt-es-en, score: 0.91}], failure: null, finished_at: '2026-12-11T09:00:04.210Z' }
+                          - { language: en, status: done, blocks: {total: 1, done: 1}, copied: 1, untranslated: 0, routes: [{source: es, model: from_romance, score: null}], failure: null, finished_at: '2026-12-11T09:00:04.210Z' }
                         failure: null
                         history: [{status: queued, at: '2026-12-11T09:00:01.000Z'}, {status: completed, at: '2026-12-11T09:00:04.210Z'}]
                         created_at: '2026-12-11T09:00:01.000Z'
@@ -236,7 +236,7 @@ paths:
                     request: { uuid: 5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11, reference: course-2026/unit-01 }
                     target:
                       language: en
-                      routes: [{source: es, model: opus-mt-es-en, score: 0.91}]
+                      routes: [{source: es, model: from_romance, score: null}]
                       copied: 1
                       untranslated: 0
                       item_count: 2
@@ -308,7 +308,7 @@ paths:
                 format:
                   value:
                     type: 'https://translation.example.org/problems/format-unsupported'
-                    title: Unprocessable content
+                    title: Unprocessable request
                     status: 422
                     detail: A document is given in JSON or as text, in its own format.
                     code: format_unsupported
@@ -339,7 +339,7 @@ paths:
               schema: { $ref: '#/components/schemas/ImmediateResult' }
               examples:
                 buttons:
-                  value: { source_language: es, target_language: en, texts: [Save, Cancel], route: {model: opus-mt-es-en, score: 0.91} }
+                  value: { source_language: es, target_language: en, texts: [Save, Cancel], route: {model: from_romance, score: null} }
         '400': { $ref: '#/components/responses/Invalid' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -352,14 +352,14 @@ paths:
                 tooLarge:
                   value:
                     type: 'https://translation.example.org/problems/content-too-large'
-                    title: Unprocessable content
+                    title: Unprocessable request
                     status: 422
                     detail: Translate at most 100 texts and 10000 characters at once; ask for larger content with POST /v1/translations.
                     code: content_too_large
                 pair:
                   value:
                     type: 'https://translation.example.org/problems/pair-unsupported'
-                    title: Unprocessable content
+                    title: Unprocessable request
                     status: 422
                     detail: No route from es to it
                     code: pair_unsupported
@@ -373,7 +373,7 @@ paths:
                 busy:
                   value:
                     type: 'https://translation.example.org/problems/engine-busy'
-                    title: Service unavailable
+                    title: Unavailable
                     status: 503
                     detail: The translation engine is busy; try again in a few seconds.
                     code: engine_busy
@@ -396,8 +396,8 @@ paths:
                 routes:
                   value:
                     items:
-                      - { source: en, target: es, model: opus-mt-en-es, score: 0.91 }
-                      - { source: es, target: en, model: opus-mt-es-en, score: 0.93 }
+                      - { source: en, target: es, model: to_romance, score: null }
+                      - { source: es, target: en, model: from_romance, score: null }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/RateLimited' }
@@ -598,7 +598,7 @@ components:
         units: 2
         characters: 77
         targets:
-          - { language: en, status: done, blocks: {total: 1, done: 1}, copied: 1, untranslated: 0, routes: [{source: es, model: opus-mt-es-en, score: 0.93}], failure: null, finished_at: '2026-12-11T09:00:04.210Z' }
+          - { language: en, status: done, blocks: {total: 1, done: 1}, copied: 1, untranslated: 0, routes: [{source: es, model: from_romance, score: null}], failure: null, finished_at: '2026-12-11T09:00:04.210Z' }
           - { language: it, status: failed, blocks: {total: 0, done: 0}, copied: 0, untranslated: 0, routes: [], failure: {reason_code: pair_unsupported, message: No route translates es into it., retryable: false, attempts: 1}, finished_at: '2026-12-11T09:00:01.300Z' }
         failure: null
         history:
@@ -621,7 +621,7 @@ components:
         units: 120
         characters: 18240
         targets:
-          - { language: en, status: canceled, blocks: {total: 1, done: 0}, copied: 0, untranslated: 0, routes: [{source: es, model: opus-mt-es-en, score: 0.93}], failure: null, finished_at: '2026-12-11T09:03:10.000Z' }
+          - { language: en, status: canceled, blocks: {total: 1, done: 0}, copied: 0, untranslated: 0, routes: [{source: es, model: from_romance, score: null}], failure: null, finished_at: '2026-12-11T09:03:10.000Z' }
         failure: null
         history:
           - { status: queued, at: '2026-12-11T09:02:00.000Z' }
@@ -693,7 +693,7 @@ components:
             tooLarge:
               value:
                 type: 'https://translation.example.org/problems/content-too-large'
-                title: Unprocessable content
+                title: Unprocessable request
                 status: 422
                 detail: The content has 60000 pieces to translate; at most 50000.
                 code: content_too_large
@@ -719,7 +719,7 @@ components:
             unavailable:
               value:
                 type: 'https://translation.example.org/problems/engine-unavailable'
-                title: Service unavailable
+                title: Unavailable
                 status: 503
                 detail: The translation engine does not answer now.
                 code: engine_unavailable
@@ -840,7 +840,7 @@ components:
         source: { $ref: '#/components/schemas/LanguageCode' }
         target: { $ref: '#/components/schemas/LanguageCode' }
         model: { type: string }
-        score: { type: [number, 'null'], description: Measured quality of the route; the best one is used. }
+        score: { type: [number, 'null'], description: "Measured quality of the route, when the catalogue gives one; the best one is used. `null` for the built-in routes, which give each pair one route only." }
     RouteUsed:
       type: object
       required: [source, model, score]
