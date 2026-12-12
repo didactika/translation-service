@@ -1,0 +1,43 @@
+# Changelog
+
+Every change that matters to whoever deploys or calls the service. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-12-12
+
+First version.
+
+### Added
+
+- HTTP API v1: ask for a translation of loose texts, timed segments or a document (plain
+  text, Markdown or HTML) into one or more languages; list by status or by `reference`;
+  read its status, history and the state of each language; read the result of a language
+  as JSON, WebVTT, SubRip, text or the document in its own format; cancel it; routes,
+  languages, engine capacity, queue, metrics and health.
+- `POST /v1/translate`: short loose texts translated at once, without storing anything.
+- Orders `translate_content` and `cancel_translation` on the message bus, with the same body
+  as the API, stored through an inbox so that a repeated delivery does nothing twice, and
+  working in any order.
+- Plan, blocks and one assembly per target language as jobs on a PostgreSQL queue: blocks
+  of one source language run in parallel on any number of workers; a language that fails
+  does not hold back the others.
+- Several source languages in one content: each piece is translated from its own language
+  by the best route; what is already in the target language is copied; a secondary language
+  without route is left as it is and counted.
+- Documents keep their format: Markdown markup, code, tables and link targets; HTML tags,
+  entities, scripts and code; the lines of plain text.
+- Translation engine in `engine/`: OPUS-MT models converted to CTranslate2 when the image
+  is built, routes chosen by measured score, sentences joined before translating and shared
+  back among segments by the attention of the model, broken translations retried, admission
+  by memory and slots with `429` when full.
+- Events `translation_started`, `translation_completed` (one per language, in ordered parts
+  above `EVENT_MAX_BYTES`, with the fingerprint of the whole), `translation_failed`,
+  `translation_request_completed`, `translation_canceled` and `notification_generated`,
+  written to an outbox in the same transaction as their change.
+- Service keys kept as Argon2id fingerprints and rotated without restart; JWTs of a trusted
+  issuer; scopes, with each requester seeing only its own translations; rate limits; audit;
+  the content of a request forgotten once it ends.
+- Docker images with a read-only root file system for the control plane and the engine,
+  Docker Compose and Kubernetes manifests with network policies, OpenAPI and AsyncAPI
+  contracts checked by the tests.
