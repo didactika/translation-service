@@ -1,0 +1,518 @@
+asyncapi: 3.0.0
+info:
+  title: Translation service messages
+  version: 1.0.0
+  description: |
+    Message contract of the translation service: the orders it takes and the events it
+    publishes. Everything that can be asked with an order can be asked through its API with the
+    same body.
+
+    **Two kinds of message.** An *order* asks the service to do something: the service defines
+    its shape, under its own namespace, whoever sends it. A *domain event* is a fact that has
+    already happened in the service, and only the service publishes it. Every message here is
+    tagged `command` or `event`.
+
+    **Naming.** The type of a message is its routing key on a topic exchange:
+    `<EVENT_NAMESPACE>.<name>`. `EVENT_NAMESPACE` is a setting; this document uses the default
+    `translation`. The exchange is the `EVENT_EXCHANGE` setting (`events` here). Orders are read
+    from the queue `ORDER_QUEUE` (`translation.orders` by default), bound with one exact routing
+    key per order; whoever sends an order sets the AMQP `type` property to its routing key.
+
+    **Envelope.** `uuid` and `fired_at` at the root, then domain objects in snake_case. No
+    internal database identifier ever travels, and every identifier that is a uuid is called
+    `uuid`.
+
+    **The `request` object.** An order carries `uuid`, `reference` and `priority`: `uuid` is
+    chosen by the requester, recognises the answer and makes a repeated order create no new
+    work; `reference` is an opaque text of the requester (at most 200 characters, no secrets, no
+    personal data) that the service keeps and gives back unchanged; `priority` orders the queue.
+    Every event carries `request` with `uuid` and, when there was one, `reference`, and nothing
+    else of the request.
+
+    **Content.** `texts`, `segments` (their times are kept) or `document` (`plain`, `markdown`
+    or `html`; its format is kept). Each piece is translated from its own language by the best
+    route; what is already in the target language is copied; a secondary language without a
+    route is left as it is. A target language without route from the main language fails alone.
+
+    **One event per language.** `translation_completed` carries the whole translated content of
+    one target language, so that whoever consumes the events never needs the API. A request
+    ends with exactly one of `translation_request_completed`, `translation_failed` without
+    `target_language`, or `translation_canceled`.
+
+    **Size.** No message is larger than `EVENT_MAX_BYTES` (a setting, 1048576 by default),
+    measured as JSON in UTF-8. A content that does not fit is published as several
+    `translation_completed` events for the same language, its ordered parts: each carries
+    `part: {index, count}`, the fingerprint of the whole content and its own run of items, or of
+    whole lines of a document. Joined by `part.index`, the parts give the content back exactly;
+    its fingerprint is checked against `sha256`.
+
+    **Order.** No order between messages is agreed. A cancellation that arrives before its
+    request leaves the request canceled, and the request creates no work when it arrives.
+
+    **Bus.** The service has its own user on the broker: it may publish only in its namespace,
+    and read only its own queues. Use `amqps`.
+
+    Every example uses invented data.
+defaultContentType: application/json
+servers: { broker: {host: 'rabbitmq.example.org:5671', protocol: amqps, description: Example RabbitMQ broker} }
+channels:
+  translateContent:
+    address: translation.translate_content
+    description: Order to translate texts, segments or a document, sent by whoever needs it.
+    messages: { TranslateContent: {$ref: '#/components/messages/TranslateContent'} }
+    bindings: { $ref: '#/components/channelBindings/Topic' }
+  cancelTranslation:
+    address: translation.cancel_translation
+    description: Order to cancel a translation.
+    messages: { CancelTranslation: {$ref: '#/components/messages/CancelTranslation'} }
+    bindings: { $ref: '#/components/channelBindings/Topic' }
+  translationStarted:
+    address: translation.translation_started
+    messages: { TranslationStarted: {$ref: '#/components/messages/TranslationStarted'} }
+    bindings: { $ref: '#/components/channelBindings/Topic' }
+  translationCompleted:
+    address: translation.translation_completed
+    messages: { TranslationCompleted: {$ref: '#/components/messages/TranslationCompleted'} }
+    bindings: { $ref: '#/components/channelBindings/Topic' }
+  translationFailed:
+    address: translation.translation_failed
+    messages: { TranslationFailed: {$ref: '#/components/messages/TranslationFailed'} }
+    bindings: { $ref: '#/components/channelBindings/Topic' }
+  translationRequestCompleted:
+    address: translation.translation_request_completed
+    messages: { TranslationRequestCompleted: {$ref: '#/components/messages/TranslationRequestCompleted'} }
+    bindings: { $ref: '#/components/channelBindings/Topic' }
+  translationCanceled:
+    address: translation.translation_canceled
+    messages: { TranslationCanceled: {$ref: '#/components/messages/TranslationCanceled'} }
+    bindings: { $ref: '#/components/channelBindings/Topic' }
+  notificationGenerated:
+    address: translation.notification_generated
+    messages: { NotificationGenerated: {$ref: '#/components/messages/NotificationGenerated'} }
+    bindings: { $ref: '#/components/channelBindings/Topic' }
+operations:
+  receiveTranslateContent:
+    action: receive
+    channel: { $ref: '#/channels/translateContent' }
+    summary: Store the request and queue its plan.
+    description: >-
+      A repeated `request.uuid` creates no new work. Content over the limits fails the request
+      at once with `translation_failed`. An order that does not follow its schema is acknowledged
+      and logged, never retried.
+    messages: [{$ref: '#/channels/translateContent/messages/TranslateContent'}]
+  receiveCancelTranslation:
+    action: receive
+    channel: { $ref: '#/channels/cancelTranslation' }
+    summary: Cancel the request and erase what is left of it.
+    messages: [{$ref: '#/channels/cancelTranslation/messages/CancelTranslation'}]
+  sendTranslationStarted:
+    action: send
+    channel: { $ref: '#/channels/translationStarted' }
+    summary: Published when a worker starts the first block of a request.
+    messages: [{$ref: '#/channels/translationStarted/messages/TranslationStarted'}]
+  sendTranslationCompleted:
+    action: send
+    channel: { $ref: '#/channels/translationCompleted' }
+    summary: 'Published for each target language once it is done, in ordered parts when it does not fit in one event.'
+    messages: [{$ref: '#/channels/translationCompleted/messages/TranslationCompleted'}]
+  sendTranslationFailed:
+    action: send
+    channel: { $ref: '#/channels/translationFailed' }
+    summary: Published when a target language, or the whole request, cannot be completed.
+    messages: [{$ref: '#/channels/translationFailed/messages/TranslationFailed'}]
+  sendTranslationRequestCompleted:
+    action: send
+    channel: { $ref: '#/channels/translationRequestCompleted' }
+    summary: Published once every target language of a request has ended.
+    messages: [{$ref: '#/channels/translationRequestCompleted/messages/TranslationRequestCompleted'}]
+  sendTranslationCanceled:
+    action: send
+    channel: { $ref: '#/channels/translationCanceled' }
+    summary: Published once a cancellation has been applied.
+    messages: [{$ref: '#/channels/translationCanceled/messages/TranslationCanceled'}]
+  sendNotificationGenerated:
+    action: send
+    channel: { $ref: '#/channels/notificationGenerated' }
+    summary: Operational alert when a queued job ends in FAILED.
+    messages: [{$ref: '#/channels/notificationGenerated/messages/NotificationGenerated'}]
+components:
+  channelBindings:
+    Topic: { amqp: {is: routingKey, exchange: {name: events, type: topic, durable: true}, bindingVersion: 0.3.0} }
+  tags:
+    command:
+      name: command
+      description: 'An order: the service is asked to do something. The service defines its shape, in its own namespace.'
+    event:
+      name: event
+      description: 'A domain event: a fact that has already happened in the service, published only by it.'
+  messages:
+    TranslateContent:
+      name: translate_content
+      title: Translate content
+      summary: Order - translate texts, timed segments or a document into one or more languages.
+      tags: [{$ref: '#/components/tags/command'}]
+      payload:
+        allOf:
+          - { $ref: '#/components/schemas/Envelope' }
+          - type: object
+            required: [request, source_language, target_languages, content]
+            properties:
+              request: { $ref: '#/components/schemas/Request' }
+              source_language: { $ref: '#/components/schemas/LanguageCode' }
+              target_languages: { type: array, minItems: 1, items: {$ref: '#/components/schemas/LanguageCode'} }
+              content: { $ref: '#/components/schemas/Content' }
+      examples:
+        - name: segments
+          summary: Subtitles with a fragment in English, into English and French
+          payload:
+            uuid: 834247f9-d5d8-483b-91c1-190e8b100840
+            fired_at: '2026-12-11T09:00:01.000Z'
+            request: { uuid: 5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11, reference: course-2026/unit-01, priority: normal }
+            source_language: es
+            target_languages: [en, fr]
+            content:
+              type: segments
+              items:
+                - { start_ms: 1200, end_ms: 4380, text: Bienvenidos a la primera sesión del curso. }
+                - { start_ms: 8400, end_ms: 11900, text: Let us start with the reading list., language: en }
+        - name: document
+          summary: An HTML page into Portuguese
+          payload:
+            uuid: 29a09220-05f3-44a7-97a3-742f71698fd9
+            fired_at: '2026-12-11T10:00:01.000Z'
+            request: { uuid: 17938d41-e758-4182-820d-b869657cb73d, reference: page-100004, priority: low }
+            source_language: es
+            target_languages: [pt]
+            content: { type: document, format: html, text: '<h1>Bienvenida</h1><p>Lee la <b>guía</b> antes de empezar.</p>' }
+    CancelTranslation:
+      name: cancel_translation
+      title: Cancel translation
+      summary: 'Order - the requester no longer wants the translation, or wants what is left of it erased.'
+      tags: [{$ref: '#/components/tags/command'}]
+      payload:
+        allOf:
+          - { $ref: '#/components/schemas/Envelope' }
+          - type: object
+            required: [request]
+            properties:
+              request:
+                type: object
+                required: [uuid]
+                properties: { uuid: {type: string, format: uuid} }
+      examples:
+        - name: cancel
+          payload:
+            uuid: b56cd760-d3f9-4280-a0d8-e7d1f7f5b4f7
+            fired_at: '2026-12-11T09:03:09.500Z'
+            request: { uuid: ec786b8e-9100-44af-aea7-63057c93d17b }
+    TranslationStarted:
+      name: translation_started
+      title: Translation started
+      summary: A worker has started the first block of a request.
+      tags: [{$ref: '#/components/tags/event'}]
+      payload:
+        allOf:
+          - { $ref: '#/components/schemas/Envelope' }
+          - type: object
+            required: [request, translation]
+            properties:
+              request: { $ref: '#/components/schemas/RequestReference' }
+              translation:
+                type: object
+                required: [source_language, target_languages, kind, units]
+                properties:
+                  source_language: { type: string }
+                  target_languages: { type: array, items: {type: string} }
+                  kind: { type: string, enum: [texts, segments, document] }
+                  units: { type: integer, description: Pieces of text to translate. }
+      examples:
+        - name: started
+          payload:
+            uuid: 6523de1d-ec46-4049-9547-3da874e4b5b6
+            fired_at: '2026-12-11T09:00:01.400Z'
+            request: { uuid: 5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11, reference: course-2026/unit-01 }
+            translation: { source_language: es, target_languages: [en, fr], kind: segments, units: 2 }
+    TranslationCompleted:
+      name: translation_completed
+      title: Translation completed
+      summary: 'One target language is done: its whole content, in one event or in ordered parts.'
+      tags: [{$ref: '#/components/tags/event'}]
+      payload:
+        allOf:
+          - { $ref: '#/components/schemas/Envelope' }
+          - type: object
+            required: [request, target, metrics]
+            properties:
+              request: { $ref: '#/components/schemas/RequestReference' }
+              target: { $ref: '#/components/schemas/TargetPart' }
+              metrics:
+                type: object
+                required: [duration_ms]
+                properties: { duration_ms: {type: integer, description: 'Time from the first block to this language done.'} }
+      examples:
+        - name: segments
+          summary: Segments with their times, in one event
+          payload:
+            uuid: f56d97bc-0591-4537-9900-492e0a90eb85
+            fired_at: '2026-12-11T09:00:04.210Z'
+            request: { uuid: 5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11, reference: course-2026/unit-01 }
+            target:
+              language: en
+              routes: [{source: es, model: opus-mt-es-en, score: 0.93}]
+              copied: 1
+              untranslated: 0
+              item_count: 2
+              sha256: 91aba74923a6ef5c5c6c4d173cf5ea13d4963a26624b8de4bb006a99bf7bb59e
+              bytes: 164
+              part: { index: 0, count: 1 }
+              content:
+                type: segments
+                items:
+                  - { start_ms: 1200, end_ms: 4380, text: Welcome to the first session of the course. }
+                  - { start_ms: 8400, end_ms: 11900, text: Let us start with the reading list. }
+            metrics: { duration_ms: 2810 }
+        - name: documentPart
+          summary: The second of two parts of a long document
+          payload:
+            uuid: c1e2f6f3-dd7d-4f0f-b0aa-25172d323c81
+            fired_at: '2026-12-11T10:00:41.000Z'
+            request: { uuid: 17938d41-e758-4182-820d-b869657cb73d, reference: page-100004 }
+            target:
+              language: pt
+              routes: [{source: es, model: opus-mt-es-pt, score: 0.88}]
+              copied: 0
+              untranslated: 0
+              item_count: 1
+              sha256: 4c15577f5ef2946bc81eed0e0cab522a0a25d6d83a8d693b53cb39a221c7904e
+              bytes: 2411530
+              part: { index: 1, count: 2 }
+              content: { type: document, format: html, text: '<p>Leia o <b>guia</b> antes de começar.</p>' }
+            metrics: { duration_ms: 40100 }
+    TranslationFailed:
+      name: translation_failed
+      title: Translation failed
+      summary: A target language, or the whole request, cannot be completed.
+      description: >-
+        With `target_language`, only that language failed and the others go on. Without it, the
+        whole request failed, and this is its last event.
+      tags: [{$ref: '#/components/tags/event'}]
+      payload:
+        allOf:
+          - { $ref: '#/components/schemas/Envelope' }
+          - type: object
+            required: [request, failure]
+            properties:
+              request: { $ref: '#/components/schemas/RequestReference' }
+              target_language: { $ref: '#/components/schemas/LanguageCode' }
+              failure: { $ref: '#/components/schemas/Failure' }
+      examples:
+        - name: pairUnsupported
+          payload:
+            uuid: f9ed19a0-bdc1-4eb9-8ce7-6583539182ca
+            fired_at: '2026-12-11T09:00:01.300Z'
+            request: { uuid: 5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11, reference: course-2026/unit-01 }
+            target_language: it
+            failure: { reason_code: pair_unsupported, message: No route translates es into it., retryable: false, attempts: 1 }
+        - name: tooLarge
+          payload:
+            uuid: 6264e35b-e764-4dbc-bd1b-386de3e8705a
+            fired_at: '2026-12-11T09:20:00.150Z'
+            request: { uuid: 1c6f4776-ed01-478a-a626-1cf7ecc1cb8c, reference: order-100003 }
+            failure: { reason_code: content_too_large, message: 'The content has 60000 pieces to translate; at most 50000.', retryable: false, attempts: 0 }
+    TranslationRequestCompleted:
+      name: translation_request_completed
+      title: Translation request completed
+      summary: Every target language of a request has ended.
+      tags: [{$ref: '#/components/tags/event'}]
+      payload:
+        allOf:
+          - { $ref: '#/components/schemas/Envelope' }
+          - type: object
+            required: [request, status, targets]
+            properties:
+              request: { $ref: '#/components/schemas/RequestReference' }
+              status: { type: string, enum: [completed, failed], description: '`completed` when at least one language is done.' }
+              targets:
+                type: array
+                items:
+                  type: object
+                  required: [language, status]
+                  properties:
+                    language: { $ref: '#/components/schemas/LanguageCode' }
+                    status: { type: string, enum: [done, failed] }
+                    reason_code: { type: string }
+      examples:
+        - name: oneFailed
+          payload:
+            uuid: 7638f595-8d85-483f-a109-8b2f33fc3652
+            fired_at: '2026-12-11T09:00:04.300Z'
+            request: { uuid: 5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11, reference: course-2026/unit-01 }
+            status: completed
+            targets: [{language: en, status: done}, {language: it, status: failed, reason_code: pair_unsupported}]
+    TranslationCanceled:
+      name: translation_canceled
+      title: Translation canceled
+      summary: The cancellation has been applied.
+      tags: [{$ref: '#/components/tags/event'}]
+      payload:
+        allOf:
+          - { $ref: '#/components/schemas/Envelope' }
+          - type: object
+            required: [request]
+            properties: { request: {$ref: '#/components/schemas/RequestReference'} }
+      examples:
+        - name: canceled
+          payload:
+            uuid: 0f4e8a7b-1c2d-4e5f-9a8b-7c6d5e4f3a2b
+            fired_at: '2026-12-11T09:03:10.000Z'
+            request: { uuid: ec786b8e-9100-44af-aea7-63057c93d17b, reference: example-100002 }
+    NotificationGenerated:
+      name: notification_generated
+      title: Notification generated
+      summary: A queued job of the service ended in FAILED.
+      tags: [{$ref: '#/components/tags/event'}]
+      payload:
+        allOf:
+          - { $ref: '#/components/schemas/Envelope' }
+          - type: object
+            required: [notification]
+            properties: { notification: {$ref: '#/components/schemas/Notification'} }
+      examples:
+        - name: jobFailed
+          payload:
+            uuid: 9a76b421-bd29-4f66-bc8a-821005a36844
+            fired_at: '2026-12-11T09:12:44.010Z'
+            notification:
+              kind: translation_job_failed
+              severity: error
+              details_version: 1
+              details: { job_type: TRANSLATION_BLOCK, request_uuid: 5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11, target_language: en, block: 3, reason_code: engine_unavailable, attempts: 6 }
+  schemas:
+    Envelope:
+      type: object
+      required: [uuid, fired_at]
+      properties:
+        uuid: { type: string, format: uuid, description: Identifier of this message. }
+        fired_at: { type: string, format: date-time, description: 'When it happened. ISO-8601 UTC with milliseconds.' }
+    LanguageCode:
+      type: string
+      description: Language code as the catalogue writes it (ISO 639-1 where it exists), in lower case.
+    Request:
+      type: object
+      required: [uuid]
+      properties:
+        uuid: { type: string, format: uuid, description: 'Chosen by the requester. It recognises the answer and makes a repeated order create no new work.' }
+        reference: { type: string, maxLength: 200, description: 'Opaque text of the requester, given back unchanged. No secrets or personal data.' }
+        priority: { type: string, enum: [high, normal, low], default: normal }
+    RequestReference:
+      type: object
+      required: [uuid]
+      description: What an event says of the request it belongs to. Nothing else of the request travels.
+      properties:
+        uuid: { type: string, format: uuid }
+        reference: { type: string, maxLength: 200 }
+    TextItem:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string }
+        language: { $ref: '#/components/schemas/LanguageCode' }
+    SegmentItem:
+      type: object
+      required: [start_ms, end_ms, text]
+      properties:
+        start_ms: { type: integer, minimum: 0 }
+        end_ms: { type: integer, minimum: 0 }
+        text: { type: string }
+        language: { $ref: '#/components/schemas/LanguageCode' }
+    Content:
+      description: What is translated. `language` on an item says it is not in the main language.
+      oneOf:
+        - type: object
+          required: [type, items]
+          properties:
+            type: { const: texts }
+            items:
+              type: array
+              minItems: 1
+              items:
+                oneOf:
+                  - { type: string }
+                  - { $ref: '#/components/schemas/TextItem' }
+        - type: object
+          required: [type, items]
+          properties:
+            type: { const: segments }
+            items: { type: array, minItems: 1, items: {$ref: '#/components/schemas/SegmentItem'} }
+        - type: object
+          required: [type, format, text]
+          properties:
+            type: { const: document }
+            format: { type: string, enum: [plain, markdown, html] }
+            text: { type: string, minLength: 1 }
+    ContentPart:
+      description: >-
+        One part of the translated content: a run of items, or of whole lines of a document.
+        An item left in another language, because its pair has no route, carries `language`.
+      oneOf:
+        - type: object
+          required: [type, items]
+          properties:
+            type: { const: texts }
+            items: { type: array, items: {$ref: '#/components/schemas/TextItem'} }
+        - type: object
+          required: [type, items]
+          properties:
+            type: { const: segments }
+            items: { type: array, items: {$ref: '#/components/schemas/SegmentItem'} }
+        - type: object
+          required: [type, format, text]
+          properties:
+            type: { const: document }
+            format: { type: string, enum: [plain, markdown, html] }
+            text: { type: string }
+    TargetPart:
+      type: object
+      required: [language, routes, copied, untranslated, item_count, sha256, bytes, part, content]
+      properties:
+        language: { $ref: '#/components/schemas/LanguageCode' }
+        routes:
+          type: array
+          items:
+            type: object
+            required: [source, model, score]
+            properties: { source: {type: string}, model: {type: string}, score: {type: [number, 'null']} }
+        copied: { type: integer, description: Pieces already in the target language. }
+        untranslated: { type: integer, description: Pieces in a language without route, left as they were. }
+        item_count: { type: integer, description: 'Items of the whole content; 1 for a document.' }
+        sha256:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          description: >-
+            SHA-256, in hexadecimal, of the whole content: for texts and segments, of the
+            canonical JSON of the items (keys in the order `start_ms`, `end_ms`, `text`,
+            `language`, those present, no spaces, UTF-8); for a document, of its text in UTF-8.
+        bytes: { type: integer, minimum: 0, description: Size of what the fingerprint covers. }
+        part:
+          type: object
+          required: [index, count]
+          description: 'Position of this part; a content that fits in one event has `{index: 0, count: 1}`.'
+          properties: { index: {type: integer, minimum: 0}, count: {type: integer, minimum: 1} }
+        content: { $ref: '#/components/schemas/ContentPart' }
+    Failure:
+      type: object
+      required: [reason_code, message, retryable, attempts]
+      properties:
+        reason_code: { type: string, enum: [pair_unsupported, translation_broken, content_too_large, engine_unavailable, retries_exhausted] }
+        message: { type: string }
+        retryable: { type: boolean, description: 'Whether asking again, with a new `request.uuid`, can work.' }
+        attempts: { type: integer, minimum: 0 }
+    Notification:
+      type: object
+      required: [kind, severity, details_version, details]
+      description: Standard operational alert.
+      properties:
+        kind: { type: string }
+        severity: { type: string, enum: [warning, error] }
+        details_version: { type: integer }
+        details: { type: object, additionalProperties: true }
