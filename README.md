@@ -131,7 +131,7 @@ every problem, and never asks for what it does not use. `.env.example` lists the
 | `IMMEDIATE_MAX_TEXTS`, `IMMEDIATE_MAX_CHARACTERS` | `100`, `10000` | Largest call to `POST /v1/translate` |
 | `RESULT_RETENTION_HOURS` | `168` | How long a result is kept |
 | `WORKER_CONCURRENCY`, `WORKER_PLAN_CONCURRENCY` | `8`, `2` | Blocks and plans at once per worker; set blocks to the slots of the engine divided by the workers |
-| `WORKER_MAX_ATTEMPTS` | `6` | Attempts of a job before it fails its language or request |
+| `WORKER_MAX_ATTEMPTS` | `10` | Attempts of a job before it fails its language or request |
 | `RETENTION_*` | | How long each kind of record is kept; `RETENTION_REQUEST_DAYS` for finished requests |
 | `EVENTS_ENABLED` | `true` | Write events to the outbox |
 | `EVENT_NAMESPACE` | `translation` | Prefix of the routing keys of orders and events |

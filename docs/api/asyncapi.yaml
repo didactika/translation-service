@@ -258,7 +258,7 @@ components:
             request: { uuid: 5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11, reference: course-2026/unit-01 }
             target:
               language: en
-              routes: [{source: es, model: opus-mt-es-en, score: 0.93}]
+              routes: [{source: es, model: from_romance, score: null}]
               copied: 1
               untranslated: 0
               item_count: 2
@@ -279,7 +279,7 @@ components:
             request: { uuid: 17938d41-e758-4182-820d-b869657cb73d, reference: page-100004 }
             target:
               language: pt
-              routes: [{source: es, model: opus-mt-es-pt, score: 0.88}]
+              routes: [{source: es, model: to_romance, score: null}]
               copied: 0
               untranslated: 0
               item_count: 1
@@ -386,7 +386,7 @@ components:
               kind: translation_job_failed
               severity: error
               details_version: 1
-              details: { job_type: TRANSLATION_BLOCK, request_uuid: 5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11, target_language: en, block: 3, reason_code: engine_unavailable, attempts: 6 }
+              details: { job_type: TRANSLATION_BLOCK, request_uuid: 5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11, target_language: en, block: 3, reason_code: engine_unavailable, attempts: 10 }
   schemas:
     Envelope:
       type: object
