@@ -19,13 +19,15 @@ ARG ROUTES_FILE=""
 ENV MODEL_DIR=/models ROUTES_FILE=${ROUTES_FILE}
 RUN python -m translation_engine convert
 
-FROM base AS runtime
+FROM base AS runtime-base
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt && useradd --uid 1000 --create-home engine
-COPY --from=convert --chown=engine:engine /models /models
 COPY --chown=engine:engine translation_engine ./translation_engine
 USER engine
 ENV MODEL_DIR=/models
 EXPOSE 8091
 HEALTHCHECK --interval=30s --timeout=5s --start-period=300s CMD python -c "import urllib.request,os,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('ENGINE_PORT','8091')+'/engine/v1/health').status==200 else 1)"
 CMD ["python", "-m", "translation_engine"]
+
+FROM runtime-base AS runtime
+COPY --from=convert --chown=engine:engine /models /models
