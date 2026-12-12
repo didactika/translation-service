@@ -213,8 +213,10 @@ nothing is downloaded while it works.
 | `m2m100-418m` | M2M100 418M | The same | 84.7 | 68 | MIT |
 | `m2m100-1.2b` | M2M100 1.2B | The same | 86.5 | 14 | MIT |
 
-Quality and speed were measured on the same sentences in the 20 pairs of the default
-model, on 8 cores without a graphics card; the study in
+Quality (COMET, from 0 to 100) was measured on the same 30 test sentences per direction
+in the 20 pairs of the default model for every engine, and speed over the 200 or 30
+sentences per direction each engine translated, on 8 cores without a graphics card;
+differences of less than one point of quality are not conclusive. The study in
 [docs](docs/en/studies/translation-engines.md) has every figure and the engines that were
 left out. OPUS-MT is the best and by far the fastest in those five languages, and the
 only one that says which words of the original each translated word comes from, which is
