@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: translation-service-subscriber
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/component: subscriber, app.kubernetes.io/name: translation-service }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/component: subscriber, app.kubernetes.io/name: translation-service }
+    spec:
+      serviceAccountName: translation-service
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: subscriber
+          image: translation-service
+          args: ["node", "dist/main.subscriber.js"]
+          envFrom:
+            - configMapRef: { name: translation-service-config }
+            - secretRef: { name: translation-service-env }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 256Mi }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: tmp, emptyDir: {} }

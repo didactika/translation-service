@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: translation-service-engine
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/component: engine, app.kubernetes.io/name: translation-service }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/component: engine, app.kubernetes.io/name: translation-service }
+    spec:
+      serviceAccountName: translation-service
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      terminationGracePeriodSeconds: 120
+      containers:
+        - name: engine
+          image: translation-service-engine
+          ports: [{ name: engine, containerPort: 8091 }]
+          envFrom:
+            - configMapRef: { name: translation-service-engine-config }
+          env:
+            - { name: ENGINE_TOKEN_FILE, value: /run/secrets/translation-service-engine/token }
+          startupProbe:
+            httpGet: { path: /engine/v1/health, port: engine }
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /engine/v1/health, port: engine }
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: "4", memory: 6Gi }
+            limits: { memory: 8Gi }
+          volumeMounts:
+            - { name: engine-token, mountPath: /run/secrets/translation-service-engine, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: engine-token
+          secret: { secretName: translation-service-engine, defaultMode: 0400 }
+        - { name: tmp, emptyDir: { sizeLimit: 1Gi } }
