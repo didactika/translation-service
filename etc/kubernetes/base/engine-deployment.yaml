@@ -41,7 +41,7 @@ spec:
             capabilities: { drop: [ALL] }
           resources:
             requests: { cpu: "4", memory: 6Gi }
-            limits: { memory: 8Gi }
+            limits: { cpu: "4", memory: 8Gi }
           volumeMounts:
             - { name: engine-token, mountPath: /run/secrets/translation-service-engine, readOnly: true }
             - { name: tmp, mountPath: /tmp }
