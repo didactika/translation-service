@@ -1,44 +1,59 @@
 """The catalogue of routes: which model translates each pair of languages, and how well.
 
-It is a JSON file (`ROUTES_FILE`). Each route names its model and the score it got on a
-fixed set of texts; when several models cover a pair, the best score wins. Adding a
-language is adding the model that covers it and its routes. The default catalogue covers
-English, Spanish, Portuguese, French and Italian with two multilingual OPUS-MT models.
+The engine knows a few models (`library.py`): `ENGINE_MODEL` picks one, and for a
+many-to-many model `ENGINE_LANGUAGES` says which languages it translates between. A
+routes file (`ROUTES_FILE`) replaces that choice: each route names its model and the
+score it got on a fixed set of texts, and when several models cover a pair the best score
+wins. Adding a language is adding the model that covers it and its routes.
+
+    {
+      "models": [{"name": "nllb", "adapter": "multilingual", "scheme": "nllb",
+                  "repository": "JustFrederik/nllb-200-distilled-600M-ct2-int8",
+                  "revision": "302d78f00e6fdb50a1064059df7c392b735e9d05",
+                  "tokenizer": {"repository": "facebook/nllb-200-distilled-600M",
+                                "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d"}}],
+      "routes": [{"source": "es", "target": "de", "model": "nllb", "score": 55.9}]
+    }
 """
 
 import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from .protocols import TranslationModel
+from .library import FAKE, built_in
 from .models.fake import FakeModel
+from .protocols import TranslationModel
 
-ROMANCE_TAGS = {"es": "spa", "pt": "por", "fr": "fra", "it": "ita", "en": "eng", "de": "deu"}
+MEBIBYTE = 1024**2
+ADAPTERS = ("opus-mt", "multilingual", "fake")
 
-DEFAULT_CATALOGUE = {
-    "models": [
-        {"name": "to_romance", "adapter": "opus-mt", "repository": "Helsinki-NLP/opus-mt-tc-bible-big-deu_eng_fra_por_spa-itc",
-         "revision": "1159ef376d48fd8d4a11b88917e7a8a1022beb6f", "tags": ROMANCE_TAGS},
-        {"name": "from_romance", "adapter": "opus-mt", "repository": "Helsinki-NLP/opus-mt-tc-bible-big-itc-deu_eng_fra_por_spa",
-         "revision": "4bcdcc2580bef62cae46ec574655c22219f3aaf3", "tags": ROMANCE_TAGS},
-    ],
-    "routes": [
-        {"source": source, "target": target, "model": model, "score": None}
-        for (source, target), model in {
-            ("es", "pt"): "to_romance", ("es", "fr"): "to_romance", ("es", "it"): "to_romance", ("es", "en"): "from_romance",
-            ("pt", "es"): "to_romance", ("pt", "fr"): "to_romance", ("pt", "it"): "to_romance", ("pt", "en"): "from_romance",
-            ("fr", "es"): "from_romance", ("fr", "pt"): "to_romance", ("fr", "it"): "to_romance", ("fr", "en"): "from_romance",
-            ("it", "es"): "from_romance", ("it", "pt"): "from_romance", ("it", "fr"): "from_romance", ("it", "en"): "from_romance",
-            ("en", "es"): "to_romance", ("en", "pt"): "to_romance", ("en", "fr"): "to_romance", ("en", "it"): "to_romance",
-        }.items()
-    ],
-}
 
-FAKE_CATALOGUE = {
-    "models": [{"name": "fake", "adapter": "fake"}],
-    "routes": [{"source": source, "target": target, "model": "fake", "score": 1.0}
-               for source in ("en", "es", "fr", "pt", "it") for target in ("en", "es", "fr", "pt", "it") if source != target],
-}
+def read(file: str = "", model: str = "", languages: tuple[str, ...] = (), use_fake: bool = False) -> dict:
+    """The models and routes this engine runs, before any model is built.
+
+    :param file: The routes file, or empty for a built-in choice.
+    :param model: The built-in model, or empty for the default.
+    :param languages: The languages of a many-to-many built-in model.
+    :param use_fake: Uses the model without weights; for tests.
+    :returns: The catalogue as data.
+    :raises ValueError: When a name or an adapter is unknown.
+    """
+    data = FAKE if use_fake else (json.loads(Path(file).read_text(encoding="utf-8")) if file else built_in(model, languages))
+    for entry in data["models"]:
+        if entry.get("adapter") not in ADAPTERS:
+            raise ValueError(f"Unknown adapter {entry.get('adapter')} in the model {entry.get('name')}; the adapters are {', '.join(ADAPTERS)}")
+    return data
+
+
+def memory_of(data: dict) -> tuple[int, int]:
+    """Memory the models of a catalogue need.
+
+    :param data: The catalogue as data.
+    :returns: Bytes for the weights of every model, and bytes for one translation of the hungriest.
+    """
+    models = data["models"]
+    return (sum(int(entry.get("memory_mb", 768)) for entry in models) * MEBIBYTE,
+            max(int(entry.get("slot_memory_mb", 512)) for entry in models) * MEBIBYTE)
 
 
 @dataclass(frozen=True)
@@ -59,34 +74,58 @@ class Catalogue:
     routes: dict[tuple[str, str], Route]
 
     @staticmethod
-    def load(file: str, model_dir: Path, slots: int, threads: int, batch_tokens: int, use_fake: bool = False) -> "Catalogue":
-        """Reads the catalogue.
+    def load(file: str, model_dir: Path, slots: int, threads: int, batch_tokens: int, use_fake: bool = False,
+             model: str = "", languages: tuple[str, ...] = ()) -> "Catalogue":
+        """Reads the catalogue and builds its models.
 
-        :param file: The JSON file, or empty for the built-in catalogue.
+        :param file: The routes file, or empty for a built-in choice.
         :param model_dir: Where converted models are kept.
         :param slots: Translations that may run at once.
         :param threads: Threads per translation.
-        :param batch_tokens: Tokens per batch.
+        :param batch_tokens: Tokens per batch, or 0 for what each model was measured with.
         :param use_fake: Uses the model without weights; for tests.
+        :param model: The built-in model, or empty for the default.
+        :param languages: The languages of a many-to-many built-in model.
         :returns: The catalogue.
         :raises ValueError: When an entry is not usable.
         """
-        data = FAKE_CATALOGUE if use_fake else (json.loads(Path(file).read_text(encoding="utf-8")) if file else DEFAULT_CATALOGUE)
+        return Catalogue.build(read(file, model, languages, use_fake), model_dir, slots, threads, batch_tokens)
+
+    @staticmethod
+    def build(data: dict, model_dir: Path, slots: int, threads: int, batch_tokens: int) -> "Catalogue":
+        """Builds the models of a catalogue, without loading their weights.
+
+        :param data: The catalogue as data.
+        :param model_dir: Where converted models are kept.
+        :param slots: Translations that may run at once.
+        :param threads: Threads per translation.
+        :param batch_tokens: Tokens per batch, or 0 for what each model was measured with.
+        :returns: The catalogue.
+        :raises ValueError: When a route names an unknown model, or a language its model does not translate.
+        """
         models: dict[str, TranslationModel] = {}
         for entry in data["models"]:
+            tokens = batch_tokens or int(entry.get("batch_tokens", 2048))
             if entry["adapter"] == "fake":
                 models[entry["name"]] = FakeModel(entry["name"])
             elif entry["adapter"] == "opus-mt":
                 from .models.opus_mt import OpusMtModel
 
-                models[entry["name"]] = OpusMtModel(entry["name"], entry["repository"], entry["revision"], entry.get("tags", {}), model_dir, slots, threads, batch_tokens)
+                models[entry["name"]] = OpusMtModel(entry["name"], entry["repository"], entry["revision"], entry.get("tags", {}), model_dir, slots, threads, tokens)
             else:
-                raise ValueError(f"Unknown adapter {entry['adapter']}")
+                from .models.multilingual import MultilingualModel
+
+                models[entry["name"]] = MultilingualModel(entry["name"], entry["scheme"], entry["repository"], entry["revision"],
+                                                          entry["tokenizer"]["repository"], entry["tokenizer"]["revision"],
+                                                          entry.get("tags", {}), model_dir, slots, threads, tokens)
         routes: dict[tuple[str, str], Route] = {}
         for entry in data["routes"]:
             route = Route(entry["source"].lower(), entry["target"].lower(), entry["model"], entry.get("score"))
             if route.model not in models:
                 raise ValueError(f"The route {route.source}-{route.target} names an unknown model")
+            if hasattr(models[route.model], "tag"):
+                models[route.model].tag(route.source)
+                models[route.model].tag(route.target)
             current = routes.get((route.source, route.target))
             if current is None or (route.score or 0) > (current.score or 0):
                 routes[(route.source, route.target)] = route

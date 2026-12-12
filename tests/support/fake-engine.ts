@@ -111,7 +111,7 @@ export class FakeEngine {
         }
 
         if (request.method === "GET" && request.url === "/engine/v1/capacity") {
-            return send(200, { device: "cpu", cores: 8, slots: 2, slots_free: 2, threads_per_slot: 4, batch_size: 32, memory_budget_bytes: 8 * 1024 ** 3, models: ["opus-mt-en-es", "opus-mt-es-en"] });
+            return send(200, { device: "cpu", cores: 8, slots: 2, slots_free: 2, threads_per_slot: 4, batch_size: 2048, memory_budget_bytes: 8 * 1024 ** 3, model: "opus-mt", languages: ["en", "es", "fr", "it", "pt"], models: ["opus-mt-en-es", "opus-mt-es-en"] });
         }
 
         if (request.method === "GET" && request.url === "/engine/v1/routes") {

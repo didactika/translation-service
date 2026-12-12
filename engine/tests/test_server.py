@@ -46,6 +46,13 @@ def test_health_is_open_and_the_rest_needs_the_token(engine_url):
     assert status == 200 and {"source": "es", "target": "en", "model": "fake", "score": 1.0} in routes["routes"]
 
 
+def test_the_capacity_names_the_model_and_its_languages(engine_url):
+    base, _engine = engine_url
+    status, capacity = call("GET", f"{base}/engine/v1/capacity")
+    assert status == 200 and capacity["slots"] == 1
+    assert (capacity["model"], capacity["models"], capacity["languages"]) == ("fake", ["fake"], ["en", "es", "fr", "it", "pt"])
+
+
 def test_texts_are_translated_one_by_one(engine_url):
     base, _engine = engine_url
     status, body = call("POST", f"{base}/engine/v1/translate", {"source": "en", "target": "es", "kind": "texts", "items": [{"text": "Hello world"}, {"text": ""}, {"text": "Bye"}]})

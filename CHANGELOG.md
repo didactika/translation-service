@@ -31,6 +31,10 @@ First version.
   is built, routes chosen by measured score, sentences joined before translating and shared
   back among segments by the attention of the model, broken translations retried, admission
   by memory and slots with `429` when full.
+- A choice of translation models by configuration (`ENGINE_MODEL`): OPUS-MT by default,
+  and NLLB-200 (600M and 1.3B) and M2M100 (418M and 1.2B) for any pair of the languages
+  named in `ENGINE_LANGUAGES`; a routes file mixes models and gives each pair to the one
+  with the best score.
 - Events `translation_started`, `translation_completed` (one per language, in ordered parts
   above `EVENT_MAX_BYTES`, with the fingerprint of the whole), `translation_failed`,
   `translation_request_completed`, `translation_canceled` and `notification_generated`,

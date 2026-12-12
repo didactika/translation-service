@@ -27,6 +27,10 @@ export interface EngineCapacity {
     readonly threads_per_slot: number;
     readonly batch_size: number;
     readonly memory_budget_bytes: number;
+    /** The model chosen with `ENGINE_MODEL`, or null when a routes file names the models. */
+    readonly model?: string | null;
+    /** Every language some pair reads or writes. */
+    readonly languages?: string[];
     readonly models: string[];
 }
 

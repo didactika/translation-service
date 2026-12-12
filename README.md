@@ -189,18 +189,54 @@ against `sha256`.
 
 `engine/` holds the engine, in Python, with its own image and tests. It has no public
 port and answers only the control plane, with the token. Its catalogue says which model
-serves each pair, with a measured score; the models are converted to CTranslate2 when the
-image is built, so nothing is downloaded while it works.
+serves each pair of languages; the models are put inside the image when it is built, so
+nothing is downloaded while it works.
 
 | Variable | Default | What |
 |---|---|---|
 | `ENGINE_PORT` | `8091` | Port of `engine/v1` |
 | `ENGINE_TOKEN_FILE` or `ENGINE_TOKEN` | | The shared token |
-| `ROUTES_FILE`, `MODEL_DIR` | built-in, `/models` | Catalogue of routes and where the converted models live |
-| `ENGINE_MODEL` | | `fake` answers without models, for tests |
+| `ENGINE_MODEL` | `opus-mt` | The model, by its name in the table below; `fake` answers without models, for tests |
+| `ENGINE_LANGUAGES` | `en,es,fr,it,pt` | The languages a many-to-many model translates between; `opus-mt` has its own fixed pairs |
+| `ROUTES_FILE`, `MODEL_DIR` | built-in, `/models` | A catalogue of your own models and routes, and where the models live |
 | `ENGINE_MEMORY_SHARE` | `0.8` | Part of the memory of the container used as budget |
-| `ENGINE_SLOTS`, `ENGINE_THREADS_PER_SLOT`, `ENGINE_BATCH_TOKENS` | measured | Set by hand what the engine otherwise plans from its cores and memory |
+| `ENGINE_SLOTS`, `ENGINE_THREADS_PER_SLOT`, `ENGINE_BATCH_TOKENS` | measured | Set by hand what the engine otherwise plans from its cores, its memory and its models |
 | `ENGINE_MAX_ITEMS`, `ENGINE_MAX_ITEM_CHARS` | `5000`, `20000` | Largest call it takes |
+
+### Models
+
+| `ENGINE_MODEL` | Model | Pairs | Quality (COMET) | Words per second | Licence |
+|---|---|---|---|---|---|
+| `opus-mt` (default) | OPUS-MT tc-bible-big, two models | The 20 pairs of English, Spanish, French, Italian and Portuguese | 87.4 | 171 | Apache-2.0 |
+| `nllb-200-600m` | NLLB-200 distilled 600M | Any pair of the languages in `ENGINE_LANGUAGES` | 86.4 | 69 | CC BY-NC 4.0: not for commercial use |
+| `nllb-200-1.3b` | NLLB-200 distilled 1.3B | The same | 87.2 | 14 | CC BY-NC 4.0: not for commercial use |
+| `m2m100-418m` | M2M100 418M | The same | 84.7 | 68 | MIT |
+| `m2m100-1.2b` | M2M100 1.2B | The same | 86.5 | 14 | MIT |
+
+Quality and speed were measured on the same sentences in the 20 pairs of the default
+model, on 8 cores without a graphics card; the study in
+[docs](docs/en/studies/translation-engines.md) has every figure and the engines that were
+left out. OPUS-MT is the best and by far the fastest in those five languages, and the
+only one that says which words of the original each translated word comes from, which is
+what keeps every subtitle in its own time when a sentence spans several of them; the
+other models share a sentence among its subtitles by length. NLLB-200 and M2M100 are
+there for other languages: NLLB-200 knows 200 and M2M100 100.
+
+The image is built with the models of one choice inside, and starts with that choice:
+
+```bash
+docker build --target runtime -t translation-service-engine:nllb \
+  --build-arg ENGINE_MODEL=nllb-200-600m --build-arg ENGINE_LANGUAGES=en,es,de,nl,pl engine
+```
+
+With Docker Compose the same two values are `TRANSLATION_ENGINE_MODEL` and
+`TRANSLATION_ENGINE_LANGUAGES`, followed by `docker compose build engine`.
+`GET /v1/routes` lists every pair the service translates with its model, and
+`GET /v1/operations/engine` the model chosen. Models of your own, or several models with
+the score each pair got so that the best one serves it, go in a routes file
+(`ROUTES_FILE`) with the fields of `engine/translation_engine/library.py`; the adapters
+are `opus-mt`, for any OPUS-MT model, and `multilingual`, for NLLB-200 and M2M100 models
+already converted to CTranslate2.
 
 ## Development
 
@@ -209,6 +245,7 @@ npm ci
 docker compose -f tests/compose.yaml up -d   # PostgreSQL and RabbitMQ
 npm run lint && npm run typecheck
 node tools/validate-contracts.mjs
+node tools/build-postman.mjs                 # the Postman collection, written from the OpenAPI document
 npx vitest run                               # unit, integration and contract tests
 docker build --target test -t translation-engine:test engine && docker run --rm translation-engine:test
 ```

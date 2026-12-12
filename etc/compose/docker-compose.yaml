@@ -43,6 +43,9 @@ services:
     build:
       context: ../../engine
       target: runtime
+      args:
+        ENGINE_MODEL: ${TRANSLATION_ENGINE_MODEL:-}
+        ENGINE_LANGUAGES: ${TRANSLATION_ENGINE_LANGUAGES:-}
     restart: unless-stopped
     env_file: ${TRANSLATION_ENGINE_ENV_FILE:-./engine.env}
     environment:

@@ -19,6 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .config import EngineConfig
 from .engine import TranslationEngine
 from .errors import EngineError
+from .library import DEFAULT_MODEL
 
 MAX_BODY = 32 * 1024 * 1024
 
@@ -47,8 +48,11 @@ def make_handler(engine: TranslationEngine, config: EngineConfig, ready: threadi
             if self.path == "/engine/v1/capacity":
                 plan = engine.plan
                 return self._send(200, {"device": "cpu", "cores": plan.cores, "slots": plan.slots, "slots_free": engine.slots.free,
-                                        "threads_per_slot": plan.threads_per_slot, "batch_size": plan.batch_size,
-                                        "memory_budget_bytes": plan.memory_budget_bytes, "models": sorted(engine.catalogue.models)})
+                                        "threads_per_slot": plan.threads_per_slot,
+                                        "batch_size": max((getattr(model, "batch_tokens", 0) for model in engine.catalogue.models.values()), default=0) or plan.batch_size,
+                                        "memory_budget_bytes": plan.memory_budget_bytes,
+                                        "model": "fake" if config.use_fake else (None if config.routes_file else config.model or DEFAULT_MODEL),
+                                        "languages": engine.catalogue.languages(), "models": sorted(engine.catalogue.models)})
             if self.path == "/engine/v1/routes":
                 return self._send(200, {"routes": [{"source": route.source, "target": route.target, "model": route.model, "score": route.score}
                                                    for route in sorted(engine.catalogue.routes.values(), key=lambda one: (one.source, one.target))],

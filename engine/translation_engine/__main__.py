@@ -6,7 +6,7 @@ import sys
 import threading
 
 from . import capacity
-from .catalogue import Catalogue
+from .catalogue import Catalogue, memory_of, read
 from .config import EngineConfig
 from .engine import TranslationEngine
 from .server import serve
@@ -18,14 +18,16 @@ def main() -> None:
         from pathlib import Path
         import os
 
-        catalogue = Catalogue.load(os.environ.get("ROUTES_FILE", ""), Path(os.environ.get("MODEL_DIR", "./models")), 1, 1, 1024)
+        languages = tuple(code.strip().lower() for code in os.environ.get("ENGINE_LANGUAGES", "").split(",") if code.strip())
+        catalogue = Catalogue.load(os.environ.get("ROUTES_FILE", ""), Path(os.environ.get("MODEL_DIR", "./models")), 1, 1, 1024,
+                                   model=os.environ.get("ENGINE_MODEL", "").strip(), languages=languages)
         for model in catalogue.models.values():
             model.load()
         return
     config = EngineConfig.from_environment()
-    plan = capacity.plan(config.memory_share, config.slots, config.threads_per_slot, 0)
-    batch_tokens = config.batch_tokens or 2048
-    catalogue = Catalogue.load(config.routes_file, config.model_dir, plan.slots, plan.threads_per_slot, batch_tokens, use_fake=config.use_fake)
+    data = read(config.routes_file, config.model, config.languages, config.use_fake)
+    plan = capacity.plan(config.memory_share, config.slots, config.threads_per_slot, 0, *memory_of(data))
+    catalogue = Catalogue.build(data, config.model_dir, plan.slots, plan.threads_per_slot, config.batch_tokens)
     engine = TranslationEngine(plan, catalogue)
     ready = threading.Event()
     server = serve(engine, config, ready)

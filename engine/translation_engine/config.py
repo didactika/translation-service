@@ -30,6 +30,8 @@ class EngineConfig:
     routes_file: str = ""
     model_dir: Path = Path("./models")
     use_fake: bool = False
+    model: str = ""
+    languages: tuple[str, ...] = ()
     slots: int = 0
     threads_per_slot: int = 0
     batch_tokens: int = 0
@@ -55,7 +57,9 @@ class EngineConfig:
             token=token,
             routes_file=os.environ.get("ROUTES_FILE", ""),
             model_dir=Path(os.environ.get("MODEL_DIR", "./models")),
-            use_fake=os.environ.get("ENGINE_MODEL", "") == "fake",
+            use_fake=os.environ.get("ENGINE_MODEL", "").strip() == "fake",
+            model=os.environ.get("ENGINE_MODEL", "").strip(),
+            languages=tuple(code.strip().lower() for code in os.environ.get("ENGINE_LANGUAGES", "").split(",") if code.strip()),
             slots=_integer("ENGINE_SLOTS", 0),
             threads_per_slot=_integer("ENGINE_THREADS_PER_SLOT", 0),
             batch_tokens=_integer("ENGINE_BATCH_TOKENS", 0),

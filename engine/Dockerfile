@@ -16,7 +16,9 @@ COPY requirements.txt requirements-convert.txt ./
 RUN pip install --no-cache-dir -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-convert.txt
 COPY translation_engine ./translation_engine
 ARG ROUTES_FILE=""
-ENV MODEL_DIR=/models ROUTES_FILE=${ROUTES_FILE}
+ARG ENGINE_MODEL=""
+ARG ENGINE_LANGUAGES=""
+ENV MODEL_DIR=/models ROUTES_FILE=${ROUTES_FILE} ENGINE_MODEL=${ENGINE_MODEL} ENGINE_LANGUAGES=${ENGINE_LANGUAGES}
 RUN python -m translation_engine convert
 
 FROM base AS runtime-base
@@ -30,4 +32,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=300s CMD python -c "impor
 CMD ["python", "-m", "translation_engine"]
 
 FROM runtime-base AS runtime
+ARG ENGINE_MODEL=""
+ARG ENGINE_LANGUAGES=""
+ENV ENGINE_MODEL=${ENGINE_MODEL} ENGINE_LANGUAGES=${ENGINE_LANGUAGES}
 COPY --from=convert --chown=engine:engine /models /models

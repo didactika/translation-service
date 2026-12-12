@@ -449,7 +449,7 @@ paths:
               schema: { $ref: '#/components/schemas/EngineCapacity' }
               examples:
                 capacity:
-                  value: { device: cpu, cores: 16, slots: 4, slots_free: 4, threads_per_slot: 4, batch_size: 32, memory_budget_bytes: 12884901888, models: [opus-mt-en-es, opus-mt-es-en] }
+                  value: { device: cpu, cores: 16, slots: 4, slots_free: 4, threads_per_slot: 4, batch_size: 2048, memory_budget_bytes: 12884901888, model: opus-mt, languages: [en, es, fr, it, pt], models: [from_romance, to_romance] }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/RateLimited' }
@@ -971,9 +971,11 @@ components:
         slots: { type: integer, description: Blocks the engine translates at once. }
         slots_free: { type: integer }
         threads_per_slot: { type: integer }
-        batch_size: { type: integer }
+        batch_size: { type: integer, description: Tokens the engine gives its model in one batch. }
         memory_budget_bytes: { type: integer }
-        models: { type: array, items: {type: string} }
+        model: { type: [string, 'null'], description: 'The model chosen (`ENGINE_MODEL`); null when a routes file names the models.' }
+        languages: { type: array, items: {type: string}, description: Every language some pair reads or writes. }
+        models: { type: array, items: {type: string}, description: The models loaded. }
     QueueStatus:
       type: object
       required: [types]
