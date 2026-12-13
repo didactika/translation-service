@@ -1,5 +1,5 @@
 ---
-title: Eventos y órdenes
+title: Eventos
 summary: Todas las órdenes que acepta el servicio y todos los eventos que publica en el bus de mensajes, con su clave de enrutamiento, cuándo se envían, sus campos y un ejemplo.
 order: 30
 ---
