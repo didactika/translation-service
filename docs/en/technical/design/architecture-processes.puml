@@ -1,0 +1,32 @@
+@startuml architecture-processes
+skinparam componentStyle rectangle
+actor "Requester" as requester
+queue "RabbitMQ" as broker
+database "PostgreSQL\ntranslation, operations, resilientmq" as db
+
+node "api" as apiNode {
+  [HTTP API v1] as api
+}
+node "subscriber" as subscriberNode {
+  [Order consumer] as subscriber
+}
+node "worker" as workerNode {
+  [Plan, blocks, assemblies] as worker
+}
+node "publisher" as publisherNode {
+  [Outbox relay] as publisher
+}
+node "engine (no public port)" as engineNode {
+  [Translation engine] as engine
+}
+
+requester --> api : HTTPS, key or JWT
+broker --> subscriber : orders
+api --> db
+api --> engine : immediate translation, routes, capacity
+subscriber --> db : requests, through the inbox
+worker --> db
+worker --> engine : engine/v1, token
+publisher --> db : claim outbox rows
+publisher --> broker : events
+@enduml

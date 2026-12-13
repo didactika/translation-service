@@ -1,0 +1,50 @@
+---
+title: Servicio de traducción
+summary: Traduce textos sueltos, subtítulos con tiempos y documentos a uno o varios idiomas, y conserva los tiempos de los subtítulos y el formato de los documentos.
+order: 1
+---
+
+El servicio de traducción convierte un contenido escrito en un idioma a uno o varios idiomas distintos. Acepta tres tipos de contenido: textos sueltos, como las etiquetas de una aplicación; segmentos con tiempos, como las líneas de un archivo de subtítulos; y documentos completos en texto plano, Markdown o HTML. Devuelve cada uno con la misma forma, con los mismos tiempos y el mismo marcado, a través de una API HTTP o de un bus de mensajes. Su motor de traducción funciona con procesadores, sin tarjeta gráfica, y sus modelos predeterminados se eligieron mediante un estudio que midió la calidad, la velocidad y la memoria.
+
+> [!NOTE]
+> El modelo predeterminado traduce entre inglés, español, francés, italiano y portugués. Los demás idiomas necesitan uno de los modelos de muchos a muchos del motor. Uno de ellos, NLLB-200, tiene licencia CC BY-NC 4.0 y no puede usarse con fines comerciales.
+
+## Encuentre su camino
+
+Elija el recorrido que corresponde a lo que quiere hacer. Cada uno indica las páginas que conviene leer, en orden.
+
+<div class="d-paths">
+<Path title="Quiero traducir" icon="translate-rounded" time="15 min" goal="Enviar textos, subtítulos o un documento y leer el resultado." pages={['getting-started/first-request', 'guides/translate-texts-now', 'guides/translate-subtitles', 'guides/translate-a-document', 'guides/read-the-result']} />
+<Path title="Opero el servicio" icon="admin-panel-settings-rounded" time="30 min" goal="Instalarlo, dar acceso, dimensionar la máquina y vigilar su funcionamiento." pages={['getting-started/installation', 'guides/authentication', 'guides/deployment-and-sizing', 'guides/operations', 'reference/environment-variables']} />
+<Path title="Elijo los modelos" icon="analytics-rounded" time="30 min" goal="Entender las rutas y los modelos, y decidir qué modelo se ajusta a sus idiomas y a su máquina." pages={['concepts/routes-and-models', 'guides/choose-a-model', 'studies/overview', 'studies/decision']} />
+<Path title="Construyo sobre él o lo reviso" icon="code-rounded" time="45 min" goal="Seguir una solicitud de principio a fin, integrarse a través del bus de mensajes y ver cómo está construido el servicio." pages={['concepts/how-it-works', 'guides/events-and-orders', 'reference/api', 'technical/index']} />
+</div>
+
+## Cómo está organizada esta documentación
+
+<FeatureGrid>
+  <Feature icon="rocket-launch-rounded" title="Primeros pasos" href="page:getting-started/overview">Qué es el servicio, cómo instalarlo y una primera traducción.</Feature>
+  <Feature icon="lightbulb-rounded" title="Conceptos" href="page:concepts/how-it-works">Cómo se trabaja una solicitud, los tipos de contenido, las rutas y los modelos, los subtítulos, la capacidad y la seguridad.</Feature>
+  <Feature icon="task-alt-rounded" title="Guías" href="page:guides/translate-texts-now">Una tarea por página: traducir, leer resultados, elegir un modelo, desplegar y operar.</Feature>
+  <Feature icon="menu-book-rounded" title="Referencia" href="page:reference/api">Todos los endpoints, mensajes, errores, variables y modelos.</Feature>
+  <Feature icon="analytics-rounded" title="Estudios" href="page:studies/overview">Las mediciones que hay detrás del modelo y los ajustes predeterminados, con todas las cifras.</Feature>
+  <Feature icon="schema-rounded" title="Documentación técnica" href="page:technical">Visión, casos de uso, arquitectura, datos, decisiones y la correspondencia con el código.</Feature>
+</FeatureGrid>
+
+## Por qué existe
+
+Traducir un texto corto no tiene complicación. Traducir todo lo demás sí la tiene: los subtítulos pierden sus tiempos cuando se traducen como texto plano, los documentos pierden su marcado, un texto con un pasaje en otro idioma sale mal traducido, un trabajo largo se pierde cuando falla una máquina y cada aplicación acaba conectando su propio modelo y su propia cola.
+
+El servicio hace ese trabajo una sola vez. Divide el contenido en partes, traduce cada una desde su propio idioma, trabaja en bloques paralelos que sobreviven a los reinicios y devuelve la traducción con la forma en que llegó.
+
+## Qué hace
+
+<FeatureGrid>
+  <Feature icon="translate-rounded" title="Tres tipos de contenido">Textos sueltos, segmentos con tiempos y documentos en texto plano, Markdown o HTML, a un máximo de 20 idiomas por solicitud de forma predeterminada.</Feature>
+  <Feature icon="subtitles-rounded" title="Los subtítulos conservan sus tiempos">Los segmentos se unen en frases antes de traducirlos y después se reparten de nuevo, cada uno con su propio inicio y su propio final.</Feature>
+  <Feature icon="folder-rounded" title="Los documentos conservan su formato">Se conservan el marcado Markdown, el código y los destinos de los enlaces, y las etiquetas, entidades y scripts de HTML; solo se traduce el texto.</Feature>
+  <Feature icon="hub-rounded" title="API y bus de mensajes">La misma solicitud por HTTP o como orden en RabbitMQ, con eventos que llevan todo el contenido traducido.</Feature>
+  <Feature icon="speed-rounded" title="Bloques en paralelo">El trabajo se corta en bloques que cualquier número de workers traduce al mismo tiempo, en una cola que sobrevive a los reinicios.</Feature>
+  <Feature icon="memory-rounded" title="Admisión por memoria">El motor planifica cuánto trabajo cabe en sus núcleos y su memoria, y rechaza el resto, de modo que nunca se queda sin memoria.</Feature>
+  <Feature icon="key-rounded" title="Claves y ámbitos">Claves de servicio o tokens con ámbitos; cada solicitante ve solo sus propias traducciones, y el contenido se olvida en cuanto termina una solicitud.</Feature>
+</FeatureGrid>

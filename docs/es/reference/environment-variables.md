@@ -1,0 +1,235 @@
+---
+title: Variables de entorno
+summary: Todas las variables de los cuatro procesos del plano de control, del motor, de la construcción de la imagen del motor y del archivo de Compose, con su valor predeterminado, quién la lee, los valores que acepta y cuándo cambiarla.
+order: 10
+---
+
+El servicio se configura solo mediante variables de entorno. Esta página las enumera todas.
+
+Cómo leer las tablas:
+
+- **La lee** indica los procesos que usan la variable: `api`, `worker`, `subscriber`, `publisher`, o «Todos» para los cuatro. Cada proceso valida solo los grupos de variables que necesita, y nunca pide una variable que no usa.
+- **Valor predeterminado** es el valor que se usa cuando la variable no está fijada. Un valor vacío cuenta como no fijado. «Ninguno» significa que no hay valor predeterminado; «obligatoria» significa que el proceso no arranca sin ella.
+- Cada proceso comprueba sus variables al arrancar. Con un valor ausente o incorrecto se detiene de inmediato y enumera todos los problemas.
+- Las variables del plano de control y las del motor están separadas: el motor tiene su propia imagen y su propio entorno. El token es el único valor que deben compartir ambos lados: `ENGINE_TOKEN_FILE` o `ENGINE_TOKEN`.
+
+En la configuración de Compose, el plano de control lee `translation-service.env` y el motor lee `engine.env`. En Kubernetes proceden de los config maps `translation-service-config` y `translation-service-engine-config` y del secreto `translation-service-env`.
+
+## Plano de control
+
+### Servicio
+
+| Variable | Valor predeterminado | La lee | Valores | Qué hace |
+|---|---|---|---|---|
+| `SERVICE_NAME` | `translation-service` | Todos | Texto | El nombre del servicio. En esta versión no cambia ningún comportamiento |
+| `SERVICE_ENVIRONMENT` | `production` | Todos | `development`, `test`, `production` | El tipo de entorno. Fija el nivel de registro predeterminado y, fuera de `production`, los procesos leen además un archivo `.env`. La imagen fija `production`; déjelo así en cualquier despliegue |
+| `SERVICE_LOG_LEVEL` | `INFO` en producción, `DEBUG` en los demás casos | Todos | `ERROR`, `WARN`, `INFO`, `DEBUG`, `VERBOSE`, `NONE` | Cuánto escribe cada proceso en su registro. Súbalo a `DEBUG` para investigar un problema; `NONE` silencia el registro |
+
+Cada proceso fija `RUNTIME_NAME` por sí mismo al arrancar, como `api`, `worker`, `subscriber` o `publisher`; no la fije. La imagen fija `NODE_ENV=production`.
+
+### Base de datos
+
+| Variable | Valor predeterminado | La lee | Valores | Qué hace |
+|---|---|---|---|---|
+| `DATABASE_URL` | Se construye a partir de las variables `DB_*` | Todos, y la migración | Una dirección que empieza por `postgres://` o `postgresql://` | La base de datos PostgreSQL del servicio. Fíjela, o fije las variables `DB_*` siguientes |
+| `DB_HOST` | `localhost` | Todos, y la migración | Nombre de host | Host de la base de datos; solo se usa cuando `DATABASE_URL` no está fijada |
+| `DB_PORT` | `5432` | Todos, y la migración | Puerto | Puerto de la base de datos; solo se usa cuando `DATABASE_URL` no está fijada |
+| `DB_NAME` | `translation` | Todos, y la migración | Texto | Nombre de la base de datos; solo se usa cuando `DATABASE_URL` no está fijada |
+| `DB_USERNAME` | `postgres` | Todos, y la migración | Texto | Usuario; solo se usa cuando `DATABASE_URL` no está fijada |
+| `DB_PASSWORD` | `postgres` | Todos, y la migración | Texto | Contraseña; solo se usa cuando `DATABASE_URL` no está fijada. Cámbiela siempre |
+| `DB_CONNECTION_LIMIT` | `10` | Todos, y la migración | Número entero | Conexiones que puede abrir cada proceso; solo se usa cuando `DATABASE_URL` no está fijada. Súbala para un `worker` con un `WORKER_CONCURRENCY` alto |
+| `DB_POOL_TIMEOUT` | `20` | Todos, y la migración | Segundos | Cuánto espera una consulta a que haya una conexión libre; solo se usa cuando `DATABASE_URL` no está fijada |
+| `DB_PGBOUNCER` | Sin fijar | Todos, y la migración | `true` | Fíjela cuando `DB_HOST` sea un PgBouncer en modo de transacción. Solo se usa cuando `DATABASE_URL` no está fijada |
+| `DB_TRANSACTION_MAX_WAIT_MS` | `30000` | Todos | Número entero, como mínimo 1 | Espera máxima para iniciar una transacción de base de datos |
+| `DB_TRANSACTION_TIMEOUT_MS` | `300000` | Todos | Número entero, como mínimo 1 | Duración máxima de una transacción de base de datos |
+
+### API
+
+| Variable | Valor predeterminado | La lee | Valores | Qué hace |
+|---|---|---|---|---|
+| `PUBLIC_BASE_URL` | Obligatoria | `api` | Una dirección `http://` o `https://` | La dirección a la que llegan los clientes al servicio. Construye el `type` de cada error, como `https://translation.example.org/problems/not-found` |
+| `APP_PORT` | `3000` | `api` | 1 a 65535 | Puerto en el que escucha la API |
+| `RATE_LIMIT_PER_MINUTE` | `600` | `api` | Número entero, como mínimo 1 | Peticiones por minuto permitidas a una identidad, o a una dirección en las llamadas sin credencial. Por encima, la API responde `429 rate_limited` |
+| `BODY_LIMIT_BYTES` | `16777216` | `api` | Número entero, como mínimo 1024 | Cuerpo de petición más grande, 16 MiB por defecto. Súbalo solo para documentos que no quepan |
+| `TRUST_PROXY` | `false` | `api` | `true`, `false` | Leer la dirección del cliente de las cabeceras que añade un proxy inverso. Fíjela en `true` solo cuando la API esté detrás de un proxy que usted controle; de lo contrario, quienes llaman podrían falsificar su dirección |
+| `CORS_ORIGINS` | Vacío | `api` | Orígenes separados por comas | Orígenes web cuyas páginas pueden llamar a la API desde un navegador. Vacío mantiene ese acceso desactivado |
+| `EXTENSION_MODULES` | Vacío | `api` | Nombres separados por comas | Módulos de extensión que se cargan desde `src/modules/extensions/<name>/`. El servicio no incluye ninguno; déjela vacía salvo que haya construido los suyos |
+
+### Acceso
+
+| Variable | Valor predeterminado | La lee | Valores | Qué hace |
+|---|---|---|---|---|
+| `AUTH_KEYS_FILE` | Ninguno | `api` | Ruta de un archivo | El archivo JSON de claves de servicio. Debe fijarse al menos esta o `AUTH_JWT_ISSUER` |
+| `AUTH_KEYS_RELOAD_SECONDS` | `30` | `api` | Número entero, como mínimo 1 | Con qué frecuencia máxima se comprueba si el archivo de claves ha cambiado. Un valor menor hace que una clave revocada deje de funcionar antes |
+| `AUTH_JWT_ISSUER` | Ninguno | `api` | Texto | El emisor de los tokens aceptados, que se compara con la afirmación `iss`. Fijarla activa los tokens |
+| `AUTH_JWT_AUDIENCE` | Ninguno | `api` | Texto | La audiencia que deben indicar los tokens, que se compara con `aud`. Obligatoria con `AUTH_JWT_ISSUER` |
+| `AUTH_JWT_JWKS_URL` | Ninguno | `api` | Una dirección `http://` o `https://` | Dónde publica el emisor sus claves públicas. Esta o `AUTH_JWT_PUBLIC_KEY_FILE` es obligatoria con `AUTH_JWT_ISSUER` |
+| `AUTH_JWT_PUBLIC_KEY_FILE` | Ninguno | `api` | Ruta de un archivo | Un archivo con la clave pública del emisor, en JWKS o PEM. Úsela cuando el servicio no pueda llegar al emisor |
+| `AUTH_JWT_ALGORITHMS` | `RS256,PS256,ES256,EdDSA` | `api` | Nombres separados por comas | Algoritmos de firma aceptados. Redúzcala al que usa su emisor |
+| `AUTH_JWT_SCOPE_CLAIM` | `scope` | `api` | Texto | Nombre de la afirmación que lleva los ámbitos. Cámbiela cuando su emisor use otro nombre |
+
+### Conexión con el motor
+
+| Variable | Valor predeterminado | La lee | Valores | Qué hace |
+|---|---|---|---|---|
+| `ENGINE_URL` | `http://engine:8091` | `api`, `worker` | Una dirección `http://` o `https://` | Dónde está el motor. La base de Kubernetes fija `http://translation-service-engine:8091` |
+| `ENGINE_TOKEN_FILE` | Ninguno | `api`, `worker` | Ruta de un archivo | Archivo con el token compartido con el motor, de al menos 32 caracteres. Prevalece sobre `ENGINE_TOKEN`. Una de las dos es obligatoria |
+| `ENGINE_TOKEN` | Ninguno | `api`, `worker` | Texto, de al menos 32 caracteres | El propio token. Es preferible el archivo, que mantiene el secreto fuera del entorno |
+| `ENGINE_TIMEOUT_MS` | `1800000` | `api`, `worker` | Número entero, como mínimo 1000 | Espera máxima de una llamada al motor, 30 minutos por defecto. Una llamada que tarda más se trata como un fallo del motor y se reintenta |
+| `ENGINE_BUSY_RETRY_MS` | `2000` | `api`, `worker` | Número entero, como mínimo 100 | Cuánto espera un bloque cuando el motor está lleno y no indica cuánto |
+
+### Solicitudes y resultados
+
+| Variable | Valor predeterminado | La lee | Valores | Qué hace |
+|---|---|---|---|---|
+| `MAX_TARGETS` | `20` | `api`, `subscriber` | 1 a 200 | Máximo de idiomas de destino en una solicitud |
+| `MAX_UNITS` | `50000` | `api`, `subscriber` | 1 a 1,000,000 | Máximo de fragmentos de texto en una solicitud |
+| `MAX_CHARACTERS` | `5000000` | `api`, `subscriber` | Número entero, como mínimo 1000 | Máximo de caracteres en los fragmentos de una solicitud |
+| `UNIT_MAX_CHARACTERS` | `20000` | `api`, `subscriber` | Número entero, como mínimo 100 | Máximo de caracteres en un fragmento. Manténgala como máximo en `ENGINE_MAX_ITEM_CHARS` del motor |
+| `BLOCK_UNITS` | `400` | `worker` | 1 a 5000 | Máximo de fragmentos en un bloque. Redúzcala para que se repita menos tras una caída y el trabajo se reparta entre más ranuras; súbala para hacer menos llamadas al motor. Manténgala como máximo en `ENGINE_MAX_ITEMS` del motor |
+| `IMMEDIATE_MAX_TEXTS` | `100` | `api` | 1 a 5000 | Máximo de textos en una llamada a `POST /v1/translate` |
+| `IMMEDIATE_MAX_CHARACTERS` | `10000` | `api` | Número entero, como mínimo 100 | Máximo de caracteres en una llamada a `POST /v1/translate` |
+| `RESULT_RETENTION_HOURS` | `168` | `worker` | Número entero, como mínimo 1 | Horas que se conserva un resultado después de terminar su idioma |
+
+### Worker
+
+| Variable | Valor predeterminado | La lee | Valores | Qué hace |
+|---|---|---|---|---|
+| `WORKER_CONCURRENCY` | `8` | `worker` | 1 a 256 | Bloques que un worker ejecuta a la vez. Fíjela en las ranuras del motor divididas entre el número de workers |
+| `WORKER_PLAN_CONCURRENCY` | `2` | `worker` | 1 a 64 | Planes que un worker ejecuta a la vez |
+| `WORKER_MAX_ATTEMPTS` | `10` | `worker` | 1 a 50 | Intentos de un trabajo antes de que haga fallar su idioma o su solicitud. Cuenta cada intento fallido, incluidos los fallos del motor; un motor lleno no cuesta ninguno. Con 10, las esperas entre intentos suman de media unos 8.5 minutos y como máximo unos 17 minutos, lo que cubre un reinicio o una actualización del motor. Súbala solo si su motor tarda más en volver, por ejemplo en un primer arranque que tiene que obtener sus pesos. Véase [Cómo funciona](page:concepts/how-it-works) |
+| `WORKER_POLL_MIN_MS` | `500` | `worker` | Número entero, como mínimo 50 | Espera mínima entre dos consultas a la cola |
+| `WORKER_POLL_MAX_MS` | `5000` | `worker` | Número entero, como mínimo 100 | Espera máxima entre dos consultas a la cola cuando está vacía. La reserva de un trabajo dura diez veces este valor, y como mínimo cinco minutos |
+
+### Retención
+
+Todas las lee el `worker`. Cada una es un número entero, como mínimo 1, salvo `RETENTION_INTERVAL_MS`, como mínimo 1000.
+
+| Variable | Valor predeterminado | Qué hace |
+|---|---|---|
+| `RETENTION_INTERVAL_MS` | `3600000` | Con qué frecuencia se ponen en cola los trabajos de limpieza, una hora por defecto |
+| `RETENTION_REQUEST_DAYS` | `30` | Días que se conserva una solicitud terminada, con sus idiomas y su historial |
+| `RETENTION_FINISHED_JOB_DAYS` | `7` | Días que se conserva en la tabla de la cola un trabajo completado, omitido o cancelado |
+| `RETENTION_FAILED_JOB_DAYS` | `30` | Días que se conserva un trabajo fallido, para investigarlo |
+| `RETENTION_OUTBOUND_CALL_DAYS` | `30` | Días que se conserva el registro de las llamadas al motor |
+| `RETENTION_AUDIT_DAYS` | `365` | Días que se conserva el registro de auditoría |
+| `RETENTION_MESSAGE_DAYS` | `7` | Días que se conserva un evento ya publicado o una orden ya tratada |
+| `RETENTION_METRIC_DAYS` | `30` | Días que se conservan las métricas de la biblioteca de mensajería |
+| `RETENTION_DELETED_RECORD_DAYS` | `30` | Días que se conserva una marca de un registro borrado después del borrado que registra. Este servicio no escribe por ahora ninguna de esas marcas |
+
+### Eventos
+
+| Variable | Valor predeterminado | La lee | Valores | Qué hace |
+|---|---|---|---|---|
+| `EVENTS_ENABLED` | `true` | `api`, `worker`, `subscriber` | `true`, `false` | Escribir los eventos en la bandeja de salida. Fíjela en `false` cuando nadie consuma eventos y no haya ningún `publisher` en marcha, para que la bandeja de salida no crezca |
+| `EVENT_NAMESPACE` | `translation` | Todos | Letras minúsculas, dígitos, puntos, guiones y guiones bajos | Prefijo de las claves de enrutamiento de órdenes y eventos |
+| `EVENT_MAX_BYTES` | `1048576` | `api`, `worker`, `subscriber` | Número entero, como mínimo 4096 | Evento más grande, medido como JSON. Un contenido mayor se publica en partes ordenadas. Redúzcala si su broker limita los mensajes por debajo de 1 MiB |
+
+### Bus de mensajes
+
+| Variable | Valor predeterminado | La lee | Valores | Qué hace |
+|---|---|---|---|---|
+| `RABBITMQ_URL` | Obligatoria | `publisher`, `subscriber` | Una dirección que empieza por `amqp://` o `amqps://` | El broker, con usuario, contraseña y host virtual. Use `amqps` |
+| `EVENT_EXCHANGE` | `events` | `publisher`, `subscriber` | Los mismos caracteres que `EVENT_NAMESPACE` | El exchange de tipo topic de las órdenes y los eventos |
+| `PUBLISH_INTERVAL_MS` | `2000` | `publisher` | Número entero, como mínimo 100 | Con qué frecuencia lee el `publisher` la bandeja de salida. Redúzcala para que los eventos lleguen antes |
+| `PUBLISH_BATCH_SIZE` | `100` | `publisher` | 1 a 10000 | Eventos enviados por cada lectura de la bandeja de salida |
+| `RESILIENTMQ_METRICS_ENABLED` | `true` | `publisher`, `subscriber` | `true`, `false` | Conservar las cifras de la biblioteca de mensajería que muestra `GET /v1/operations/metrics` |
+| `ORDER_QUEUE` | `translation.orders` | `subscriber` | Los mismos caracteres que `EVENT_NAMESPACE` | Cola de la que se leen las órdenes. Para las dos colas auxiliares se añaden `.retry` y `.dead` a su nombre |
+| `ORDER_PREFETCH` | `16` | `subscriber` | 1 a 1000 | Órdenes que se toman del broker a la vez |
+| `ORDER_MAX_ATTEMPTS` | `5` | `subscriber` | 1 a 100 | Intentos de guardar una orden antes de que vaya a la cola `.dead` |
+| `ORDER_RETRY_DELAY_MS` | `10000` | `subscriber` | Número entero, como mínimo 100 | Espera antes de reintentar una orden |
+
+## Motor
+
+Todas las variables de esta parte las lee solo el motor.
+
+### Conexión y acceso
+
+| Variable | Valor predeterminado | Valores | Qué hace |
+|---|---|---|---|
+| `ENGINE_PORT` | `8091` | Número entero, como mínimo 1 | Puerto en el que escucha el motor |
+| `ENGINE_TOKEN_FILE` | Ninguno | Ruta de un archivo | Archivo con el token compartido con el plano de control, de al menos 32 caracteres. Prevalece sobre `ENGINE_TOKEN`. Una de las dos es obligatoria |
+| `ENGINE_TOKEN` | Ninguno | Texto, de al menos 32 caracteres | El propio token |
+
+### Modelos y rutas
+
+| Variable | Valor predeterminado | Valores | Qué hace |
+|---|---|---|---|
+| `ENGINE_MODEL` | `opus-mt`; la imagen fija el valor con el que se construyó | `opus-mt`, `nllb-200-600m`, `nllb-200-1.3b`, `m2m100-418m`, `m2m100-1.2b`, `fake` | La elección de modelo incorporada. `fake` ejecuta un modelo sin pesos, para pruebas, y prevalece incluso sobre un archivo de rutas. Deje el valor con el que se construyó la imagen; véase [Elegir un modelo](page:guides/choose-a-model) |
+| `ENGINE_LANGUAGES` | `en,es,fr,it,pt`; la imagen fija el valor con el que se construyó | Códigos separados por comas, al menos dos | Los idiomas entre los que traduce un modelo de muchos a muchos. Se ignora con `opus-mt` y con un archivo de rutas |
+| `ROUTES_FILE` | Vacío | Ruta de un archivo JSON | Un catálogo de sus propios modelos y rutas, que sustituye la elección incorporada. Véase [Añadir modelos y rutas propios](page:guides/add-your-own-models-and-routes) |
+| `MODEL_DIR` | `/models` en la imagen; `./models` cuando el motor se ejecuta fuera de ella | Ruta de una carpeta | Dónde se guardan los pesos, una carpeta por modelo |
+
+### Capacidad
+
+| Variable | Valor predeterminado | Valores | Qué hace |
+|---|---|---|---|
+| `ENGINE_MEMORY_SHARE` | `0.8` | Número decimal entre 0 y 1 | Parte de la memoria del contenedor para la que planifica el motor. Redúzcala si el contenedor se queda sin memoria. El overlay de ejemplo de Kubernetes fija `0.75` |
+| `ENGINE_SLOTS` | `0` | Número entero; `0` significa planificado | Bloques que el motor traduce a la vez. Fíjela solo después de medir |
+| `ENGINE_THREADS_PER_SLOT` | `0` | Número entero; `0` significa planificado | Hilos de cada ranura. Se planifica como 4, o el número de núcleos cuando hay menos |
+| `ENGINE_BATCH_TOKENS` | `0` | Número entero; `0` significa el valor de cada modelo | Tokens por lote, para todos los modelos. Si no, cada modelo tiene el suyo: 2048 para OPUS-MT, 1024 para NLLB-200 600M y M2M100 418M, y 512 para los dos más grandes |
+| `ENGINE_MAX_ITEMS` | `5000` | Número entero, como mínimo 1 | Máximo de textos o segmentos en una llamada. Manténgala como mínimo en `BLOCK_UNITS` e `IMMEDIATE_MAX_TEXTS` del plano de control |
+| `ENGINE_MAX_ITEM_CHARS` | `20000` | Número entero, como mínimo 100 | Máximo de caracteres en un texto o segmento. Manténgala como mínimo en `UNIT_MAX_CHARACTERS` del plano de control |
+
+El estudio midió 4 traducciones a la vez con 2 hilos cada una y lotes de 512 tokens en 8 núcleos; véase [Despliegue y dimensionamiento](page:guides/deployment-and-sizing).
+
+La imagen fija también `PYTHONDONTWRITEBYTECODE=1` y `PYTHONUNBUFFERED=1`; déjelas así.
+
+## Construcción de la imagen del motor
+
+Son argumentos de construcción de `engine/Dockerfile`, que se pasan con `--build-arg`. Deciden qué modelos se incluyen en la imagen.
+
+| Argumento | Valor predeterminado | Qué hace |
+|---|---|---|
+| `ENGINE_MODEL` | Vacío, que significa `opus-mt` | La elección incorporada cuyos modelos se incluyen en la imagen. La imagen la conserva como su `ENGINE_MODEL` |
+| `ENGINE_LANGUAGES` | Vacío, que significa `en,es,fr,it,pt` | Los idiomas de un modelo de muchos a muchos. La imagen los conserva como su `ENGINE_LANGUAGES` |
+| `ROUTES_FILE` | Vacío | Un archivo de rutas cuyos modelos se incluyen en la imagen, como ruta dentro de la construcción, por ejemplo `translation_engine/routes.json`. Fije también `ROUTES_FILE` en el entorno del motor |
+
+## Archivo de Docker Compose
+
+Estas las lee el propio Docker Compose, desde el intérprete de órdenes o desde un archivo `.env` junto a `docker-compose.yaml`. No son variables de los procesos.
+
+| Variable | Valor predeterminado | Qué hace |
+|---|---|---|
+| `POSTGRES_PASSWORD` | Obligatoria | Contraseña del contenedor de PostgreSQL. Debe coincidir con la contraseña de `DATABASE_URL` |
+| `RABBITMQ_PASSWORD` | `change-me` | Contraseña del contenedor de RabbitMQ. Debe coincidir con la contraseña de `RABBITMQ_URL` |
+| `TRANSLATION_PORT` | `3000` | Puerto de la máquina en el que escucha la API |
+| `TRANSLATION_ENGINE_MEMORY` | `8g` | Límite de memoria del contenedor del motor, a partir del cual el motor planifica sus ranuras |
+| `TRANSLATION_ENGINE_MODEL` | Vacío, que significa `opus-mt` | Se pasa a la construcción de la imagen del motor como `ENGINE_MODEL`, mediante `docker compose build engine` |
+| `TRANSLATION_ENGINE_LANGUAGES` | Vacío, que significa `en,es,fr,it,pt` | Se pasa a la construcción de la imagen del motor como `ENGINE_LANGUAGES` |
+| `TRANSLATION_IMAGE` | `ghcr.io/didactika/translation-service:1.0.0` | Imagen de los cuatro procesos |
+| `TRANSLATION_MIGRATE_IMAGE` | `ghcr.io/didactika/translation-service:1.0.0-migrate` | Imagen que aplica las migraciones de la base de datos |
+| `TRANSLATION_ENGINE_IMAGE` | `ghcr.io/didactika/translation-service-engine:1.0.0` | Imagen del motor. Dele otro nombre cuando construya el motor con otro modelo |
+| `TRANSLATION_ENV_FILE` | `./translation-service.env` | Archivo con las variables del plano de control |
+| `TRANSLATION_ENGINE_ENV_FILE` | `./engine.env` | Archivo con las variables del motor |
+
+El archivo de Compose fija además `ENGINE_TOKEN_FILE=/run/secrets/translation-service/engine-token` para el motor, y monta la carpeta `secrets` en modo de solo lectura en `/run/secrets/translation-service` en todos los contenedores.
+
+## Kubernetes
+
+| Origen | Variables |
+|---|---|
+| Config map `translation-service-config` de la base | `SERVICE_ENVIRONMENT=production`, `APP_PORT=3000`, `AUTH_KEYS_FILE=/run/secrets/translation-service/keys.json`, `ENGINE_URL=http://translation-service-engine:8091`, `ENGINE_TOKEN_FILE=/run/secrets/translation-service-engine/token`, `EVENT_NAMESPACE=translation`, `EVENT_EXCHANGE=events`, `ORDER_QUEUE=translation.orders` |
+| El mismo config map, en el overlay de ejemplo | `PUBLIC_BASE_URL`, `EVENTS_ENABLED=true`, `TRUST_PROXY=true`, `WORKER_CONCURRENCY=1`, que coincide con la única ranura que planifica el motor con su límite de 4 núcleos y el modelo predeterminado |
+| Secreto `translation-service-env` | `DATABASE_URL`, `RABBITMQ_URL` |
+| Config map `translation-service-engine-config` | `ENGINE_MEMORY_SHARE=0.8` en la base, `0.75` en el overlay de ejemplo |
+| El deployment del motor | `ENGINE_TOKEN_FILE=/run/secrets/translation-service-engine/token` |
+
+## La configuración mínima
+
+Para la API y un `worker`, sin eventos:
+
+```bash
+DATABASE_URL=postgresql://translation:change-me@postgres:5432/translation
+PUBLIC_BASE_URL=https://translation.example.org
+AUTH_KEYS_FILE=/run/secrets/translation-service/keys.json
+ENGINE_URL=http://engine:8091
+ENGINE_TOKEN_FILE=/run/secrets/translation-service/engine-token
+EVENTS_ENABLED=false
+```
+
+Para el motor:
+
+```bash
+ENGINE_TOKEN_FILE=/run/secrets/translation-service/engine-token
+```

@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1032 424" width="1032" height="424" role="img" aria-labelledby="t d" font-family="'IBM Plex Sans', 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">Motores de traducción: calidad, velocidad y memoria</title><desc id="d">COMET sobre las mismas 30 frases por dirección en los 20 pares de inglés, español, francés, italiano y portugués; velocidad sobre todas las frases traducidas; 8 núcleos.</desc>
+<rect width="1032" height="424" rx="10" fill="#ffffff" stroke="#e6e6e6"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="#191919">Motores de traducción: calidad, velocidad y memoria</text>
+<text x="20" y="50" font-size="12" fill="#666666">COMET sobre las mismas 30 frases por dirección en los 20 pares de inglés, español, francés, italiano y portugués; velocidad sobre todas las frases traducidas; 8 núcleos.</text>
+<rect x="12" y="90" width="1008" height="26" rx="4" fill="#f6f7f9"/>
+<text x="20" y="107" font-size="12.5" font-weight="700" fill="#191919">OPUS-MT tc-bible-big</text>
+<text x="20" y="133" font-size="12.5" font-weight="400" fill="#191919">SalamandraTA 2B</text>
+<rect x="12" y="142" width="1008" height="26" rx="4" fill="#f6f7f9"/>
+<text x="20" y="159" font-size="12.5" font-weight="400" fill="#191919">TranslateGemma 4B</text>
+<text x="20" y="185" font-size="12.5" font-weight="400" fill="#191919">NLLB-200 1.3B</text>
+<rect x="12" y="194" width="1008" height="26" rx="4" fill="#f6f7f9"/>
+<text x="20" y="211" font-size="12.5" font-weight="400" fill="#191919">Hy-MT3 1.8B</text>
+<text x="20" y="237" font-size="12.5" font-weight="400" fill="#191919">EuroLLM 1.7B</text>
+<rect x="12" y="246" width="1008" height="26" rx="4" fill="#f6f7f9"/>
+<text x="20" y="263" font-size="12.5" font-weight="400" fill="#191919">M2M100 1.2B</text>
+<text x="20" y="289" font-size="12.5" font-weight="400" fill="#191919">NLLB-200 600M</text>
+<rect x="12" y="298" width="1008" height="26" rx="4" fill="#f6f7f9"/>
+<text x="20" y="315" font-size="12.5" font-weight="400" fill="#191919">Argos Translate, por lotes</text>
+<text x="20" y="341" font-size="12.5" font-weight="400" fill="#191919">M2M100 418M</text>
+<rect x="12" y="350" width="1008" height="26" rx="4" fill="#f6f7f9"/>
+<text x="20" y="367" font-size="12.5" font-weight="400" fill="#191919">Argos Translate, frase a frase (punto de partida)</text>
+<text x="350" y="72" font-size="12" font-weight="600" fill="#191919">Calidad (COMET)</text>
+<text x="350" y="86" font-size="10.5" fill="#666666">de 0 a 100; más es mejor</text>
+<line x1="350" y1="90" x2="350" y2="376" stroke="#e6e6e6"/>
+<line x1="350" y1="103" x2="488" y2="103" stroke="#e6e6e6" stroke-dasharray="2 3"/>
+<circle cx="467.3000000000002" cy="103" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="477.3000000000002" y="107" font-size="11.5" fill="#191919">87,4</text>
+<line x1="350" y1="129" x2="488" y2="129" stroke="#e6e6e6" stroke-dasharray="2 3"/>
+<circle cx="477.6500000000001" cy="129" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="487.6500000000001" y="133" font-size="11.5" fill="#191919">87,7</text>
+<line x1="350" y1="155" x2="488" y2="155" stroke="#e6e6e6" stroke-dasharray="2 3"/>
+<circle cx="474.1999999999998" cy="155" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="484.1999999999998" y="159" font-size="11.5" fill="#191919">87,6</text>
+<line x1="350" y1="181" x2="488" y2="181" stroke="#e6e6e6" stroke-dasharray="2 3"/>
+<circle cx="460.4000000000001" cy="181" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="470.4000000000001" y="185" font-size="11.5" fill="#191919">87,2</text>
+<line x1="350" y1="207" x2="488" y2="207" stroke="#e6e6e6" stroke-dasharray="2 3"/>
+<circle cx="453.5" cy="207" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="463.5" y="211" font-size="11.5" fill="#191919">87,0</text>
+<line x1="350" y1="233" x2="488" y2="233" stroke="#e6e6e6" stroke-dasharray="2 3"/>
+<circle cx="439.6999999999998" cy="233" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="449.6999999999998" y="237" font-size="11.5" fill="#191919">86,6</text>
+<line x1="350" y1="259" x2="488" y2="259" stroke="#e6e6e6" stroke-dasharray="2 3"/>
+<circle cx="436.25" cy="259" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="446.25" y="263" font-size="11.5" fill="#191919">86,5</text>
+<line x1="350" y1="285" x2="488" y2="285" stroke="#e6e6e6" stroke-dasharray="2 3"/>
+<circle cx="432.8000000000002" cy="285" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="442.8000000000002" y="289" font-size="11.5" fill="#191919">86,4</text>
+<line x1="350" y1="311" x2="488" y2="311" stroke="#e6e6e6" stroke-dasharray="2 3"/>
+<circle cx="377.5999999999999" cy="311" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="387.5999999999999" y="315" font-size="11.5" fill="#191919">84,8</text>
+<line x1="350" y1="337" x2="488" y2="337" stroke="#e6e6e6" stroke-dasharray="2 3"/>
+<circle cx="374.1500000000001" cy="337" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="384.1500000000001" y="341" font-size="11.5" fill="#191919">84,7</text>
+<line x1="350" y1="363" x2="488" y2="363" stroke="#e6e6e6" stroke-dasharray="2 3"/>
+<circle cx="377.5999999999999" cy="363" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="387.5999999999999" y="367" font-size="11.5" fill="#191919">84,8</text>
+<text x="350" y="390" font-size="10" fill="#666666">84</text>
+<text x="488" y="390" font-size="10" text-anchor="end" fill="#666666">88</text>
+<text x="574" y="72" font-size="12" font-weight="600" fill="#191919">Velocidad</text>
+<text x="574" y="86" font-size="10.5" fill="#666666">palabras traducidas por segundo</text>
+<line x1="574" y1="90" x2="574" y2="376" stroke="#e6e6e6"/>
+<path d="M574 96h71.11459129106187a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-71.11459129106187z" fill="#257de0"/>
+<text x="655.1145912910619" y="107" font-size="11.5" fill="#191919">171</text>
+<path d="M574 122h3.9067990832696715a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-3.9067990832696715z" fill="#257de0"/>
+<text x="587.9067990832697" y="133" font-size="11.5" fill="#191919">18</text>
+<path d="M574 148h0a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-0z" fill="#257de0"/>
+<text x="583.9533995416348" y="159" font-size="11.5" fill="#191919">9</text>
+<path d="M574 174h2.1497326203208544a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-2.1497326203208544z" fill="#257de0"/>
+<text x="586.1497326203208" y="185" font-size="11.5" fill="#191919">14</text>
+<path d="M574 200h2.1497326203208544a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-2.1497326203208544z" fill="#257de0"/>
+<text x="586.1497326203208" y="211" font-size="11.5" fill="#191919">14</text>
+<path d="M574 226h5.663865546218487a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-5.663865546218487z" fill="#257de0"/>
+<text x="589.6638655462185" y="237" font-size="11.5" fill="#191919">22</text>
+<path d="M574 252h2.1497326203208544a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-2.1497326203208544z" fill="#257de0"/>
+<text x="586.1497326203208" y="263" font-size="11.5" fill="#191919">14</text>
+<path d="M574 278h26.309396485867072a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-26.309396485867072z" fill="#257de0"/>
+<text x="610.3093964858671" y="289" font-size="11.5" fill="#191919">69</text>
+<path d="M574 304h131.2941176470588a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-131.2941176470588z" fill="#257de0"/>
+<text x="715.2941176470588" y="315" font-size="11.5" fill="#191919">308</text>
+<path d="M574 330h25.870129870129865a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-25.870129870129865z" fill="#257de0"/>
+<text x="609.8701298701299" y="341" font-size="11.5" fill="#191919">68</text>
+<path d="M574 356h0a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-0z" fill="#257de0"/>
+<text x="583.5141329258977" y="367" font-size="11.5" fill="#191919">8</text>
+<text x="798" y="72" font-size="12" font-weight="600" fill="#191919">Memoria máxima</text>
+<text x="798" y="86" font-size="10.5" fill="#666666">gigabytes; menos es mejor</text>
+<line x1="798" y1="90" x2="798" y2="376" stroke="#e6e6e6"/>
+<path d="M798 96h77.80574555403557a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-77.80574555403557z" fill="#257de0"/>
+<text x="885.8057455540355" y="107" font-size="11.5" fill="#191919">2,6 GB</text>
+<path d="M798 122h62.073871409028726a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-62.073871409028726z" fill="#257de0"/>
+<text x="870.0738714090287" y="133" font-size="11.5" fill="#191919">2,1 GB</text>
+<path d="M798 148h131.2941176470588a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-131.2941176470588z" fill="#257de0"/>
+<text x="939.2941176470588" y="159" font-size="11.5" fill="#191919">4,3 GB</text>
+<path d="M798 174h84.0984952120383a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-84.0984952120383z" fill="#257de0"/>
+<text x="892.0984952120383" y="185" font-size="11.5" fill="#191919">2,8 GB</text>
+<path d="M798 200h58.92749658002736a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-58.92749658002736z" fill="#257de0"/>
+<text x="866.9274965800273" y="211" font-size="11.5" fill="#191919">2,0 GB</text>
+<path d="M798 226h55.781121751025985a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-55.781121751025985z" fill="#257de0"/>
+<text x="863.781121751026" y="237" font-size="11.5" fill="#191919">1,9 GB</text>
+<path d="M798 252h74.65937072503421a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-74.65937072503421z" fill="#257de0"/>
+<text x="882.6593707250343" y="263" font-size="11.5" fill="#191919">2,5 GB</text>
+<path d="M798 278h99.83036935704513a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-99.83036935704513z" fill="#257de0"/>
+<text x="907.8303693570451" y="289" font-size="11.5" fill="#191919">3,3 GB</text>
+<path d="M798 304h65.2202462380301a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-65.2202462380301z" fill="#257de0"/>
+<text x="873.2202462380301" y="315" font-size="11.5" fill="#191919">2,2 GB</text>
+<path d="M798 330h80.95212038303694a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-80.95212038303694z" fill="#257de0"/>
+<text x="888.9521203830369" y="341" font-size="11.5" fill="#191919">2,7 GB</text>
+<path d="M798 356h46.341997264021884a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h-46.341997264021884z" fill="#257de0"/>
+<text x="854.3419972640219" y="367" font-size="11.5" fill="#191919">1,6 GB</text>
+<text x="20" y="410" font-size="10.5" fill="#666666">El eje de calidad empieza en 84: los motores se separan por tres puntos. La primera fila es el motor por defecto del servicio.</text>
+</svg>
