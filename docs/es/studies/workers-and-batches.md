@@ -71,7 +71,7 @@ El estudio planificó para una máquina de 30 núcleos y 12 GB que transcribe y 
 
 - La traducción se mantuvo entre 124 y 253 palabras por segundo según la transcripción que tenía al lado. Fue más lenta, 124 palabras por segundo, junto a la configuración que mantenía ocupados 17.7 núcleos, y más rápida, 253, junto a una que mantenía ocupados 5.3.
 - Junto a la transcripción recomendada, tradujo 200 palabras por segundo con 2.0 GB muestreados, y la máquina entera usó 8.5 GB de sus 12 GB, contando los 1.5 GB reservados para el resto de un despliegue.
-- Con el pico de memoria que la decisión cuenta para la traducción, 2.7 GB, en lugar de los 2.0 GB muestreados, el total es de 9.2 GB de 12 GB.
+- Con el pico de memoria de la traducción, 2.7 GB, en lugar de los 2.0 GB muestreados, el total es de 9.2 GB de 12 GB.
 - Ninguna fila superó los 12 GB de la máquina con sus valores muestreados. Los picos reales son más altos que los muestreados, así que las filas de 10.1 GB y 10.3 GB son las más cercanas al límite.
 
 ### Tiempo de máquina por hora de vídeo

@@ -23,8 +23,6 @@ Las demás secciones explican cómo usar y operar el servicio. Esta explica por 
 |---|---|
 | [Arquitectura](./design/architecture.md) | Los procesos, los módulos, el motor, la vida de una solicitud y lo que ocurre cuando falla una parte |
 | [Datos](./design/data.md) | Los esquemas y las tablas, qué guarda cada uno y durante cuánto tiempo |
-| [Decisiones](./design/decisions.md) | Las decisiones tomadas, las alternativas y por qué |
-
 ## Implementación
 
 | Documento | Qué responde |
@@ -34,5 +32,5 @@ Las demás secciones explican cómo usar y operar el servicio. Esta explica por 
 ## Convenciones
 
 - Los diagramas están escritos en PlantUML. Cada uno es un archivo `.puml` situado junto a la página que lo muestra.
-- Los casos de uso se numeran de `UC-1` a `UC-7`, las reglas que los rigen de `BR-1` a `BR-13` y las decisiones de `DEC-1` a `DEC-16`. Los mismos identificadores se usan en todos los documentos de esta parte.
+- Los casos de uso se numeran de `UC-1` a `UC-7`, y las reglas que los rigen de `BR-1` a `BR-13`. Los mismos identificadores se usan en todos los documentos de esta parte.
 - Los nombres de archivo se dan desde `src/` para el plano de control, desde `engine/` para el motor de traducción y desde `tests/` para las pruebas.

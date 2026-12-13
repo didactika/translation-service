@@ -4,7 +4,7 @@ summary: Why the study behind the default model and settings of the service was 
 order: 10
 ---
 
-The default model of the service, the way it shares translated sentences among subtitle segments, and the way it uses the processor were not chosen by intuition. They come from one study that compared translation engines on processors, without a graphics card, as part of a larger study that also covered speech recognition. This section presents the translation part: what was measured, how, every figure it produced and the decision taken from it.
+The default model of the service, the way it shares translated sentences among subtitle segments, and the way it uses the processor were not chosen by intuition. They come from one study that compared translation engines on processors, without a graphics card, as part of a larger study that also covered speech recognition. This section presents the translation part: what was measured, how, every figure it produced and the configuration the service uses by default as a result.
 
 This page explains the conditions and the vocabulary that the other pages of the section use.
 
@@ -18,7 +18,7 @@ The service has to translate on machines without a graphics card and with a fixe
 | Whether translating in two steps through a third language beats translating straight | [Routes](page:studies/routes) |
 | How to share a translated sentence among the subtitle segments it came from | [Segment alignment](page:studies/segment-alignment) |
 | How many translations to run at once, with how many threads and how large a batch, and how translation behaves next to transcription | [Workers and batches](page:studies/workers-and-batches) |
-| What configuration follows from all of it, and how it maps to this service | [Decision](page:studies/decision) |
+| What configuration follows from all of it, and how it maps to this service | [Recommended configuration](page:studies/recommended-configuration) |
 
 An *engine*, on these pages, is a model run in a given way: the same model with another runtime or other settings is another engine.
 
@@ -75,9 +75,9 @@ The study treats a difference of less than one point as not conclusive.
 
 *Each engine in its best measured setting, on the test machine with 8 cores and no graphics card. COMET on the same 30 sentences per direction in the 20 directions between English, Spanish, French, Italian and Portuguese; speed over every sentence each engine translated. The quality axis starts at 84. The first row is the default of the service; the last, the setup in use before the study.*
 
-The first table compares the configuration the study chose with the setup in use before it. Both were measured with 8 threads, in the container of 8 cores and 4 GB.
+The first table compares the default configuration of the service with the setup in use before the study. Both were measured with 8 threads, in the container of 8 cores and 4 GB.
 
-| | Setup in use before the study | Chosen |
+| | Setup in use before the study | Default |
 |---|---|---|
 | Engine | Argos Translate, one sentence at a time | OPUS-MT tc-bible-big, two models, CTranslate2 with int8 weights, in batches |
 | COMET | 84.8 | 87.4 |
@@ -90,7 +90,7 @@ The first table compares the configuration the study chose with the setup in use
 
 The second table gives the answer to each question, with the page that holds the figures.
 
-| Question | Result | Decision | Page |
+| Question | Result | Default of the service | Page |
 |---|---|---|---|
 | Engine | Of the twelve engines that completed, OPUS-MT was within 0.3 COMET points of the best (87.4 against 87.7 for SalamandraTA 2B) and by far the fastest among those of similar quality (171 words per second) | OPUS-MT is the default model | [Translation engines](page:studies/translation-engines) |
 | Language models | SalamandraTA 2B (COMET 87.7) and TranslateGemma 4B (87.6) match OPUS-MT (87.4) and are 9 to 19 times slower | Not used | [Translation engines](page:studies/translation-engines) |

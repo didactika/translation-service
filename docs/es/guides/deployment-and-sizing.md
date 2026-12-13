@@ -94,7 +94,7 @@ El [estudio sobre workers y lotes](page:studies/workers-and-batches) tradujo una
 | 4 × 2 | 1024 | 46.8 | 3.47 GB |
 | 4 × 2 | 512 | 50.6 | 1.94 GB |
 
-Varias traducciones a la vez con pocos hilos cada una son más rápidas que una traducción con muchos hilos, y el tamaño del lote determina la memoria. Entre las conclusiones en las que basa su decisión, el estudio propone cuatro traducciones a la vez con 2 hilos cada una y lotes de 512 tokens: 50.6 segundos para la hora a cuatro idiomas, con un máximo de 1.94 GB, frente a 108.4 segundos y 2.23 GB para una traducción con 8 hilos. El estudio no recomienda ajustes cuya memoria quede a menos de 1.5 GB del límite del contenedor.
+Varias traducciones a la vez con pocos hilos cada una son más rápidas que una traducción con muchos hilos, y el tamaño del lote determina la memoria. El punto de trabajo del estudio es de cuatro traducciones a la vez con 2 hilos cada una y lotes de 512 tokens: 50.6 segundos para la hora a cuatro idiomas, con un máximo de 1.94 GB, frente a 108.4 segundos y 2.23 GB para una traducción con 8 hilos. El estudio no recomienda ajustes cuya memoria quede a menos de 1.5 GB del límite del contenedor.
 
 Las tres columnas del estudio corresponden a tres ajustes del motor: las traducciones a la vez son sus ranuras, los hilos de cada una son sus hilos por ranura y los tokens por lote, su lote. Por defecto, en 8 núcleos, el motor planifica 2 ranuras de 4 hilos con lotes de 2048 tokens para OPUS-MT: la fila de 69.5 segundos y 3.01 GB.
 

@@ -153,7 +153,7 @@ El chrF++ de un archivo cubre todas las frases del archivo. En los motores con 2
 
 La diferencia de calidad, 0.3 puntos de COMET y 0.5 de chrF++, es inferior a un punto y, por tanto, no concluyente. La diferencia de velocidad es de unas nueve veces. TranslateGemma 4B, el segundo modelo de lenguaje por COMET (87.6), traduce 9 palabras por segundo, unas diecinueve veces más despacio que OPUS-MT, y necesita 4.3 GB.
 
-Ninguno de los modelos de lenguaje medidos traduce mejor que OPUS-MT en estos cinco idiomas por un margen concluyente, y todos son mucho más lentos. El estudio eligió OPUS-MT; véase [Decisión](page:studies/decision).
+Ninguno de los modelos de lenguaje medidos traduce mejor que OPUS-MT en estos cinco idiomas por un margen concluyente, y todos son mucho más lentos. OPUS-MT es el modelo predeterminado; véase [Configuración recomendada](page:studies/recommended-configuration).
 
 ## Licencias
 

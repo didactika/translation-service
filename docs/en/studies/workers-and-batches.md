@@ -71,7 +71,7 @@ The study planned for one machine of 30 cores and 12 GB that transcribes and tra
 
 - Translation kept between 124 and 253 words per second depending on the transcription beside it. It was slowest, 124 words per second, next to the configuration that kept 17.7 cores busy, and fastest, 253, next to one that kept 5.3 busy.
 - Next to the recommended transcription it translated 200 words per second with 2.0 GB sampled, and the whole machine used 8.5 GB of its 12 GB, counting the 1.5 GB kept for the rest of a deployment.
-- With the peak of memory the decision counts for translation, 2.7 GB, instead of the 2.0 GB sampled, the total is 9.2 GB of 12 GB.
+- With the peak of memory of translation, 2.7 GB, instead of the 2.0 GB sampled, the total is 9.2 GB of 12 GB.
 - No row crossed the 12 GB of the machine at its sampled values. Real peaks are higher than sampled ones, so the rows of 10.1 GB and 10.3 GB are the closest to the limit.
 
 ### Machine time per hour of video

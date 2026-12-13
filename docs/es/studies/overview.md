@@ -4,7 +4,7 @@ summary: Por qué se hizo el estudio en el que se basan el modelo y los ajustes 
 order: 10
 ---
 
-El modelo predeterminado del servicio, la forma en que reparte las frases traducidas entre los segmentos de los subtítulos y la forma en que usa el procesador no se eligieron por intuición. Proceden de un estudio que comparó motores de traducción en procesadores, sin tarjeta gráfica, dentro de un estudio más amplio que abarcaba también el reconocimiento de voz. Esta sección presenta la parte de traducción: qué se midió, cómo, todas las cifras que produjo y la decisión que se tomó a partir de ellas.
+El modelo predeterminado del servicio, la forma en que reparte las frases traducidas entre los segmentos de los subtítulos y la forma en que usa el procesador no se eligieron por intuición. Proceden de un estudio que comparó motores de traducción en procesadores, sin tarjeta gráfica, dentro de un estudio más amplio que abarcaba también el reconocimiento de voz. Esta sección presenta la parte de traducción: qué se midió, cómo, todas las cifras que produjo y la configuración que el servicio usa por defecto a partir de ellas.
 
 Esta página explica las condiciones y el vocabulario que usan las demás páginas de la sección.
 
@@ -18,7 +18,7 @@ El servicio tiene que traducir en máquinas sin tarjeta gráfica y con una canti
 | Si traducir en dos pasos a través de un tercer idioma supera a traducir de forma directa | [Rutas](page:studies/routes) |
 | Cómo repartir una frase traducida entre los segmentos de subtítulos de los que procede | [Alineación de segmentos](page:studies/segment-alignment) |
 | Cuántas traducciones ejecutar a la vez, con cuántos hilos y con qué tamaño de lote, y cómo se comporta la traducción junto a la transcripción | [Workers y lotes](page:studies/workers-and-batches) |
-| Qué configuración se deriva de todo ello y cómo se corresponde con este servicio | [Decisión](page:studies/decision) |
+| Qué configuración se deriva de todo ello y cómo se corresponde con este servicio | [Configuración recomendada](page:studies/recommended-configuration) |
 
 En estas páginas, un *motor* es un modelo ejecutado de una forma determinada: el mismo modelo con otro entorno de ejecución u otros ajustes es otro motor.
 
@@ -75,9 +75,9 @@ El estudio considera no concluyente una diferencia de menos de un punto.
 
 *Cada motor en su mejor configuración medida, en la máquina de pruebas con 8 núcleos y sin tarjeta gráfica. COMET sobre las mismas 30 frases por dirección en las 20 direcciones entre inglés, español, francés, italiano y portugués; velocidad sobre todas las frases que tradujo cada motor. El eje de calidad empieza en 84. La primera fila es el valor predeterminado del servicio; la última, la configuración en uso antes del estudio.*
 
-La primera tabla compara la configuración que eligió el estudio con la configuración en uso antes de él. Ambas se midieron con 8 hilos, en el contenedor de 8 núcleos y 4 GB.
+La primera tabla compara la configuración predeterminada del servicio con la configuración en uso antes del estudio. Ambas se midieron con 8 hilos, en el contenedor de 8 núcleos y 4 GB.
 
-| | Configuración en uso antes del estudio | Elegida |
+| | Configuración en uso antes del estudio | Predeterminada |
 |---|---|---|
 | Motor | Argos Translate, una frase cada vez | OPUS-MT tc-bible-big, dos modelos, CTranslate2 con pesos int8, por lotes |
 | COMET | 84.8 | 87.4 |
@@ -90,7 +90,7 @@ La primera tabla compara la configuración que eligió el estudio con la configu
 
 La segunda tabla da la respuesta a cada pregunta, con la página que contiene las cifras.
 
-| Pregunta | Resultado | Decisión | Página |
+| Pregunta | Resultado | Valor predeterminado del servicio | Página |
 |---|---|---|---|
 | Motor | De los doce motores que terminaron, OPUS-MT quedó a 0.3 puntos de COMET del mejor (87.4 frente a 87.7 de SalamandraTA 2B) y fue con diferencia el más rápido entre los de calidad parecida (171 palabras por segundo) | OPUS-MT es el modelo predeterminado | [Motores de traducción](page:studies/translation-engines) |
 | Modelos de lenguaje | SalamandraTA 2B (COMET 87.7) y TranslateGemma 4B (87.6) igualan a OPUS-MT (87.4) y son de 9 a 19 veces más lentos | No se usan | [Motores de traducción](page:studies/translation-engines) |

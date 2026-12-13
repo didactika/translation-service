@@ -94,7 +94,7 @@ The [study on workers and batches](page:studies/workers-and-batches) translated 
 | 4 × 2 | 1024 | 46.8 | 3.47 GB |
 | 4 × 2 | 512 | 50.6 | 1.94 GB |
 
-Several translations at once with few threads each are faster than one translation with many threads, and the size of the batch drives the memory. Among the findings behind its decision, the study gives four translations at once with 2 threads each and batches of 512 tokens: 50.6 seconds for the hour into four languages, with a peak of 1.94 GB, against 108.4 seconds and 2.23 GB for one translation with 8 threads. The study does not recommend settings whose memory comes within 1.5 GB of the limit of the container.
+Several translations at once with few threads each are faster than one translation with many threads, and the size of the batch drives the memory. The operating point of the study is four translations at once with 2 threads each and batches of 512 tokens: 50.6 seconds for the hour into four languages, with a peak of 1.94 GB, against 108.4 seconds and 2.23 GB for one translation with 8 threads. The study does not recommend settings whose memory comes within 1.5 GB of the limit of the container.
 
 The three columns of the study correspond to three settings of the engine: the translations at once are its slots, the threads each are its threads per slot, and the tokens per batch its batch. By default, on 8 cores, the engine plans 2 slots of 4 threads with batches of 2048 tokens for OPUS-MT: the row of 69.5 seconds and 3.01 GB.
 
