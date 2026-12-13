@@ -5,6 +5,7 @@ import { BrokerEnvironmentSchema } from "./broker.schema";
 import { DatabaseEnvironmentSchema } from "./database.schema";
 import { EngineEnvironmentSchema } from "./engine.schema";
 import { EventsEnvironmentSchema } from "./events.schema";
+import { MessageSecurityEnvironmentSchema } from "./message-security.schema";
 import { ServiceEnvironmentSchema } from "./service.schema";
 import { SubscriberEnvironmentSchema } from "./subscriber.schema";
 import { TranslationEnvironmentSchema } from "./translation.schema";
@@ -20,10 +21,10 @@ const BASE: readonly EnvironmentSection[] = [ServiceEnvironmentSchema, DatabaseE
  * broker, and only the worker and the API talk to the engine.
  */
 const SECTIONS: Record<RuntimeName, readonly EnvironmentSection[]> = {
-    api: [...BASE, ApiEnvironmentSchema, AuthEnvironmentSchema, EventsEnvironmentSchema, TranslationEnvironmentSchema, EngineEnvironmentSchema],
-    worker: [...BASE, EventsEnvironmentSchema, WorkerEnvironmentSchema, TranslationEnvironmentSchema, EngineEnvironmentSchema],
+    api: [...BASE, ApiEnvironmentSchema, AuthEnvironmentSchema, EventsEnvironmentSchema, MessageSecurityEnvironmentSchema, TranslationEnvironmentSchema, EngineEnvironmentSchema],
+    worker: [...BASE, EventsEnvironmentSchema, MessageSecurityEnvironmentSchema, WorkerEnvironmentSchema, TranslationEnvironmentSchema, EngineEnvironmentSchema],
     publisher: [...BASE, EventsEnvironmentSchema, BrokerEnvironmentSchema],
-    subscriber: [...BASE, EventsEnvironmentSchema, BrokerEnvironmentSchema, SubscriberEnvironmentSchema, TranslationEnvironmentSchema],
+    subscriber: [...BASE, EventsEnvironmentSchema, MessageSecurityEnvironmentSchema, BrokerEnvironmentSchema, SubscriberEnvironmentSchema, TranslationEnvironmentSchema],
     keys: [ServiceEnvironmentSchema],
 };
 
@@ -33,6 +34,7 @@ const EVERY_SECTION: readonly EnvironmentSection[] = [
     ApiEnvironmentSchema,
     AuthEnvironmentSchema,
     EventsEnvironmentSchema,
+    MessageSecurityEnvironmentSchema,
     WorkerEnvironmentSchema,
     TranslationEnvironmentSchema,
     EngineEnvironmentSchema,

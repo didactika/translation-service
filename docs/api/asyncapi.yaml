@@ -145,12 +145,21 @@ components:
     event:
       name: event
       description: 'A domain event: a fact that has already happened in the service, published only by it.'
+  messageTraits:
+    Signed:
+      headers:
+        type: object
+        description: 'Present when the sender signs its messages (EVENT_SIGNING_KEY_FILE). The signature is Ed25519 over the canonical JSON (keys sorted, no spaces) of {"message_id", "payload", "type"}. A receiver checks it as EVENT_SIGNATURE_CHECK says. A field may come sealed for its receiver as "sealed:v1:<key fingerprint>:<data>" (X25519, HKDF-SHA256, AES-256-GCM) when the sender has the public key of the receiver in EVENT_RECIPIENT_KEYS_FILE.'
+        properties:
+          x-signature-key: { type: string, pattern: '^[0-9a-f]{32}$', description: 'Fingerprint of the signing key: the first 16 bytes of the SHA-256 of its raw public key, in hexadecimal.', examples: ['a8d36fd8040a341c152ad0cc1e4657c0'] }
+          x-signature: { type: string, description: 'The signature, in base64url.', examples: ['Wm9tZS1leGFtcGxlLXNpZ25hdHVyZS1vZi02NC1ieXRlcy1pbi1iYXNlNjR1cmwtZm9ybWF0LWZvci1kb2NzLW9ubHk'] }
   messages:
     TranslateContent:
       name: translate_content
       title: Translate content
       summary: Order - translate texts, timed segments or a document into one or more languages.
       tags: [{$ref: '#/components/tags/command'}]
+      traits: [{$ref: '#/components/messageTraits/Signed'}]
       payload:
         allOf:
           - { $ref: '#/components/schemas/Envelope' }
@@ -189,6 +198,7 @@ components:
       title: Cancel translation
       summary: 'Order - the requester no longer wants the translation, or wants what is left of it erased.'
       tags: [{$ref: '#/components/tags/command'}]
+      traits: [{$ref: '#/components/messageTraits/Signed'}]
       payload:
         allOf:
           - { $ref: '#/components/schemas/Envelope' }
@@ -210,6 +220,7 @@ components:
       title: Translation started
       summary: A worker has started the first block of a request.
       tags: [{$ref: '#/components/tags/event'}]
+      traits: [{$ref: '#/components/messageTraits/Signed'}]
       payload:
         allOf:
           - { $ref: '#/components/schemas/Envelope' }
@@ -237,6 +248,7 @@ components:
       title: Translation completed
       summary: 'One target language is done: its whole content, in one event or in ordered parts.'
       tags: [{$ref: '#/components/tags/event'}]
+      traits: [{$ref: '#/components/messageTraits/Signed'}]
       payload:
         allOf:
           - { $ref: '#/components/schemas/Envelope' }
@@ -296,6 +308,7 @@ components:
         With `target_language`, only that language failed and the others go on. Without it, the
         whole request failed, and this is its last event.
       tags: [{$ref: '#/components/tags/event'}]
+      traits: [{$ref: '#/components/messageTraits/Signed'}]
       payload:
         allOf:
           - { $ref: '#/components/schemas/Envelope' }
@@ -324,6 +337,7 @@ components:
       title: Translation request completed
       summary: Every target language of a request has ended.
       tags: [{$ref: '#/components/tags/event'}]
+      traits: [{$ref: '#/components/messageTraits/Signed'}]
       payload:
         allOf:
           - { $ref: '#/components/schemas/Envelope' }
@@ -354,6 +368,7 @@ components:
       title: Translation canceled
       summary: The cancellation has been applied.
       tags: [{$ref: '#/components/tags/event'}]
+      traits: [{$ref: '#/components/messageTraits/Signed'}]
       payload:
         allOf:
           - { $ref: '#/components/schemas/Envelope' }
@@ -371,6 +386,7 @@ components:
       title: Notification generated
       summary: A queued job of the service ended in FAILED.
       tags: [{$ref: '#/components/tags/event'}]
+      traits: [{$ref: '#/components/messageTraits/Signed'}]
       payload:
         allOf:
           - { $ref: '#/components/schemas/Envelope' }

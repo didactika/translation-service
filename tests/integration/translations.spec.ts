@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { PrismaService } from "../../src/database/prisma.service";
 import ContentParts from "../../src/modules/assembly/content-parts";
 import { EventOutbox } from "../../src/modules/events/event-outbox";
+import { MessageSigner } from "../../src/modules/events/security/message-signer";
 import { RequestLedger } from "../../src/modules/requests/request-ledger";
 import { AssemblyRunner } from "../../src/modules/translation/assembly.runner";
 import { FakeEngine } from "../support/fake-engine";
@@ -283,7 +284,7 @@ describe("translations", () => {
         await drainQueue(app, [ProcessType.TRANSLATION_PLAN, ProcessType.TRANSLATION_BLOCK]);
 
         const small = new ConfigService({ RESULT_RETENTION_HOURS: 1, EVENT_MAX_BYTES: 1500, EVENTS_ENABLED: true, EVENT_NAMESPACE: "translation" });
-        const assembly = new AssemblyRunner(small, app.get(PrismaService), app.get(RequestLedger), new EventOutbox(small));
+        const assembly = new AssemblyRunner(small, app.get(PrismaService), app.get(RequestLedger), new EventOutbox(small, app.get(MessageSigner)));
         const job = await app.get(PrismaService).processQueue.findFirstOrThrow({ where: { type: ProcessType.TRANSLATION_ASSEMBLY } });
 
         expect((await assembly.run(job)).result).toBe("succeeded");
