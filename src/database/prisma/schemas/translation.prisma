@@ -1,0 +1,144 @@
+enum RequestStatus {
+  QUEUED
+  PLANNING
+  TRANSLATING
+  COMPLETED
+  FAILED
+  CANCELED
+
+  @@schema("translation")
+}
+
+enum TargetStatus {
+  PENDING
+  TRANSLATING
+  ASSEMBLING
+  DONE
+  FAILED
+  CANCELED
+
+  @@schema("translation")
+}
+
+enum RequestPriority {
+  high
+  normal
+  low
+
+  @@schema("translation")
+}
+
+enum RequestSource {
+  api
+  order
+
+  @@schema("translation")
+}
+
+enum ContentKind {
+  texts
+  segments
+  document
+
+  @@schema("translation")
+}
+
+enum BlockStatus {
+  PENDING
+  DONE
+
+  @@schema("translation")
+}
+
+/// One translation asked for, by an order or through the API. `uuid` is the `request.uuid` of whoever asked.
+model Request {
+  uuid           String          @id @db.Uuid
+  reference      String?         @db.VarChar(200)
+  priority       RequestPriority @default(normal)
+  source         RequestSource
+  owner          String          @db.VarChar(255)
+  sourceLanguage String          @map("source_language") @db.VarChar(16)
+  kind           ContentKind
+  content        Json?
+  unitCount      Int             @default(0) @map("unit_count")
+  characters     Int             @default(0)
+  status         RequestStatus
+  history        Json
+  failure        Json?
+  startedAt      DateTime?       @map("started_at") @db.Timestamptz(3)
+  finishedAt     DateTime?       @map("finished_at") @db.Timestamptz(3)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  targets Target[]
+  blocks  Block[]
+  results Result[]
+
+  @@index([owner, createdAt, uuid])
+  @@index([createdAt, uuid])
+  @@index([status, finishedAt])
+  @@index([reference])
+  @@map("request")
+  @@schema("translation")
+}
+
+/// One language a request is translated into.
+model Target {
+  requestUuid  String       @map("request_uuid") @db.Uuid
+  language     String       @db.VarChar(16)
+  status       TargetStatus @default(PENDING)
+  routes       Json?
+  blocksTotal  Int          @default(0) @map("blocks_total")
+  blocksDone   Int          @default(0) @map("blocks_done")
+  copied       Int          @default(0)
+  untranslated Int          @default(0)
+  failure      Json?
+  finishedAt   DateTime?    @map("finished_at") @db.Timestamptz(3)
+
+  request Request @relation(fields: [requestUuid], references: [uuid], onDelete: Cascade)
+
+  @@id([requestUuid, language])
+  @@map("target")
+  @@schema("translation")
+}
+
+/// A run of units in one source language, translated into one target language in one call to the engine.
+model Block {
+  requestUuid  String      @map("request_uuid") @db.Uuid
+  language     String      @db.VarChar(16)
+  index        Int
+  source       String      @db.VarChar(16)
+  units        Json
+  status       BlockStatus @default(PENDING)
+  translations Json?
+  route        Json?
+  computeMs    Int?        @map("compute_ms")
+  doneAt       DateTime?   @map("done_at") @db.Timestamptz(3)
+
+  request Request @relation(fields: [requestUuid], references: [uuid], onDelete: Cascade)
+
+  @@id([requestUuid, language, index])
+  @@map("block")
+  @@schema("translation")
+}
+
+/// The content of a request translated into one language, with its fingerprint.
+model Result {
+  requestUuid String   @map("request_uuid") @db.Uuid
+  language    String   @db.VarChar(16)
+  content     Json
+  itemCount   Int      @map("item_count")
+  sha256      String   @db.Char(64)
+  bytes       Int
+  routes      Json
+  computeMs   Int      @map("compute_ms")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz(3)
+
+  request Request @relation(fields: [requestUuid], references: [uuid], onDelete: Cascade)
+
+  @@id([requestUuid, language])
+  @@index([expiresAt])
+  @@map("result")
+  @@schema("translation")
+}

@@ -1,0 +1,50 @@
+---
+title: Translation service
+summary: Translates loose texts, timed subtitles and documents into one or more languages, keeping the times of the subtitles and the format of the documents.
+order: 1
+---
+
+The translation service turns content written in one language into one or more other languages. It takes three kinds of content: loose texts, such as the labels of an application; timed segments, such as the lines of a subtitle file; and whole documents in plain text, Markdown or HTML. It gives each one back in the same shape, with the same times and the same markup, through an HTTP API or a message bus. Its translation engine runs on processors, without a graphics card, and its default models were chosen by a study that measured quality, speed and memory.
+
+> [!NOTE]
+> The default model translates between English, Spanish, French, Italian and Portuguese. Other languages need one of the many-to-many models of the engine. One of them, NLLB-200, is licensed CC BY-NC 4.0 and may not be used for commercial purposes.
+
+## Find your way
+
+Pick the route that matches what you want to do. Each one lists the pages to read, in order.
+
+<div class="d-paths">
+<Path title="I want to translate" icon="translate-rounded" time="15 min" goal="Send texts, subtitles or a document and read the result." pages={['getting-started/first-request', 'guides/translate-texts-now', 'guides/translate-subtitles', 'guides/translate-a-document', 'guides/read-the-result']} />
+<Path title="I run the service" icon="admin-panel-settings-rounded" time="30 min" goal="Install it, give access, size the machine and watch it work." pages={['getting-started/installation', 'guides/authentication', 'guides/deployment-and-sizing', 'guides/operations', 'reference/environment-variables']} />
+<Path title="I choose the models" icon="analytics-rounded" time="30 min" goal="Understand routes and models, and decide which model fits your languages and your machine." pages={['concepts/routes-and-models', 'guides/choose-a-model', 'studies/overview', 'studies/recommended-configuration']} />
+<Path title="I build on it or review it" icon="code-rounded" time="45 min" goal="Follow a request from start to end, integrate through the message bus and see how the service is built." pages={['concepts/how-it-works', 'guides/events-and-orders', 'reference/api', 'technical/index']} />
+</div>
+
+## How this documentation is organised
+
+<FeatureGrid>
+  <Feature icon="rocket-launch-rounded" title="Getting started" href="page:getting-started/overview">What the service is, how to install it and a first translation.</Feature>
+  <Feature icon="lightbulb-rounded" title="Concepts" href="page:concepts/how-it-works">How a request is worked, the kinds of content, routes and models, subtitles, capacity and security.</Feature>
+  <Feature icon="task-alt-rounded" title="Guides" href="page:guides/translate-texts-now">One task per page: translating, reading results, choosing a model, deploying and operating.</Feature>
+  <Feature icon="menu-book-rounded" title="Reference" href="page:reference/api">Every endpoint, message, error, variable and model.</Feature>
+  <Feature icon="analytics-rounded" title="Studies" href="page:studies/overview">The measurements behind the default model and settings, with every figure.</Feature>
+  <Feature icon="schema-rounded" title="Technical documentation" href="page:technical">Vision, use cases, architecture, data and the map to the code.</Feature>
+</FeatureGrid>
+
+## Why it exists
+
+Translating one short text is straightforward. Translating everything else is not: subtitles lose their timing when they are translated as plain text, documents lose their markup, a text with a passage in another language comes out wrong, a long job is lost when a machine fails, and each application ends up wiring its own model and its own queue.
+
+The service does that work once. It splits the content into pieces, translates each piece from its own language, works in parallel blocks that survive restarts, and puts the translation back into the shape it came in.
+
+## What it does
+
+<FeatureGrid>
+  <Feature icon="translate-rounded" title="Three kinds of content">Loose texts, timed segments and documents in plain text, Markdown or HTML, into up to 20 languages in one request by default.</Feature>
+  <Feature icon="subtitles-rounded" title="Subtitles keep their times">Segments are joined into sentences before translating and shared back afterwards, each with its own start and end.</Feature>
+  <Feature icon="folder-rounded" title="Documents keep their format">Markdown markup, code and link targets, and HTML tags, entities and scripts, are kept; only the text is translated.</Feature>
+  <Feature icon="hub-rounded" title="API and message bus">The same request by HTTP or as an order on RabbitMQ, with events that carry the whole translated content.</Feature>
+  <Feature icon="speed-rounded" title="Parallel blocks">Work is cut into blocks that any number of workers translate at the same time, on a queue that survives restarts.</Feature>
+  <Feature icon="memory-rounded" title="Admission by memory">The engine plans how much work fits in its cores and memory and refuses the rest, so it never runs out of memory.</Feature>
+  <Feature icon="key-rounded" title="Keys and scopes">Service keys or tokens with scopes; each requester sees only its own translations, and the content is forgotten once a request ends.</Feature>
+</FeatureGrid>

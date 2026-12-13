@@ -1,0 +1,23 @@
+@startuml architecture-request-sequence
+participant "worker" as W
+participant "engine" as E
+database "PostgreSQL" as D
+
+W -> D : reclama TRANSLATION_PLAN
+W -> E : GET /engine/v1/routes
+E --> W : rutas
+W -> D : solicitud en translating; por idioma: copiados, sin traducir,\nbloques y sus trabajos (una transacción)
+loop cada bloque, en cualquier orden, en cualquier worker
+  W -> D : reclama TRANSLATION_BLOCK
+  W -> E : POST /engine/v1/translate {source, target, kind, items}
+  alt motor lleno
+    E --> W : 429 Retry-After: 2
+    W -> D : espera, sin gastar un intento
+  else traducido
+    E --> W : traducciones, ruta
+    W -> D : bloque terminado, blocks_done + 1;\nel último pone en cola el ensamblaje de su idioma
+  end
+end
+W -> D : reclama TRANSLATION_ASSEMBLY
+W -> D : bloquea la solicitud; resultado, idioma terminado, bloques borrados,\ntranslation_completed en partes; cierra la solicitud\nsi era el último idioma abierto (una transacción)
+@enduml

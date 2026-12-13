@@ -1,0 +1,331 @@
+import { Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { Prisma, ProcessType, RequestSource, RequestStatus, TargetStatus, type Request } from "@prisma/client";
+import { randomUUID } from "node:crypto";
+import { PrismaService } from "../../database/prisma.service";
+import { activeClient, runTransaction } from "../../database/transaction-context";
+import { ProblemError } from "../../shared/http/problem.error";
+import CursorUtils from "../../shared/utils/cursor.utils";
+import SubtitleFormats from "../assembly/subtitle-formats";
+import ContentUnitsBuilder from "../content/content-units";
+import { EventOutbox } from "../events/event-outbox";
+import { ProcessQueueService } from "../queue/process-queue.service";
+import { RequestLedger } from "./request-ledger";
+import RequestViews from "./request.views";
+import type { CancelTranslationOrder, RenderedResult, Requester, ResultQuery, Submission, TranslateContentOrder, TranslationBody, TranslationListQuery, TranslationView } from "../../types/requests/requests.types";
+import type { FailureBody } from "../../types/events/event.types";
+import type { Content, SegmentItem } from "../../types/translation/translation.types";
+
+/** The requester of every order that arrives through the bus. */
+export const ORDER_REQUESTER: Requester = { subject: "order", source: RequestSource.order, seesAll: true };
+
+/** How a priority of a request becomes a priority of the queue: lower is claimed first. */
+export const QUEUE_PRIORITY: Readonly<Record<string, number>> = { high: 50, normal: 100, low: 150 };
+
+const DOCUMENT_TYPES: Readonly<Record<string, string>> = { plain: "text/plain; charset=utf-8", markdown: "text/markdown; charset=utf-8", html: "text/html; charset=utf-8" };
+
+/**
+ * Asks for, cancels and reads translations. The API and the subscriber both go
+ * through here, so that the same request gives the same result whichever way
+ * it arrives. A repeated `request.uuid` creates no new work.
+ */
+@Injectable()
+export class RequestsService {
+    private readonly limits: { units: number; characters: number; targets: number; unitCharacters: number };
+
+    public constructor(
+        config: ConfigService,
+        private readonly prisma: PrismaService,
+        private readonly ledger: RequestLedger,
+        private readonly outbox: EventOutbox,
+        private readonly queue: ProcessQueueService,
+    ) {
+        this.limits = {
+            units: config.getOrThrow<number>("MAX_UNITS"),
+            characters: config.getOrThrow<number>("MAX_CHARACTERS"),
+            targets: config.getOrThrow<number>("MAX_TARGETS"),
+            unitCharacters: config.getOrThrow<number>("UNIT_MAX_CHARACTERS"),
+        };
+    }
+
+    /**
+     * Asks for a translation through the API. Content over the limits is refused
+     * at once, with nothing stored.
+     *
+     * @param requester - Who asks.
+     * @param body - The request.
+     * @returns The request and whether it is new.
+     */
+    public async submit(requester: Requester, body: TranslationBody): Promise<Submission> {
+        const problem = this.check(body);
+
+        if (problem) throw ProblemError.unprocessable(problem.reason_code, problem.message);
+
+        return await this.store(requester, body.request.uuid ?? randomUUID(), body);
+    }
+
+    /**
+     * Takes the order `translate_content`. Content over the limits fails the
+     * request at once and publishes `translation_failed`, because whoever sent
+     * the order waits for an event.
+     *
+     * @param order - The order.
+     * @returns The request and whether it is new.
+     */
+    public async submitOrder(order: TranslateContentOrder): Promise<Submission> {
+        const problem = this.check(order);
+
+        if (!problem) return await this.store(ORDER_REQUESTER, order.request.uuid, order);
+
+        return await runTransaction(async () => {
+            const existing = await activeClient().request.findUnique({ where: { uuid: order.request.uuid } });
+
+            if (existing) return { request: existing, created: false };
+
+            const request = await activeClient().request.create({
+                data: {
+                    ...this.columnsOf(ORDER_REQUESTER, order.request.uuid, order),
+                    content: Prisma.DbNull,
+                    status: RequestStatus.FAILED,
+                    failure: problem as unknown as Prisma.InputJsonValue,
+                    finishedAt: new Date(),
+                    history: [RequestsService.step("failed", problem.reason_code)] as Prisma.InputJsonValue,
+                },
+            });
+
+            await this.outbox.record([{ name: "translation_failed", body: { request: RequestLedger.referenceOf(request), failure: problem } }]);
+
+            return { request, created: true };
+        });
+    }
+
+    /**
+     * Cancels a translation through the API.
+     *
+     * @param requester - Who asks.
+     * @param uuid - The request.
+     * @returns The request after the cancellation.
+     */
+    public async cancel(requester: Requester, uuid: string): Promise<TranslationView> {
+        await this.visible(requester, uuid);
+        await this.ledger.cancel(uuid);
+
+        return await this.view(await this.visible(requester, uuid));
+    }
+
+    /**
+     * Takes the order `cancel_translation`. A cancellation that arrives before its
+     * request leaves a canceled request behind, so that the request, when it
+     * arrives, creates no work: the orders may come in any order.
+     *
+     * @param order - The order.
+     */
+    public async cancelOrder(order: CancelTranslationOrder): Promise<void> {
+        await runTransaction(async () => {
+            const existing = await activeClient().request.findUnique({ where: { uuid: order.request.uuid } });
+
+            if (existing) {
+                await this.ledger.cancel(existing.uuid);
+
+                return;
+            }
+
+            const created = await activeClient().request.createManyAndReturn({
+                data: [{
+                    uuid: order.request.uuid,
+                    source: RequestSource.order,
+                    owner: ORDER_REQUESTER.subject,
+                    sourceLanguage: "und",
+                    kind: "texts",
+                    status: RequestStatus.CANCELED,
+                    finishedAt: new Date(),
+                    history: [RequestsService.step("canceled", "canceled before it arrived")] as Prisma.InputJsonValue,
+                }],
+                skipDuplicates: true,
+            });
+
+            if (created.length > 0) {
+                await this.outbox.record([{ name: "translation_canceled", body: { request: RequestLedger.referenceOf(created[0]!) } }]);
+            } else {
+                await this.ledger.cancel(order.request.uuid);
+            }
+        });
+    }
+
+    /**
+     * Reads a request with the state of each target language.
+     *
+     * @param requester - Who asks.
+     * @param uuid - The request.
+     * @returns The request.
+     */
+    public async get(requester: Requester, uuid: string): Promise<TranslationView> {
+        return await this.view(await this.visible(requester, uuid));
+    }
+
+    /**
+     * Lists the requests the requester may see, newest first.
+     *
+     * @param requester - Who asks.
+     * @param query - Filters and page.
+     * @returns One page and the cursor of the next one.
+     */
+    public async list(requester: Requester, query: TranslationListQuery): Promise<{ items: TranslationView[]; next_cursor: string | null }> {
+        const after = query.cursor ? CursorUtils.decode(query.cursor, ["created_at", "uuid"]) : null;
+        const rows = await this.prisma.request.findMany({
+            where: {
+                ...(requester.seesAll ? {} : { owner: requester.subject }),
+                ...(query.status ? { status: query.status.toUpperCase() as RequestStatus } : {}),
+                ...(query.reference !== undefined ? { reference: query.reference } : {}),
+                ...(after ? { OR: [{ createdAt: { lt: new Date(after.created_at) } }, { createdAt: new Date(after.created_at), uuid: { lt: after.uuid } }] } : {}),
+            },
+            include: { targets: { orderBy: { language: "asc" } } },
+            orderBy: [{ createdAt: "desc" }, { uuid: "desc" }],
+            take: query.limit + 1,
+        });
+        const page = rows.slice(0, query.limit);
+        const last = page.at(-1);
+
+        return {
+            items: page.map((row) => RequestViews.translation(row, row.targets)),
+            next_cursor: rows.length > query.limit && last ? CursorUtils.encode({ created_at: last.createdAt.toISOString(), uuid: last.uuid }) : null,
+        };
+    }
+
+    /**
+     * Reads the result of one target language.
+     *
+     * @param requester - Who asks.
+     * @param uuid - The request.
+     * @param language - The target language.
+     * @param query - The format.
+     * @returns The result in the format asked for.
+     */
+    public async result(requester: Requester, uuid: string, language: string, query: ResultQuery): Promise<RenderedResult> {
+        const request = await this.visible(requester, uuid);
+        const target = await this.prisma.target.findUnique({ where: { requestUuid_language: { requestUuid: uuid, language } } });
+
+        if (!target) throw ProblemError.notFound("Target language");
+        if (target.status !== TargetStatus.DONE) {
+            throw ProblemError.conflict("result_not_ready", `The translation into ${language} is ${target.status.toLowerCase()}; a result exists only once it is done.`);
+        }
+
+        const result = await this.prisma.result.findUnique({ where: { requestUuid_language: { requestUuid: uuid, language } } });
+
+        if (!result) throw new ProblemError(410, "result_expired", "The result has passed its retention and was deleted.");
+
+        const content = result.content as unknown as Content;
+
+        if (query.format === "json") return { contentType: "application/json", body: RequestViews.result(request, target, result) };
+        if (content.type === "document") {
+            if (query.format !== "text") throw ProblemError.unprocessable("format_unsupported", "A document is given in JSON or as text, in its own format.");
+
+            return { contentType: DOCUMENT_TYPES[content.format] ?? "text/plain; charset=utf-8", body: content.text };
+        }
+
+        if (content.type === "texts") {
+            if (query.format !== "text") throw ProblemError.unprocessable("format_unsupported", "Loose texts are given in JSON or as text, one per line.");
+
+            return { contentType: "text/plain; charset=utf-8", body: `${content.items.map((item) => item.text).join("\n")}\n` };
+        }
+
+        const segments = content.items as SegmentItem[];
+
+        if (query.format === "vtt") return { contentType: "text/vtt; charset=utf-8", body: SubtitleFormats.vtt(segments) };
+        if (query.format === "srt") return { contentType: "application/x-subrip; charset=utf-8", body: SubtitleFormats.srt(segments) };
+
+        return { contentType: "text/plain; charset=utf-8", body: SubtitleFormats.text(segments) };
+    }
+
+    /**
+     * A step of the history, stamped now.
+     *
+     * @param status - The status reached.
+     * @param reason - Why, when it matters.
+     * @returns The step.
+     */
+    public static step(status: string, reason?: string): Record<string, string> {
+        return { status, at: new Date().toISOString(), ...(reason ? { reason } : {}) };
+    }
+
+    private check(body: Pick<TranslationBody, "content" | "target_languages" | "source_language">): FailureBody | null {
+        const units = ContentUnitsBuilder.of(body.content as Content, body.source_language).units;
+        const characters = units.reduce((sum, unit) => sum + unit.text.length, 0);
+        const refuse = (message: string): FailureBody => ({ reason_code: "content_too_large", message, retryable: false, attempts: 0 });
+
+        if (body.target_languages.length > this.limits.targets) return refuse(`At most ${this.limits.targets} target languages.`);
+        if (units.length > this.limits.units) return refuse(`The content has ${units.length} pieces to translate; at most ${this.limits.units}.`);
+        if (characters > this.limits.characters) return refuse(`The content has ${characters} characters to translate; at most ${this.limits.characters}.`);
+        if (units.some((unit) => unit.text.length > this.limits.unitCharacters)) return refuse(`A piece of the content is longer than ${this.limits.unitCharacters} characters.`);
+
+        return null;
+    }
+
+    private async store(requester: Requester, uuid: string, body: Pick<TranslationBody, "request" | "content" | "source_language" | "target_languages">): Promise<Submission> {
+        try {
+            return await runTransaction(async () => {
+                const existing = await activeClient().request.findUnique({ where: { uuid } });
+
+                if (existing) return this.repeated(requester, existing);
+
+                const request = await activeClient().request.create({
+                    data: {
+                        ...this.columnsOf(requester, uuid, body),
+                        status: RequestStatus.QUEUED,
+                        history: [RequestsService.step("queued")] as Prisma.InputJsonValue,
+                        targets: { createMany: { data: body.target_languages.map((language) => ({ language })) } },
+                    },
+                });
+
+                await this.queue.enqueue(ProcessType.TRANSLATION_PLAN, { requestUuid: uuid }, { priority: QUEUE_PRIORITY[request.priority] });
+
+                return { request, created: true };
+            });
+        } catch (error) {
+            if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
+
+            return this.repeated(requester, await this.prisma.request.findUniqueOrThrow({ where: { uuid } }));
+        }
+    }
+
+    private repeated(requester: Requester, existing: Request): Submission {
+        if (!requester.seesAll && existing.owner !== requester.subject) {
+            throw ProblemError.conflict("request_uuid_taken", "Another requester already used this request.uuid.");
+        }
+
+        return { request: existing, created: false };
+    }
+
+    private columnsOf(requester: Requester, uuid: string, body: Pick<TranslationBody, "request" | "content" | "source_language">): Prisma.RequestCreateInput {
+        const units = ContentUnitsBuilder.of(body.content as Content, body.source_language).units;
+
+        return {
+            uuid,
+            reference: body.request.reference ?? null,
+            priority: body.request.priority,
+            source: requester.source,
+            owner: requester.subject,
+            sourceLanguage: body.source_language,
+            kind: body.content.type,
+            content: body.content as unknown as Prisma.InputJsonValue,
+            unitCount: units.length,
+            characters: units.reduce((sum, unit) => sum + unit.text.length, 0),
+            status: RequestStatus.QUEUED,
+            history: [],
+        };
+    }
+
+    private async visible(requester: Requester, uuid: string): Promise<Request> {
+        const request = await this.prisma.request.findUnique({ where: { uuid } });
+
+        if (!request || (!requester.seesAll && request.owner !== requester.subject)) throw ProblemError.notFound("Translation");
+
+        return request;
+    }
+
+    private async view(request: Request): Promise<TranslationView> {
+        const targets = await this.prisma.target.findMany({ where: { requestUuid: request.uuid }, orderBy: { language: "asc" } });
+
+        return RequestViews.translation(request, targets);
+    }
+}

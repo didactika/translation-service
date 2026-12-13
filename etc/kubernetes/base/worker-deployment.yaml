@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: translation-service-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/component: worker, app.kubernetes.io/name: translation-service }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/component: worker, app.kubernetes.io/name: translation-service }
+    spec:
+      serviceAccountName: translation-service
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: worker
+          image: translation-service
+          args: ["node", "dist/main.worker.js"]
+          envFrom:
+            - configMapRef: { name: translation-service-config }
+            - secretRef: { name: translation-service-env }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 768Mi }
+          volumeMounts:
+            - { name: engine-token, mountPath: /run/secrets/translation-service-engine, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: engine-token
+          secret: { secretName: translation-service-engine, defaultMode: 0400 }
+        - { name: tmp, emptyDir: {} }

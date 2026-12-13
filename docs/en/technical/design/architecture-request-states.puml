@@ -1,0 +1,44 @@
+@startuml architecture-request-states
+hide empty description
+
+state "Request" as R {
+  state "queued" as r_queued
+  state "planning" as r_planning
+  state "translating" as r_translating
+  state "completed" as r_completed
+  state "failed" as r_failed
+  state "canceled" as r_canceled
+
+  [*] --> r_queued
+  [*] --> r_failed : order over the limits
+  r_queued --> r_planning
+  r_planning --> r_translating : blocks queued
+  r_translating --> r_completed : every language ended,\nat least one done
+  r_translating --> r_failed : every language failed
+  r_planning --> r_failed : attempts run out
+  r_queued --> r_canceled : canceled
+  r_planning --> r_canceled : canceled
+  r_translating --> r_canceled : canceled
+  r_completed --> r_canceled : canceled,\nresults erased
+  r_failed --> r_canceled : canceled
+}
+
+state "Each target language" as T {
+  state "pending" as t_pending
+  state "translating" as t_translating
+  state "assembling" as t_assembling
+  state "done" as t_done
+  state "failed" as t_failed
+  state "canceled" as t_canceled
+
+  [*] --> t_pending
+  t_pending --> t_translating : plan
+  t_pending --> t_failed : no route from\nthe main language
+  t_translating --> t_assembling : last block done
+  t_assembling --> t_done : translation_completed
+  t_translating --> t_failed : text broken,\nattempts run out
+  t_pending --> t_canceled : request canceled
+  t_translating --> t_canceled : request canceled
+  t_assembling --> t_canceled : request canceled
+}
+@enduml

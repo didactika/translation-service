@@ -1,0 +1,109 @@
+name: translation-service
+
+x-service: &service
+  image: ${TRANSLATION_IMAGE:-ghcr.io/didactika/translation-service:1.0.0}
+  build:
+    context: ../..
+    target: runtime
+  restart: unless-stopped
+  env_file: ${TRANSLATION_ENV_FILE:-./translation-service.env}
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  volumes:
+    - ./secrets:/run/secrets/translation-service:ro
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  migrate:
+    image: ${TRANSLATION_MIGRATE_IMAGE:-ghcr.io/didactika/translation-service:1.0.0-migrate}
+    build:
+      context: ../..
+      target: migrate
+    env_file: ${TRANSLATION_ENV_FILE:-./translation-service.env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *service
+    command: ["node", "dist/main.api.js"]
+    ports: ["${TRANSLATION_PORT:-3000}:3000"]
+
+  worker:
+    <<: *service
+    command: ["node", "dist/main.worker.js"]
+    healthcheck: { disable: true }
+
+  engine:
+    image: ${TRANSLATION_ENGINE_IMAGE:-ghcr.io/didactika/translation-service-engine:1.0.0}
+    build:
+      context: ../../engine
+      target: runtime
+      args:
+        ENGINE_MODEL: ${TRANSLATION_ENGINE_MODEL:-}
+        ENGINE_LANGUAGES: ${TRANSLATION_ENGINE_LANGUAGES:-}
+    restart: unless-stopped
+    env_file: ${TRANSLATION_ENGINE_ENV_FILE:-./engine.env}
+    environment:
+      ENGINE_TOKEN_FILE: /run/secrets/translation-service/engine-token
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./secrets:/run/secrets/translation-service:ro
+    deploy:
+      resources:
+        limits: { memory: "${TRANSLATION_ENGINE_MEMORY:-8g}" }
+
+  subscriber:
+    <<: *service
+    command: ["node", "dist/main.subscriber.js"]
+    healthcheck: { disable: true }
+    profiles: [events]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_started
+
+  publisher:
+    <<: *service
+    command: ["node", "dist/main.publisher.js"]
+    healthcheck: { disable: true }
+    profiles: [events]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_started
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: translation
+      POSTGRES_USER: translation
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U translation"]
+      interval: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4-alpine
+    restart: unless-stopped
+    profiles: [events]
+    environment:
+      RABBITMQ_DEFAULT_USER: translation
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-change-me}
+    volumes: [rabbitmq-data:/var/lib/rabbitmq]
+
+volumes:
+  postgres-data:
+  rabbitmq-data:

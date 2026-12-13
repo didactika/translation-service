@@ -1,0 +1,143 @@
+---
+title: Blocks and capacity
+summary: How the work of a request is cut into blocks, how the engine decides how many blocks it translates at once, what happens when it is full and how to match the workers to it.
+order: 50
+---
+
+Two things decide how fast the service translates: how the work is cut, and how much of it the engine runs at the same time. This page explains both and the settings that control them.
+
+## Blocks
+
+A *block* is a group of pieces of one request, for one target language, all in the same source language, that the engine translates in one call. The plan of a request cuts the pieces to translate into blocks of at most `BLOCK_UNITS` pieces (400 by default, from 1 to 5000).
+
+| Kind of content | How blocks are made |
+|---|---|
+| Segments | Runs of consecutive segments in the same language, in their order. A block is cut after a segment that ends a sentence when there is one in its last fifth, so that the engine receives whole sentences |
+| Loose texts and documents | The pieces of each language together, whatever their order |
+
+| Property | Why it matters |
+|---|---|
+| Every block is independent | Blocks run in any order, on any worker, several at once |
+| Every block is saved on its own | A crash repeats only the blocks that were running |
+| A block has one source language and one target language | The engine needs one route to translate it |
+
+A smaller `BLOCK_UNITS` gives more, smaller jobs: less work is repeated after a crash and the work spreads over more slots, at the price of more calls to the engine. A larger one does the opposite. For segments, a block of a few hundred segments gives the engine room to join them into whole sentences.
+
+The progress of a target language is counted in blocks: `blocks.done` of `blocks.total`.
+
+## Slots
+
+The engine does not take every call it receives. It has a fixed number of *slots*; a slot is the right to translate one block at a given moment. A call that finds a free slot takes it and gives it back when it ends.
+
+Each slot needs processor cores and memory:
+
+- it works with a team of *threads*, the processor cores one translation uses at the same time;
+- it needs memory of its own while it translates, on top of the memory the weights of the models take once.
+
+## Batches
+
+Inside a call, the engine does not give the texts to the model one by one. It groups them in *batches*, which go through the model together. The size of a batch is counted in *tokens*, the pieces of words a model reads: 2048 tokens for OPUS-MT, 1024 for NLLB-200 600M and M2M100 418M, and 512 for NLLB-200 1.3B and M2M100 1.2B. `ENGINE_BATCH_TOKENS` sets one value for every model.
+
+Larger batches are faster and take more memory. In the [study on workers and batches](page:studies/workers-and-batches), one hour of Spanish subtitles (791 segments, 9,163 words) translated into four languages on 8 cores of the test machine, with one translation of 8 threads, took 108.4 seconds with batches of 2048 tokens and 216.9 seconds with batches of 512, and the peak memory went from 2.23 GB to 1.06 GB.
+
+## How the engine plans its capacity
+
+When it starts, the engine measures the processor cores and the memory its container may use, and plans from them:
+
+| Value | How it is planned |
+|---|---|
+| Cores | The processor limit of the container (its CPU quota), or every core of the machine when it has none |
+| Memory | The memory limit of the container, or all the memory of the machine when it has none |
+| Memory budget | Memory × `ENGINE_MEMORY_SHARE` (0.8 by default) |
+| Threads per slot | 4, or the number of cores when there are fewer than 4 |
+| Slots by cores | Cores divided by the threads per slot |
+| Slots by memory | (Budget − memory of the weights of every model) divided by the memory of one translation, taking the model that needs the most |
+| Slots | The smaller of the two, and at least 1 |
+| Batch | The batch of tokens of each model, unless `ENGINE_BATCH_TOKENS` is set |
+
+The memory figures of each model come from the library of the engine:
+
+| Model | Weights, loaded once | Each translation at once |
+|---|---|---|
+| OPUS-MT, two models | 768 MiB each, 1536 MiB in all | 512 MiB |
+| NLLB-200 600M | 768 MiB | 640 MiB |
+| NLLB-200 1.3B | 1536 MiB | 768 MiB |
+| M2M100 418M | 640 MiB | 640 MiB |
+| M2M100 1.2B | 1408 MiB | 768 MiB |
+
+These are planning figures, not measurements. A check inside the engine with the real weights, on 4 cores, found less memory in use once the models were loaded and had translated: see [Reference: models](page:reference/models).
+
+An example with the default model in the engine container of the Compose file, limited to 8 GiB (8192 MiB), on a machine with 8 cores:
+
+```text
+budget           = 8192 MiB × 0.8                = 6553 MiB
+threads per slot = 4
+slots by cores   = 8 / 4                         = 2
+slots by memory  = (6553 − 1536) / 512           = 9
+slots            = the smaller of 2 and 9        = 2
+batch            = 2048 tokens (OPUS-MT)
+```
+
+`GET /v1/operations/engine` shows the plan in use. With 16 cores and a budget of 12 GiB:
+
+```json
+{
+  "device": "cpu",
+  "cores": 16,
+  "slots": 4,
+  "slots_free": 4,
+  "threads_per_slot": 4,
+  "batch_size": 2048,
+  "memory_budget_bytes": 12884901888,
+  "model": "opus-mt",
+  "languages": ["en", "es", "fr", "it", "pt"],
+  "models": ["from_romance", "to_romance"]
+}
+```
+
+`batch_size` is the batch in tokens; `model` is the value of `ENGINE_MODEL`, or `null` when a routes file names the models.
+
+### Setting the plan by hand
+
+Three variables of the engine replace the planned values. `0`, the default, means "plan it".
+
+| Variable | Replaces |
+|---|---|
+| `ENGINE_SLOTS` | The number of slots |
+| `ENGINE_THREADS_PER_SLOT` | The threads of each slot |
+| `ENGINE_BATCH_TOKENS` | The batch of tokens of every model |
+
+A value set by hand is used as it is: the engine does not check that it fits in the memory. [Deployment and sizing](page:guides/deployment-and-sizing) explains when to set them and gives the values the study measured.
+
+## When the engine is full
+
+A call that finds no free slot is not queued inside the engine. The engine answers at once with `429` and the header `Retry-After: 2`, which says in how many seconds to try again.
+
+- A block goes back to the queue for that time plus a random extra of up to half of it, so that waiting blocks do not all come back at the same instant. This wait does not count as an attempt: a block can wait for a free slot as often as needed and never fails for it. If the engine does not say how long to wait, the block waits `ENGINE_BUSY_RETRY_MS` (2000 ms).
+- `POST /v1/translate` answers `503 engine_busy`, and the caller tries again a few seconds later.
+
+Because the engine refuses instead of queuing, its memory use has a ceiling. Work waits in the queue of the database, never in the memory of the engine.
+
+> [!NOTE]
+> This `429` travels between the control plane and the engine, inside the service. A requester never sees it. The `429` a requester may see is `rate_limited`, the limit of requests per minute of the API.
+
+## Workers and slots
+
+A worker runs up to `WORKER_CONCURRENCY` blocks at once (8 by default) and up to `WORKER_PLAN_CONCURRENCY` plans (2 by default). Each block is a call that needs a slot.
+
+| Workers ask for | Effect |
+|---|---|
+| Fewer blocks than there are slots | Slots stay free: the engine could do more |
+| About as many blocks as there are slots | The engine is fully used and little work is refused |
+| Many more blocks than there are slots | Nothing breaks, but the engine refuses many calls and blocks spend their time waiting and asking again |
+
+The rule is: set `WORKER_CONCURRENCY` so that all the workers together ask for about as many blocks as the engine has slots. With one worker and an engine of 4 slots, `WORKER_CONCURRENCY=4`. With two workers and 8 slots, `WORKER_CONCURRENCY=4` each. The calls of `POST /v1/translate` use the same slots.
+
+## Limits of one call to the engine
+
+| Variable of the engine | Default | Limit |
+|---|---|---|
+| `ENGINE_MAX_ITEMS` | `5000` | Most texts or segments in one call |
+| `ENGINE_MAX_ITEM_CHARS` | `20000` | Most characters in one text or segment |
+
+The engine also refuses a call whose body is larger than 32 MiB. A call over a limit is answered with `400 invalid_request`, which the block treats as a failure of the engine: it tries again until it runs out of attempts, and then its language fails with `engine_unavailable`. Keep `BLOCK_UNITS` and `IMMEDIATE_MAX_TEXTS` at most `ENGINE_MAX_ITEMS`, and `UNIT_MAX_CHARACTERS` at most `ENGINE_MAX_ITEM_CHARS`; the defaults already are.

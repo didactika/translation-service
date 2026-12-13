@@ -1,0 +1,157 @@
+---
+title: Seguir y cancelar
+summary: Cómo seguir una traducción y cada uno de sus idiomas, enumerar sus traducciones por estado o por referencia, recorrerlas por páginas y cancelar una traducción o borrar lo que queda de ella.
+order: 60
+---
+
+Una traducción guardada puede leerse en cualquier momento mientras se trabaja y después de terminar, hasta que vence su retención. Esta guía lee una traducción, enumera muchas y cancela.
+
+## Leer una traducción
+
+```bash
+curl -H "authorization: Bearer svk_ingest.…" \
+  https://translation.example.org/v1/translations/5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11
+```
+
+Necesita `translations:read`. La respuesta describe la solicitud y cada idioma de destino:
+
+| Campo | Significado |
+|---|---|
+| `uuid` | El `request.uuid` |
+| `reference` | Su referencia, o `null` |
+| `priority` | `high`, `normal` o `low` |
+| `source` | `api` u `order`: cómo llegó la solicitud |
+| `status` | `queued`, `planning`, `translating`, `completed`, `failed` o `canceled` |
+| `source_language` | El idioma principal |
+| `kind` | `texts`, `segments` o `document` |
+| `units` | Fragmentos de texto que hay que traducir en el contenido |
+| `characters` | Caracteres de esos fragmentos |
+| `targets` | Una entrada por idioma de destino, en orden alfabético |
+| `failure` | Por qué ha fallado la solicitud entera, o `null` |
+| `history` | Cada estado por el que ha pasado la solicitud, con el momento, según el reloj de la base de datos, y un `reason` cuando lo hay |
+| `created_at` | Cuándo se guardó |
+| `started_at` | Cuándo empezó su primer bloque, o `null` |
+| `finished_at` | Cuándo terminó, o `null` |
+
+Cada entrada de `targets`:
+
+| Campo | Significado |
+|---|---|
+| `language` | El idioma de destino |
+| `status` | `pending`, `translating`, `assembling`, `done`, `failed` o `canceled` |
+| `blocks.total`, `blocks.done` | Los bloques de este idioma y cuántos están traducidos |
+| `copied`, `untranslated` | Fragmentos copiados porque ya están en este idioma, y fragmentos que se dejan en un idioma sin ruta a él |
+| `routes` | Las rutas usadas, una por cada idioma de origen traducido |
+| `failure` | Por qué ha fallado este idioma, o `null` |
+| `finished_at` | Cuándo terminó este idioma, o `null` |
+
+Un `failure` tiene cuatro campos:
+
+```json
+{ "reason_code": "pair_unsupported", "message": "No route translates es into it.", "retryable": false, "attempts": 1 }
+```
+
+`reason_code` es uno de los códigos de [Errores](page:reference/errors); `retryable` indica si volver a pedirla, con un `request.uuid` nuevo, puede funcionar; `attempts` es cuántas veces se intentó el trabajo.
+
+### Con qué frecuencia preguntar
+
+Una consulta cada pocos segundos es suficiente. La mayor parte del tiempo se dedica a los bloques, y `blocks.done` de `blocks.total` indica el avance de cada idioma. Un idioma está listo para leerse cuando está `done`, aunque otros sigan trabajando. Para no tener que preguntar, escuche los eventos del bus de mensajes; véase [Eventos y órdenes](page:guides/events-and-orders).
+
+## Enumerar traducciones
+
+```bash
+curl -H "authorization: Bearer svk_ingest.…" \
+  "https://translation.example.org/v1/translations?status=completed&reference=course-2026/unit-01&limit=50"
+```
+
+| Parámetro | Significado |
+|---|---|
+| `status` | Solo las traducciones en este estado |
+| `reference` | Solo las traducciones con este `request.reference`, exacto |
+| `limit` | El tamaño de la página, de 1 a 200; 50 por defecto |
+| `cursor` | El `next_cursor` de la página anterior |
+
+Las más recientes aparecen primero. La respuesta tiene `items`, cada uno una traducción como la anterior, y `next_cursor`. Para leer la página siguiente, repita la llamada con `cursor` igual a `next_cursor`; en la última página, `next_cursor` es `null`.
+
+```json
+{
+  "items": [
+    {
+      "uuid": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
+      "reference": "course-2026/unit-01",
+      "priority": "normal",
+      "source": "api",
+      "status": "completed",
+      "source_language": "es",
+      "kind": "segments",
+      "units": 2,
+      "characters": 77,
+      "targets": [
+        { "language": "en", "status": "done", "blocks": { "total": 1, "done": 1 }, "copied": 1, "untranslated": 0, "routes": [{ "source": "es", "model": "from_romance", "score": null }], "failure": null, "finished_at": "2026-12-11T09:00:04.210Z" }
+      ],
+      "failure": null,
+      "history": [{ "status": "queued", "at": "2026-12-11T09:00:01.000Z" }, { "status": "completed", "at": "2026-12-11T09:00:04.210Z" }],
+      "created_at": "2026-12-11T09:00:01.000Z",
+      "started_at": "2026-12-11T09:00:01.400Z",
+      "finished_at": "2026-12-11T09:00:04.210Z"
+    }
+  ],
+  "next_cursor": null
+}
+```
+
+Solo ve sus propias traducciones, salvo que su credencial tenga `translations:read_all`.
+
+## Cancelar
+
+```bash
+curl -H "authorization: Bearer svk_ingest.…" -X DELETE \
+  https://translation.example.org/v1/translations/ec786b8e-9100-44af-aea7-63057c93d17b
+```
+
+Necesita `translations:write`. La respuesta es `202 Accepted`, con la traducción en el estado `canceled`:
+
+```json
+{
+  "uuid": "ec786b8e-9100-44af-aea7-63057c93d17b",
+  "reference": "example-100002",
+  "priority": "low",
+  "source": "api",
+  "status": "canceled",
+  "source_language": "es",
+  "kind": "document",
+  "units": 120,
+  "characters": 18240,
+  "targets": [
+    { "language": "en", "status": "canceled", "blocks": { "total": 1, "done": 0 }, "copied": 0, "untranslated": 0, "routes": [{ "source": "es", "model": "from_romance", "score": null }], "failure": null, "finished_at": "2026-12-11T09:03:10.000Z" }
+  ],
+  "failure": null,
+  "history": [
+    { "status": "queued", "at": "2026-12-11T09:02:00.000Z" },
+    { "status": "planning", "at": "2026-12-11T09:02:00.100Z" },
+    { "status": "translating", "at": "2026-12-11T09:02:00.300Z" },
+    { "status": "canceled", "at": "2026-12-11T09:03:10.000Z", "reason": "canceled" }
+  ],
+  "created_at": "2026-12-11T09:02:00.000Z",
+  "started_at": null,
+  "finished_at": "2026-12-11T09:03:10.000Z"
+}
+```
+
+Lo que hace una cancelación:
+
+- los idiomas aún abiertos pasan a `canceled`, y los bloques que no han empezado no se traducen nunca;
+- el contenido, los bloques y todos los resultados de la solicitud se borran de inmediato, también los de los idiomas que ya habían terminado;
+- se publica el evento `translation_canceled`.
+
+También puede cancelarse una traducción que ya se ha completado o que ha fallado, para borrar sus resultados antes de que venza su retención. Leer después un resultado responde `410 result_expired`. Cancelar una traducción ya cancelada no cambia nada y vuelve a responder `202`.
+
+La orden `cancel_translation` hace lo mismo a través del bus de mensajes; véase [Eventos y órdenes](page:guides/events-and-orders).
+
+## Cuando falla
+
+| Respuesta | Causa |
+|---|---|
+| `400 invalid_request` | El `uuid` de la ruta no es un uuid, o un parámetro de la lista es incorrecto |
+| `404 not_found` | La traducción no existe o pertenece a otro solicitante |
+| `403 insufficient_scope` | Leer necesita `translations:read`; cancelar necesita `translations:write` |

@@ -1,0 +1,139 @@
+import http from "node:http";
+import type { FakeCall } from "./types/fake-engine.types";
+
+/** The port the tests reach the fake engine on; `ENGINE_URL` points at it. */
+export const FAKE_ENGINE_PORT = 58091;
+
+/** The token the tests share with the fake engine; `ENGINE_TOKEN` holds it. */
+export const FAKE_ENGINE_TOKEN = "test-engine-token-0123456789abcdef-0123";
+
+const LANGUAGES = ["en", "es", "fr", "it", "pt"];
+
+/**
+ * A stand-in for the translation engine with the same `engine/v1` interface:
+ * it "translates" a text by writing the target language before it
+ * (`en: hola`), has a route for every pair of its languages unless a test
+ * removes one, answers `translation_broken` for a text with `BROKEN` in it,
+ * and can be told to be full or to fail for a number of calls.
+ */
+export class FakeEngine {
+    /** Every call received, in order. */
+    public readonly calls: FakeCall[] = [];
+
+    /** Pairs without a route, written `source>target`. */
+    public readonly missing = new Set<string>();
+
+    /** How many of the next calls answer 429. */
+    public busy = 0;
+
+    /** How many of the next calls answer 500. */
+    public broken = 0;
+
+    private server: http.Server | null = null;
+
+    /**
+     * What the fake engine writes for a text.
+     *
+     * @param target - The target language.
+     * @param text - The text.
+     * @returns The "translation".
+     */
+    public static translated(target: string, text: string): string {
+        return text.trim() ? `${target}: ${text}` : "";
+    }
+
+    /**
+     * Starts listening.
+     */
+    public async start(): Promise<void> {
+        this.server = http.createServer((request, response) => {
+            const chunks: Buffer[] = [];
+
+            request.on("data", (chunk: Buffer) => chunks.push(chunk));
+            request.on("end", () => {
+                const text = Buffer.concat(chunks).toString("utf8");
+                const body = text ? JSON.parse(text) as Record<string, unknown> : null;
+
+                this.calls.push({ method: request.method ?? "", path: request.url ?? "", body });
+                this.answer(request, body, response);
+            });
+        });
+
+        await new Promise<void>((resolve) => this.server!.listen(FAKE_ENGINE_PORT, "127.0.0.1", resolve));
+    }
+
+    /**
+     * Stops listening.
+     */
+    public async stop(): Promise<void> {
+        await new Promise<void>((resolve) => (this.server ? this.server.close(() => resolve()) : resolve()));
+        this.server = null;
+    }
+
+    /**
+     * Forgets every call and setting.
+     */
+    public reset(): void {
+        this.calls.length = 0;
+        this.missing.clear();
+        this.busy = 0;
+        this.broken = 0;
+    }
+
+    /**
+     * The calls that translated, with their pair and kind.
+     *
+     * @returns The bodies of the calls to translate.
+     */
+    public translations(): Record<string, unknown>[] {
+        return this.calls.filter((call) => call.path === "/engine/v1/translate").map((call) => call.body ?? {});
+    }
+
+    private answer(request: http.IncomingMessage, body: Record<string, unknown> | null, response: http.ServerResponse): void {
+        const send = (status: number, payload: unknown, headers: Record<string, string> = {}): void => {
+            const data = JSON.stringify(payload);
+
+            response.writeHead(status, { "content-type": "application/json", "content-length": Buffer.byteLength(data), ...headers });
+            response.end(data);
+        };
+
+        if (request.headers.authorization !== `Bearer ${FAKE_ENGINE_TOKEN}`) return send(401, { code: "unauthorized", message: "A valid engine token is required" });
+        if (this.busy > 0) {
+            this.busy -= 1;
+
+            return send(429, { code: "engine_full", message: "Every slot is busy", retryable: true }, { "retry-after": "1" });
+        }
+
+        if (this.broken > 0) {
+            this.broken -= 1;
+
+            return send(500, { code: "engine_error", message: "The engine failed", retryable: true });
+        }
+
+        if (request.method === "GET" && request.url === "/engine/v1/capacity") {
+            return send(200, { device: "cpu", cores: 8, slots: 2, slots_free: 2, threads_per_slot: 4, batch_size: 2048, memory_budget_bytes: 8 * 1024 ** 3, model: "opus-mt", languages: ["en", "es", "fr", "it", "pt"], models: ["opus-mt-en-es", "opus-mt-es-en"] });
+        }
+
+        if (request.method === "GET" && request.url === "/engine/v1/routes") {
+            const routes = LANGUAGES.flatMap((source) => LANGUAGES.filter((target) => target !== source && !this.missing.has(`${source}>${target}`)).map((target) => ({ source, target, model: `opus-mt-${source}-${target}`, score: 0.9 })));
+
+            return send(200, { routes, languages: LANGUAGES });
+        }
+
+        if (request.method === "POST" && request.url === "/engine/v1/translate") {
+            const source = String(body?.source);
+            const target = String(body?.target);
+            const items = (body?.items ?? []) as { text: string }[];
+
+            if (this.missing.has(`${source}>${target}`) || !LANGUAGES.includes(source) || !LANGUAGES.includes(target)) {
+                return send(422, { code: "pair_unsupported", message: `No route from ${source} to ${target}`, retryable: false });
+            }
+
+            if (items.some((item) => item.text.includes("BROKEN"))) return send(422, { code: "translation_broken", message: "3 translations in a row came out broken", retryable: false });
+
+            return send(200, { items: items.map((item) => FakeEngine.translated(target, item.text)), route: { model: `opus-mt-${source}-${target}`, score: 0.9 }, broken: 0 });
+        }
+
+        return send(404, { code: "not_found", message: "No such route" });
+    }
+}

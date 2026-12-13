@@ -1,0 +1,1024 @@
+openapi: 3.1.0
+info:
+  title: Translation service API
+  version: 1.0.0
+  summary: Translation of loose texts, timed segments and whole documents.
+  description: |
+    Contract of the HTTP API of the translation service. Everything that can be asked with an
+    order on the message bus can be asked here with the same body, and read back afterwards:
+    the status and history of a request, the state of each target language and its result.
+    Short loose texts can also be translated at once, like an online translator.
+
+    **Access.** Every route asks for `Authorization: Bearer`, with scopes by action; the only
+    exceptions are the health routes. Requests are limited by identity (`429`). A requester sees
+    only its own requests unless it has `translations:read_all`.
+
+    **Requests.** `request.uuid` is chosen by the requester, or by the service when left out. A
+    repeated `request.uuid` creates no new work. `request.reference` is an opaque text of the
+    requester, at most 200 characters, without secrets or personal data, given back unchanged.
+
+    **Content.** `texts` (loose texts, each in the main language or in its own), `segments`
+    (timed segments, whose times are kept) or `document` (plain text, Markdown or HTML, whose
+    format is kept). Each piece is translated from its own language by the best route of the
+    engine; what is already in the target language is copied; a secondary language without a
+    route is left as it is and counted as `untranslated`.
+
+    **Conventions.** Every identifier that is a uuid is called `uuid`; no internal database
+    identifier is ever returned. Lists are paged with a cursor. Errors use
+    `application/problem+json`.
+
+    Every example uses invented data.
+servers: [{url: 'https://translation.example.org', description: Example deployment}]
+tags:
+  - { name: translations, description: 'Asking for, reading and canceling translations' }
+  - { name: immediate, description: Short texts translated at once }
+  - { name: engine, description: 'Routes, languages and capacity of the translation engine' }
+  - { name: operations, description: 'Queue, metrics and health' }
+security: [{bearer: []}]
+paths:
+  /v1/translations:
+    post:
+      tags: [translations]
+      operationId: requestTranslation
+      summary: Ask for a translation
+      description: >-
+        The same body as the order `translate_content`, without its envelope. Stores the request
+        and queues its plan in one transaction. A repeated `request.uuid` answers `200` with the
+        request that already exists and creates no new work; one used by another requester
+        answers `409`.
+      security: [{bearer: ['translations:write']}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TranslationCreate' }
+            examples:
+              segments:
+                summary: Timed segments into two languages
+                value:
+                  request: { uuid: 5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11, reference: course-2026/unit-01, priority: normal }
+                  source_language: es
+                  target_languages: [en, fr]
+                  content:
+                    type: segments
+                    items:
+                      - { start_ms: 1200, end_ms: 4380, text: Bienvenidos a la primera sesión del curso. }
+                      - { start_ms: 8400, end_ms: 11900, text: Let us start with the reading list., language: en }
+              document:
+                summary: A Markdown document
+                value:
+                  source_language: es
+                  target_languages: [en]
+                  content: { type: document, format: markdown, text: "# Bienvenida\n\nLee [la guía](https://docs.example.org/guia) antes.\n" }
+              texts:
+                summary: Loose texts
+                value:
+                  source_language: es
+                  target_languages: [pt]
+                  content: { type: texts, items: [Guardar, Cancelar, {text: Upload, language: en}] }
+      responses:
+        '201':
+          description: The request, queued.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Translation' }
+              examples:
+                queued: { $ref: '#/components/examples/QueuedTranslation' }
+        '200':
+          description: 'The `request.uuid` already existed: the request as it is, with no new work.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Translation' }
+              examples:
+                existing: { $ref: '#/components/examples/CompletedTranslation' }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Another requester already used this `request.uuid`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              examples:
+                taken:
+                  value:
+                    type: 'https://translation.example.org/problems/request-uuid-taken'
+                    title: Conflict
+                    status: 409
+                    detail: Another requester already used this request.uuid.
+                    code: request_uuid_taken
+        '422': { $ref: '#/components/responses/TooLarge' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    get:
+      tags: [translations]
+      operationId: listTranslations
+      summary: List translations, newest first
+      security: [{bearer: ['translations:read']}]
+      parameters:
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Cursor' }
+        - name: status
+          in: query
+          description: Only the translations in this status.
+          schema: { $ref: '#/components/schemas/Status' }
+          example: completed
+        - name: reference
+          in: query
+          description: Only the translations with this `request.reference`.
+          schema: { type: string, maxLength: 200 }
+          example: course-2026/unit-01
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TranslationPage' }
+              examples:
+                page:
+                  value:
+                    items:
+                      - uuid: 5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11
+                        reference: course-2026/unit-01
+                        priority: normal
+                        source: api
+                        status: completed
+                        source_language: es
+                        kind: segments
+                        units: 2
+                        characters: 77
+                        targets:
+                          - { language: en, status: done, blocks: {total: 1, done: 1}, copied: 1, untranslated: 0, routes: [{source: es, model: from_romance, score: null}], failure: null, finished_at: '2026-12-11T09:00:04.210Z' }
+                        failure: null
+                        history: [{status: queued, at: '2026-12-11T09:00:01.000Z'}, {status: completed, at: '2026-12-11T09:00:04.210Z'}]
+                        created_at: '2026-12-11T09:00:01.000Z'
+                        started_at: '2026-12-11T09:00:01.400Z'
+                        finished_at: '2026-12-11T09:00:04.210Z'
+                    next_cursor: null
+        '400': { $ref: '#/components/responses/Invalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /v1/translations/{uuid}:
+    parameters:
+      - { $ref: '#/components/parameters/RequestUuid' }
+    get:
+      tags: [translations]
+      operationId: getTranslation
+      summary: 'Read a translation: status, history and the state of each target language'
+      security: [{bearer: ['translations:read']}]
+      responses:
+        '200':
+          description: The translation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Translation' }
+              examples:
+                completed: { $ref: '#/components/examples/CompletedTranslation' }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    delete:
+      tags: [translations]
+      operationId: cancelTranslation
+      summary: Cancel a translation and erase what is left of it
+      description: >-
+        The same as the order `cancel_translation`. Blocks that have not started are skipped;
+        the content and every result are deleted at once. Canceling a translation already
+        canceled changes nothing.
+      security: [{bearer: ['translations:write']}]
+      responses:
+        '202':
+          description: The translation, canceled.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Translation' }
+              examples:
+                canceled: { $ref: '#/components/examples/CanceledTranslation' }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /v1/translations/{uuid}/targets/{language}/result:
+    parameters:
+      - { $ref: '#/components/parameters/RequestUuid' }
+      - name: language
+        in: path
+        required: true
+        description: The target language.
+        schema: { $ref: '#/components/schemas/LanguageCode' }
+        example: en
+    get:
+      tags: [translations]
+      operationId: getTranslationResult
+      summary: Read the result of one target language
+      description: >-
+        JSON always. Segments also as WebVTT, SubRip or text; loose texts as text, one per line;
+        a document as text, in its own format (`text/plain`, `text/markdown` or `text/html`). The
+        result exists once its language is done, until `RESULT_RETENTION_HOURS` after it.
+      security: [{bearer: ['translations:read']}]
+      parameters:
+        - name: format
+          in: query
+          schema: { type: string, enum: [json, vtt, srt, text], default: json }
+          example: vtt
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Result' }
+              examples:
+                segments:
+                  value:
+                    request: { uuid: 5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11, reference: course-2026/unit-01 }
+                    target:
+                      language: en
+                      routes: [{source: es, model: from_romance, score: null}]
+                      copied: 1
+                      untranslated: 0
+                      item_count: 2
+                      sha256: 91aba74923a6ef5c5c6c4d173cf5ea13d4963a26624b8de4bb006a99bf7bb59e
+                      bytes: 164
+                      content:
+                        type: segments
+                        items:
+                          - { start_ms: 1200, end_ms: 4380, text: Welcome to the first session of the course. }
+                          - { start_ms: 8400, end_ms: 11900, text: Let us start with the reading list. }
+                    metrics: { compute_ms: 412 }
+                    expires_at: '2026-12-18T09:00:04.210Z'
+            text/vtt:
+              schema: { type: string }
+              examples:
+                vtt: { value: "WEBVTT\n\n00:00:01.200 --> 00:00:04.380\nWelcome to the first session of the course.\n" }
+            application/x-subrip:
+              schema: { type: string }
+              examples:
+                srt: { value: "1\n00:00:01,200 --> 00:00:04,380\nWelcome to the first session of the course.\n" }
+            text/plain:
+              schema: { type: string }
+              examples:
+                text: { value: "Welcome to the first session of the course.\n" }
+            text/markdown:
+              schema: { type: string }
+              examples:
+                markdown: { value: "# Welcome\n\nRead [the guide](https://docs.example.org/guia) first.\n" }
+            text/html:
+              schema: { type: string }
+              examples:
+                html: { value: "<p>Welcome to the <b>first</b> session.</p>" }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The translation into this language is not done.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              examples:
+                notReady:
+                  value:
+                    type: 'https://translation.example.org/problems/result-not-ready'
+                    title: Conflict
+                    status: 409
+                    detail: The translation into en is translating; a result exists only once it is done.
+                    code: result_not_ready
+        '410':
+          description: The result has passed its retention and was deleted.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              examples:
+                expired:
+                  value:
+                    type: 'https://translation.example.org/problems/result-expired'
+                    title: Gone
+                    status: 410
+                    detail: The result has passed its retention and was deleted.
+                    code: result_expired
+        '422':
+          description: The content cannot be given in that format.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              examples:
+                format:
+                  value:
+                    type: 'https://translation.example.org/problems/format-unsupported'
+                    title: Unprocessable request
+                    status: 422
+                    detail: A document is given in JSON or as text, in its own format.
+                    code: format_unsupported
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /v1/translate:
+    post:
+      tags: [immediate]
+      operationId: translateNow
+      summary: Translate short loose texts at once
+      description: >-
+        Like an online translator: the texts are translated while the call waits and nothing is
+        stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters;
+        larger content goes through `POST /v1/translations`.
+      security: [{bearer: ['translations:write']}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ImmediateTranslation' }
+            examples:
+              buttons:
+                value: { source_language: es, target_language: en, texts: [Guardar, Cancelar] }
+      responses:
+        '200':
+          description: The texts, translated, in the same order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImmediateResult' }
+              examples:
+                buttons:
+                  value: { source_language: es, target_language: en, texts: [Save, Cancel], route: {model: from_romance, score: null} }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422':
+          description: Too much to translate at once, or no route for the pair.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              examples:
+                tooLarge:
+                  value:
+                    type: 'https://translation.example.org/problems/content-too-large'
+                    title: Unprocessable request
+                    status: 422
+                    detail: Translate at most 100 texts and 10000 characters at once; ask for larger content with POST /v1/translations.
+                    code: content_too_large
+                pair:
+                  value:
+                    type: 'https://translation.example.org/problems/pair-unsupported'
+                    title: Unprocessable request
+                    status: 422
+                    detail: No route from es to it
+                    code: pair_unsupported
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503':
+          description: The engine is busy or does not answer; try again in a few seconds.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              examples:
+                busy:
+                  value:
+                    type: 'https://translation.example.org/problems/engine-busy'
+                    title: Unavailable
+                    status: 503
+                    detail: The translation engine is busy; try again in a few seconds.
+                    code: engine_busy
+  /v1/routes:
+    get:
+      tags: [engine]
+      operationId: listRoutes
+      summary: Every pair the service translates, with the model and the score of its route
+      security: [{bearer: ['translations:read']}]
+      responses:
+        '200':
+          description: The routes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties: { items: {type: array, items: {$ref: '#/components/schemas/Route'}} }
+              examples:
+                routes:
+                  value:
+                    items:
+                      - { source: en, target: es, model: to_romance, score: null }
+                      - { source: es, target: en, model: from_romance, score: null }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/EngineUnavailable' }
+  /v1/languages:
+    get:
+      tags: [engine]
+      operationId: listLanguages
+      summary: The languages the service translates, each with the languages it translates into
+      security: [{bearer: ['translations:read']}]
+      responses:
+        '200':
+          description: The languages, in alphabetical order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [language, targets]
+                      properties:
+                        language: { $ref: '#/components/schemas/LanguageCode' }
+                        targets: { type: array, items: {$ref: '#/components/schemas/LanguageCode'} }
+              examples:
+                languages:
+                  value:
+                    items:
+                      - { language: en, targets: [es, fr, it, pt] }
+                      - { language: es, targets: [en, fr, it, pt] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/EngineUnavailable' }
+  /v1/operations/engine:
+    get:
+      tags: [engine, operations]
+      operationId: getEngineCapacity
+      summary: 'The capacity of the translation engine: slots, threads, batch size, memory and models'
+      security: [{bearer: ['operations:read']}]
+      responses:
+        '200':
+          description: The capacity now.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EngineCapacity' }
+              examples:
+                capacity:
+                  value: { device: cpu, cores: 16, slots: 4, slots_free: 4, threads_per_slot: 4, batch_size: 2048, memory_budget_bytes: 12884901888, model: opus-mt, languages: [en, es, fr, it, pt], models: [from_romance, to_romance] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/EngineUnavailable' }
+  /v1/operations/queue:
+    get:
+      tags: [operations]
+      operationId: getQueue
+      summary: 'Work waiting and in progress, by job type'
+      security: [{bearer: ['operations:read']}]
+      responses:
+        '200':
+          description: One entry per job type.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QueueStatus' }
+              examples:
+                busy:
+                  value:
+                    types:
+                      - { type: TRANSLATION_BLOCK, pending: 24, processing: 4, retrying: 0, failed: 0, oldest_pending_seconds: 12 }
+                      - { type: TRANSLATION_PLAN, pending: 0, processing: 1, retrying: 0, failed: 0, oldest_pending_seconds: 0 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /v1/operations/metrics:
+    get:
+      tags: [operations]
+      operationId: getMetrics
+      summary: Metrics of the service
+      description: >-
+        The figures of the messaging library plus those of the queue and of the calls to the
+        engine. `Accept: text/plain` gives the same in the Prometheus text format.
+      security: [{bearer: ['operations:read']}]
+      responses:
+        '200':
+          description: The metrics of the last hour.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Metrics' }
+              examples:
+                sample:
+                  value:
+                    messaging: { window_seconds: 3600, published: 210, consumed: 60, retried: 0, dead_lettered: 0, reconnections: 0 }
+                    queue: { pending: 24, processing: 5, failed: 0 }
+                    outbound_calls:
+                      - { target: engine, total: 180, failed: 1, average_ms: 940 }
+            text/plain:
+              schema: { type: string }
+              examples:
+                prometheus: { value: "service_queue_pending 24\nservice_outbound_calls_last_hour{target=\"engine\"} 180\n" }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /health/live:
+    get:
+      tags: [operations]
+      operationId: getLiveness
+      summary: The process is up
+      security: []
+      responses:
+        '200':
+          description: Alive.
+          content:
+            application/json: { schema: {$ref: '#/components/schemas/Health'}, examples: {ok: {value: {status: ok}}} }
+  /health/ready:
+    get:
+      tags: [operations]
+      operationId: getReadiness
+      summary: The process can serve
+      security: []
+      responses:
+        '200':
+          description: The database answers.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+              examples: { ok: {value: {status: ok, checks: {database: ok}}} }
+        '503':
+          description: The database does not answer.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+              examples: { down: {value: {status: unavailable, checks: {database: unavailable}}} }
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: |
+        `Authorization: Bearer` with a service key (random, stored only as an Argon2id fingerprint, with an optional expiry date) or a JWT of the configured issuer. Both give an identity with scopes; each operation lists the scopes it asks for.
+
+        - `translations:read`: read the own translations, their results, the routes and the languages.
+        - `translations:write`: ask for and cancel translations, and translate short texts at once.
+        - `translations:read_all`: read the translations of every requester, also those asked for by orders.
+        - `operations:read`: read the queue, the metrics and the capacity of the engine.
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      description: Size of the page.
+      schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      example: 50
+    Cursor:
+      name: cursor
+      in: query
+      description: The `next_cursor` of the previous page.
+      schema: { type: string }
+      example: eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMC4wMDBaIiwidXVpZCI6IjViMGM5YTUyLTdmMWUtNGM1OC05ZDBhLTJmNmYzZjFmOGExMSJ9
+    RequestUuid:
+      name: uuid
+      in: path
+      required: true
+      description: The `request.uuid` of the translation.
+      schema: { type: string, format: uuid }
+      example: 5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11
+  examples:
+    QueuedTranslation:
+      value:
+        uuid: 5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11
+        reference: course-2026/unit-01
+        priority: normal
+        source: api
+        status: queued
+        source_language: es
+        kind: segments
+        units: 2
+        characters: 77
+        targets:
+          - { language: en, status: pending, blocks: {total: 0, done: 0}, copied: 0, untranslated: 0, routes: [], failure: null, finished_at: null }
+          - { language: fr, status: pending, blocks: {total: 0, done: 0}, copied: 0, untranslated: 0, routes: [], failure: null, finished_at: null }
+        failure: null
+        history: [{status: queued, at: '2026-12-11T09:00:01.000Z'}]
+        created_at: '2026-12-11T09:00:01.000Z'
+        started_at: null
+        finished_at: null
+    CompletedTranslation:
+      value:
+        uuid: 5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11
+        reference: course-2026/unit-01
+        priority: normal
+        source: api
+        status: completed
+        source_language: es
+        kind: segments
+        units: 2
+        characters: 77
+        targets:
+          - { language: en, status: done, blocks: {total: 1, done: 1}, copied: 1, untranslated: 0, routes: [{source: es, model: from_romance, score: null}], failure: null, finished_at: '2026-12-11T09:00:04.210Z' }
+          - { language: it, status: failed, blocks: {total: 0, done: 0}, copied: 0, untranslated: 0, routes: [], failure: {reason_code: pair_unsupported, message: No route translates es into it., retryable: false, attempts: 1}, finished_at: '2026-12-11T09:00:01.300Z' }
+        failure: null
+        history:
+          - { status: queued, at: '2026-12-11T09:00:01.000Z' }
+          - { status: planning, at: '2026-12-11T09:00:01.100Z' }
+          - { status: translating, at: '2026-12-11T09:00:01.300Z' }
+          - { status: completed, at: '2026-12-11T09:00:04.210Z' }
+        created_at: '2026-12-11T09:00:01.000Z'
+        started_at: '2026-12-11T09:00:01.400Z'
+        finished_at: '2026-12-11T09:00:04.210Z'
+    CanceledTranslation:
+      value:
+        uuid: ec786b8e-9100-44af-aea7-63057c93d17b
+        reference: example-100002
+        priority: low
+        source: api
+        status: canceled
+        source_language: es
+        kind: document
+        units: 120
+        characters: 18240
+        targets:
+          - { language: en, status: canceled, blocks: {total: 1, done: 0}, copied: 0, untranslated: 0, routes: [{source: es, model: from_romance, score: null}], failure: null, finished_at: '2026-12-11T09:03:10.000Z' }
+        failure: null
+        history:
+          - { status: queued, at: '2026-12-11T09:02:00.000Z' }
+          - { status: planning, at: '2026-12-11T09:02:00.100Z' }
+          - { status: translating, at: '2026-12-11T09:02:00.300Z' }
+          - { status: canceled, at: '2026-12-11T09:03:10.000Z', reason: canceled }
+        created_at: '2026-12-11T09:02:00.000Z'
+        started_at: null
+        finished_at: '2026-12-11T09:03:10.000Z'
+  responses:
+    Invalid:
+      description: The request does not match the contract. Whatever is not in the schema is rejected.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            invalid:
+              value:
+                type: 'https://translation.example.org/problems/invalid-request'
+                title: Invalid request
+                status: 400
+                detail: 'content.type: Invalid input'
+                code: invalid_request
+    Unauthorized:
+      description: There is no valid service key or token.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            unauthorized:
+              value:
+                type: 'https://translation.example.org/problems/unauthorized'
+                title: Unauthorized
+                status: 401
+                detail: A valid service key or token is required.
+                code: unauthorized
+    Forbidden:
+      description: The identity lacks the scope the operation needs.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            forbidden:
+              value:
+                type: 'https://translation.example.org/problems/insufficient-scope'
+                title: Forbidden
+                status: 403
+                detail: This operation needs the scope translations:write.
+                code: insufficient_scope
+    NotFound:
+      description: The translation or the target language does not exist, or belongs to another requester.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            notFound:
+              value:
+                type: 'https://translation.example.org/problems/not-found'
+                title: Not found
+                status: 404
+                detail: Translation not found.
+                code: not_found
+    TooLarge:
+      description: The content is over the limits of the service.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            tooLarge:
+              value:
+                type: 'https://translation.example.org/problems/content-too-large'
+                title: Unprocessable request
+                status: 422
+                detail: The content has 60000 pieces to translate; at most 50000.
+                code: content_too_large
+    RateLimited:
+      description: Too many requests from this identity or address.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            limited:
+              value:
+                type: 'https://translation.example.org/problems/rate-limited'
+                title: Too many requests
+                status: 429
+                detail: Too many requests; try again later.
+                code: rate_limited
+    EngineUnavailable:
+      description: The translation engine does not answer now.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            unavailable:
+              value:
+                type: 'https://translation.example.org/problems/engine-unavailable'
+                title: Unavailable
+                status: 503
+                detail: The translation engine does not answer now.
+                code: engine_unavailable
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      description: Error body. It never carries a stack trace or internal data.
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code: { type: string, description: Stable machine-readable code. }
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok, unavailable] }
+        checks: { type: object, additionalProperties: {type: string, enum: [ok, unavailable]} }
+    LanguageCode:
+      type: string
+      description: Language code as the catalogue writes it (ISO 639-1 where it exists), in lower case.
+      pattern: '^[a-z]{2,3}(-[a-z0-9]{2,8})?$'
+    Status:
+      type: string
+      enum: [queued, planning, translating, completed, failed, canceled]
+      description: >-
+        `queued` until a worker plans it; `planning` while its routes and blocks are decided;
+        `translating` while its blocks and target languages are done; then `completed` (at least
+        one language done), `failed` (none) or `canceled`.
+    TextItem:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string }
+        language: { $ref: '#/components/schemas/LanguageCode' }
+    SegmentItem:
+      type: object
+      required: [start_ms, end_ms, text]
+      properties:
+        start_ms: { type: integer, minimum: 0 }
+        end_ms: { type: integer, minimum: 0 }
+        text: { type: string }
+        language: { $ref: '#/components/schemas/LanguageCode' }
+    Content:
+      description: What is translated. `language` on an item says it is not in the main language.
+      oneOf:
+        - type: object
+          required: [type, items]
+          additionalProperties: false
+          properties:
+            type: { const: texts }
+            items:
+              type: array
+              minItems: 1
+              items:
+                oneOf:
+                  - { type: string }
+                  - { $ref: '#/components/schemas/TextItem' }
+        - type: object
+          required: [type, items]
+          additionalProperties: false
+          properties:
+            type: { const: segments }
+            items: { type: array, minItems: 1, items: {$ref: '#/components/schemas/SegmentItem'} }
+        - type: object
+          required: [type, format, text]
+          additionalProperties: false
+          properties:
+            type: { const: document }
+            format: { type: string, enum: [plain, markdown, html] }
+            text: { type: string, minLength: 1 }
+    TranslatedContent:
+      description: >-
+        The content in the target language, of the same kind as the one asked for. An item left in
+        another language, because its pair has no route, carries `language`.
+      oneOf:
+        - type: object
+          required: [type, items]
+          properties:
+            type: { const: texts }
+            items: { type: array, items: {$ref: '#/components/schemas/TextItem'} }
+        - type: object
+          required: [type, items]
+          properties:
+            type: { const: segments }
+            items: { type: array, items: {$ref: '#/components/schemas/SegmentItem'} }
+        - type: object
+          required: [type, format, text]
+          properties:
+            type: { const: document }
+            format: { type: string, enum: [plain, markdown, html] }
+            text: { type: string }
+    TranslationCreate:
+      type: object
+      required: [source_language, target_languages, content]
+      additionalProperties: false
+      properties:
+        request:
+          type: object
+          additionalProperties: false
+          properties:
+            uuid: { type: string, format: uuid, description: 'Chosen by the requester; the service creates one when left out.' }
+            reference: { type: string, maxLength: 200, description: 'Opaque text of the requester, given back unchanged. No secrets or personal data.' }
+            priority: { type: string, enum: [high, normal, low], default: normal }
+        source_language: { $ref: '#/components/schemas/LanguageCode' }
+        target_languages:
+          type: array
+          minItems: 1
+          description: 'The languages to translate into, at most `MAX_TARGETS`. Repeated ones are counted once.'
+          items: { $ref: '#/components/schemas/LanguageCode' }
+        content: { $ref: '#/components/schemas/Content' }
+    Route:
+      type: object
+      required: [source, target, model, score]
+      properties:
+        source: { $ref: '#/components/schemas/LanguageCode' }
+        target: { $ref: '#/components/schemas/LanguageCode' }
+        model: { type: string }
+        score: { type: [number, 'null'], description: "Measured quality of the route, when the catalogue gives one; the best one is used. `null` for the built-in routes, which give each pair one route only." }
+    RouteUsed:
+      type: object
+      required: [source, model, score]
+      properties:
+        source: { $ref: '#/components/schemas/LanguageCode' }
+        model: { type: string }
+        score: { type: [number, 'null'] }
+    Failure:
+      type: object
+      required: [reason_code, message, retryable, attempts]
+      properties:
+        reason_code: { type: string, enum: [pair_unsupported, translation_broken, content_too_large, engine_unavailable, retries_exhausted] }
+        message: { type: string }
+        retryable: { type: boolean }
+        attempts: { type: integer, minimum: 0 }
+    Target:
+      type: object
+      required: [language, status, blocks, copied, untranslated, routes, failure, finished_at]
+      properties:
+        language: { $ref: '#/components/schemas/LanguageCode' }
+        status: { type: string, enum: [pending, translating, assembling, done, failed, canceled] }
+        blocks:
+          type: object
+          required: [total, done]
+          properties: { total: {type: integer}, done: {type: integer} }
+        copied: { type: integer, description: Pieces already in the target language, copied as they were. }
+        untranslated: { type: integer, description: Pieces in a language without route into the target, left as they were. }
+        routes: { type: array, items: {$ref: '#/components/schemas/RouteUsed'} }
+        failure:
+          oneOf:
+            - { $ref: '#/components/schemas/Failure' }
+            - { type: 'null' }
+        finished_at: { type: [string, 'null'], format: date-time }
+    Translation:
+      type: object
+      required: [uuid, reference, priority, source, status, source_language, kind, units, characters, targets, failure, history, created_at, started_at, finished_at]
+      properties:
+        uuid: { type: string, format: uuid, description: The `request.uuid`. }
+        reference: { type: [string, 'null'] }
+        priority: { type: string, enum: [high, normal, low] }
+        source: { type: string, enum: [api, order], description: How the request arrived. }
+        status: { $ref: '#/components/schemas/Status' }
+        source_language: { type: string }
+        kind: { type: string, enum: [texts, segments, document] }
+        units: { type: integer, description: Pieces of text to translate in the content. }
+        characters: { type: integer }
+        targets: { type: array, items: {$ref: '#/components/schemas/Target'} }
+        failure:
+          oneOf:
+            - { $ref: '#/components/schemas/Failure' }
+            - { type: 'null' }
+        history:
+          type: array
+          description: Every status the request went through, with when, by the database clock.
+          items:
+            type: object
+            required: [status, at]
+            properties:
+              status: { $ref: '#/components/schemas/Status' }
+              at: { type: string, format: date-time }
+              reason: { type: string }
+        created_at: { type: string, format: date-time }
+        started_at: { type: [string, 'null'], format: date-time, description: When the first block started. }
+        finished_at: { type: [string, 'null'], format: date-time }
+    TranslationPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: { type: array, items: {$ref: '#/components/schemas/Translation'} }
+        next_cursor: { type: [string, 'null'], description: Cursor of the next page; null on the last one. }
+    Result:
+      type: object
+      required: [request, target, metrics, expires_at]
+      properties:
+        request:
+          type: object
+          required: [uuid, reference]
+          properties: { uuid: {type: string, format: uuid}, reference: {type: [string, 'null']} }
+        target:
+          type: object
+          required: [language, routes, copied, untranslated, item_count, sha256, bytes, content]
+          properties:
+            language: { $ref: '#/components/schemas/LanguageCode' }
+            routes: { type: array, items: {$ref: '#/components/schemas/RouteUsed'} }
+            copied: { type: integer }
+            untranslated: { type: integer }
+            item_count: { type: integer, description: Items of the content; 1 for a document. }
+            sha256:
+              type: string
+              pattern: '^[0-9a-f]{64}$'
+              description: >-
+                SHA-256, in hexadecimal: for texts and segments, of the canonical JSON of the items
+                (an array of objects with the keys in the order `start_ms`, `end_ms`, `text`,
+                `language`, those present, with no spaces, in UTF-8); for a document, of its text
+                in UTF-8.
+            bytes: { type: integer, description: Size of what the fingerprint covers. }
+            content: { $ref: '#/components/schemas/TranslatedContent' }
+        metrics:
+          type: object
+          required: [compute_ms]
+          properties: { compute_ms: {type: integer, description: Time the engine spent on the blocks of this language.} }
+        expires_at: { type: string, format: date-time }
+    ImmediateTranslation:
+      type: object
+      required: [source_language, target_language, texts]
+      additionalProperties: false
+      properties:
+        source_language: { $ref: '#/components/schemas/LanguageCode' }
+        target_language: { $ref: '#/components/schemas/LanguageCode' }
+        texts: { type: array, minItems: 1, items: {type: string} }
+    ImmediateResult:
+      type: object
+      required: [source_language, target_language, texts, route]
+      properties:
+        source_language: { type: string }
+        target_language: { type: string }
+        texts: { type: array, items: {type: string} }
+        route:
+          type: object
+          required: [model, score]
+          properties: { model: {type: string, description: '`copy` when both languages are the same.'}, score: {type: [number, 'null']} }
+    EngineCapacity:
+      type: object
+      required: [device, slots, slots_free, threads_per_slot, batch_size, memory_budget_bytes, models]
+      properties:
+        device: { type: string }
+        cores: { type: integer }
+        slots: { type: integer, description: Blocks the engine translates at once. }
+        slots_free: { type: integer }
+        threads_per_slot: { type: integer }
+        batch_size: { type: integer, description: Tokens the engine gives its model in one batch. }
+        memory_budget_bytes: { type: integer }
+        model: { type: [string, 'null'], description: 'The model chosen (`ENGINE_MODEL`); null when a routes file names the models.' }
+        languages: { type: array, items: {type: string}, description: Every language some pair reads or writes. }
+        models: { type: array, items: {type: string}, description: The models loaded. }
+    QueueStatus:
+      type: object
+      required: [types]
+      properties:
+        types:
+          type: array
+          items:
+            type: object
+            required: [type, pending, processing, retrying, failed, oldest_pending_seconds]
+            properties:
+              type: { type: string, enum: [TRANSLATION_PLAN, TRANSLATION_BLOCK, TRANSLATION_ASSEMBLY, RETENTION_CLEANUP] }
+              pending: { type: integer }
+              processing: { type: integer }
+              retrying: { type: integer }
+              failed: { type: integer }
+              oldest_pending_seconds: { type: integer }
+    MessagingMetrics:
+      type: object
+      required: [window_seconds, published, consumed, retried, dead_lettered, reconnections]
+      description: 'Figures of the messaging library, from `resilientmq.metric_events`.'
+      properties:
+        window_seconds: { type: integer }
+        published: { type: integer }
+        consumed: { type: integer }
+        retried: { type: integer }
+        dead_lettered: { type: integer }
+        reconnections: { type: integer }
+    Metrics:
+      type: object
+      required: [messaging, queue, outbound_calls]
+      properties:
+        messaging: { $ref: '#/components/schemas/MessagingMetrics' }
+        queue:
+          type: object
+          properties: { pending: {type: integer}, processing: {type: integer}, failed: {type: integer} }
+        outbound_calls:
+          type: array
+          description: 'Calls to the engine in the period, from `operations.webservice_log`.'
+          items:
+            type: object
+            required: [target, total, failed, average_ms]
+            properties:
+              target: { type: string }
+              total: { type: integer }
+              failed: { type: integer }
+              average_ms: { type: integer }

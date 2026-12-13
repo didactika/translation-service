@@ -1,0 +1,9 @@
+{
+  "kind": "service",
+  "slug": "translation-service",
+  "title": { "en": "Translation service", "es": "Servicio de traducción" },
+  "summary": {
+    "en": "Machine translation of loose texts, timed subtitles and documents in plain text, Markdown or HTML into one or more languages, keeping the times of segments and the format of documents, through an API or a message bus.",
+    "es": "Traducción automática de textos sueltos, subtítulos con tiempos y documentos en texto plano, Markdown o HTML a uno o varios idiomas, conservando los tiempos de los segmentos y el formato de los documentos, mediante una API o un bus de mensajes."
+  }
+}
