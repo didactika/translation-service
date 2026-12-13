@@ -202,7 +202,9 @@ Every layer is optional and off by default; each one is turned on by itself.
 The messages of this service carry no field that needs sealing; signing and checking apply as for any service.
 
 `node dist/main.keys.js --event-keys --namespace <EVENT_NAMESPACE>` prints both private keys
-and the entries the other services add to their files. Keys are named by their fingerprint,
+and the entries the other services add to their files. The signing key may sign the events
+of its namespace; a service that sends orders to others lists every type with `--types`
+(for example `--types captioning.*,transcription.transcribe_media`). Keys are named by their fingerprint,
 so a key is rotated by listing the new one next to the old one and restarting. A rejected
 message is acknowledged and logged, never retried. On RabbitMQ, give every service its own
 user, with write permission on the exchange and read permission only on its own queues.
