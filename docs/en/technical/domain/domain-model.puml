@@ -1,0 +1,84 @@
+@startuml
+!theme plain
+hide empty members
+hide circle
+skinparam linetype polyline
+skinparam nodesep 60
+skinparam ranksep 70
+top to bottom direction
+
+package "Level 1 - Core" <<level1>> {
+  class Request {
+    uuid
+    reference
+    priority
+    source_language
+    status
+    history
+  }
+}
+
+package "Level 2 - Structural" <<level2>> {
+  class Content {
+    kind
+    texts, segments
+    or document
+  }
+  class Target {
+    language
+    status
+    copied
+    untranslated
+  }
+  class Result {
+    content
+    sha256
+    expires_at
+  }
+}
+
+package "Level 3 - Detail" <<level3>> {
+  class Unit {
+    position
+    language
+    text
+  }
+  class Block {
+    language
+    index
+    source
+  }
+  class Job {
+    type
+    status
+    attempts
+  }
+}
+
+package "Level 4 - Support" <<level4>> {
+  class Route {
+    source, target
+    model
+    score
+  }
+  class Credential {
+    id
+    scopes
+  }
+  class Message {
+    type
+    fired_at
+  }
+}
+
+Credential "1" -down- "0..*" Request : owns
+Request "1" *-down- "0..1" Content : carries
+Request "1" *-down- "1..*" Target : asks for
+Target "1" *-down- "0..1" Result : produces
+Content "1" *-down- "1..*" Unit : is cut into
+Target "1" *-down- "0..*" Block : is split into
+Block "1" o-down- "1..*" Unit : groups
+Request "1" o-down- "0..*" Job : is worked by
+Block "0..*" -down- "1" Route : is translated by
+Request "1" .down. "0..*" Message : is announced by
+@enduml

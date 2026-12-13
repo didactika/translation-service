@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Requester" as user <<actor>>
+class "Translations API" as api <<boundary>>
+class "Request intake" as intake <<control>>
+class "Request" as request <<entity>>
+class "Target" as target <<entity>>
+class "Job" as job <<entity>>
+
+user --> api : 1: content, source and target languages
+api --> intake : 2: submit(requester, body)
+intake --> request : 3: checks the limits, stores it or finds the same uuid
+intake --> target : 4: one per target language
+intake --> job : 5: queues TRANSLATION_PLAN
+
+@enduml

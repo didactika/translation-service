@@ -1,0 +1,18 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Requester" as user <<actor>>
+class "Translate API" as api <<boundary>>
+class "Immediate translator" as now <<control>>
+class "Translation engine" as engine <<boundary>>
+class "Route" as route <<entity>>
+
+user --> api : 1: texts, source, target
+api --> now : 2: translate(body)
+now --> engine : 3: one call, kind texts
+engine --> route : 4: the best route of the pair
+
+@enduml

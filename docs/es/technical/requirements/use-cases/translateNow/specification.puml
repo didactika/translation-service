@@ -1,0 +1,24 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "translateNow" as translateNow {
+  state " " as Start
+  state " " as Given
+  state " " as Refused
+
+  [*] --> Start
+  Start --> Refused : System refuses more than IMMEDIATE_MAX_TEXTS texts or IMMEDIATE_MAX_CHARACTERS characters
+  Start --> Refused : System answers 503 when the engine is busy or does not answer
+  Start --> Given : Requester sends a few texts and a pair of languages
+  Given --> [*]
+  Refused --> [*]
+
+  note on link
+    Requester: POST /v1/translate
+    System: the texts translated, nothing stored
+  end note
+}
+
+@enduml

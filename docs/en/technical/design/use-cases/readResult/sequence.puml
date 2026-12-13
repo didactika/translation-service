@@ -1,0 +1,28 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+autonumber
+
+actor "Requester" as R
+participant "TranslationsController" as C
+participant "RequestsService" as S
+participant "SubtitleFormats" as F
+database "PostgreSQL" as D
+
+R -> C : GET /v1/translations/{uuid}/targets/fr/result?format=vtt
+C -> S : result(requester, uuid, language, query)
+S -> D : target and its result
+alt language not asked for
+  S --> C : 404
+else not done
+  S --> C : 409 result_not_ready
+else past its retention
+  S --> C : 410 result_expired
+else a format the content does not have
+  S --> C : 422 format_unsupported
+else ready
+  S -> F : write the segments in the format
+  C --> R : 200 text/vtt
+end
+
+@enduml

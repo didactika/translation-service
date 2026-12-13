@@ -1,0 +1,20 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Requester" as user <<actor>>
+class "Translations API" as api <<boundary>>
+class "Request reader" as reader <<control>>
+class "Subtitle formats" as formats <<control>>
+class "Target" as target <<entity>>
+class "Result" as result <<entity>>
+
+user --> api : 1: asks for one language in a format
+api --> reader : 2: result(uuid, language, format)
+reader --> target : 3: asked for and done?
+reader --> result : 4: content of the language
+reader --> formats : 5: WebVTT, SubRip or text for segments
+
+@enduml

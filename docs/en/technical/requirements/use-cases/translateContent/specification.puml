@@ -1,0 +1,29 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "translateContent" as translateContent {
+  state " " as Queued
+  state " " as Planned
+  state " " as Blocks
+  state " " as Assembled
+  state " " as Closed
+
+  [*] --> Queued
+  Queued --> Planned : System sets aside what to copy and leave and cuts the rest into blocks per language
+  Planned --> Closed : System fails a target without a route from the main language
+  Planned --> Blocks : System queues one job per block
+  Blocks --> Blocks : System waits while the engine is full, retries when it fails
+  Blocks --> Closed : System fails a language whose text breaks or whose attempts run out
+  Blocks --> Assembled : System rebuilds the content of a language and publishes translation_completed
+  Assembled --> Closed : System closes the request when its last language ends
+  Closed --> [*]
+
+  note on link
+    Worker: TRANSLATION_PLAN, BLOCK, ASSEMBLY
+    Engine: routes, translate
+  end note
+}
+
+@enduml

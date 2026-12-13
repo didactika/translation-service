@@ -1,0 +1,24 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+autonumber
+
+actor "Requester" as R
+participant "TranslationsController" as C
+participant "RequestsService" as S
+database "PostgreSQL" as D
+
+R -> C : GET /v1/translations/{uuid}
+C -> S : get(requester, uuid)
+S -> D : request and its targets
+alt not found or of another requester
+  S --> C : 404
+else visible
+  C --> R : 200 status, history, each target language
+end
+R -> C : GET /v1/translations?status=&reference=&cursor=
+C -> S : list(requester, query)
+S -> D : newest first, one page past the cursor
+C --> R : 200 items and next_cursor
+
+@enduml

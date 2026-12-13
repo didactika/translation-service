@@ -1,0 +1,39 @@
+@startuml
+!theme plain
+hide empty members
+hide circle
+skinparam linetype polyline
+skinparam nodesep 60
+skinparam ranksep 70
+top to bottom direction
+
+package "Level 1 - Core" <<level1>> {
+  class Request
+}
+package "Level 2 - Structural" <<level2>> {
+  class Content
+  class Target
+  class Result
+}
+package "Level 3 - Detail" <<level3>> {
+  class Unit
+  class Block
+  class Job
+}
+package "Level 4 - Support" <<level4>> {
+  class Route
+  class Credential
+  class Message
+}
+
+Credential -down- Request
+Request *-down- Content
+Request *-down- Target
+Target *-down- Result
+Content *-down- Unit
+Target *-down- Block
+Block o-down- Unit
+Request o-down- Job
+Block -down- Route
+Request .down. Message
+@enduml

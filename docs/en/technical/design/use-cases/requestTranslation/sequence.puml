@@ -1,0 +1,28 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+autonumber
+
+actor "Requester" as R
+participant "TranslationsController" as C
+participant "RequestsService" as S
+database "PostgreSQL" as D
+
+R -> C : POST /v1/translations
+C -> S : submit(requester, body)
+alt over the limits
+  S --> C : 422 content_too_large
+else
+  S -> D : find request.uuid
+  alt same uuid, same requester
+    S --> C : 200 the stored request
+  else same uuid, another requester
+    S --> C : 409 request_uuid_taken
+  else new
+    S -> D : request QUEUED, one target per language PENDING,\nTRANSLATION_PLAN (one transaction)
+    S --> C : 201 the new request
+  end
+end
+C --> R : the request as JSON
+
+@enduml

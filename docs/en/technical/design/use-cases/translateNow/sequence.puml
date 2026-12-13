@@ -1,0 +1,30 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+autonumber
+
+actor "Requester" as R
+participant "TranslationsController" as C
+participant "ImmediateTranslationService" as S
+participant "EngineClient" as EC
+participant "translation engine" as E
+
+R -> C : POST /v1/translate
+C -> S : translate(body)
+alt over the limits
+  S --> C : 422 content_too_large
+else same language
+  S --> C : the texts as they are, route copy
+else
+  S -> EC : translate(source, target, texts)
+  EC -> E : POST /engine/v1/translate
+  alt engine full
+    S --> C : 503 engine_busy
+  else
+    E --> EC : one text per item, route
+    S --> C : texts and route
+  end
+end
+C --> R : 200
+
+@enduml

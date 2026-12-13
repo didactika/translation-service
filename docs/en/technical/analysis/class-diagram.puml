@@ -1,0 +1,69 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+left to right direction
+
+class "Translations API" as api <<boundary>>
+class "Translate API" as now <<boundary>>
+class "Routes API" as routesApi <<boundary>>
+class "Operations API" as opsApi <<boundary>>
+class "Order consumer" as consumer <<boundary>>
+class "Event relay" as relay <<boundary>>
+class "Worker" as worker <<boundary>>
+class "Translation engine" as engine <<boundary>>
+class "keys command" as keys <<boundary>>
+
+class "Request intake" as intake <<control>>
+class "Immediate translator" as immediate <<control>>
+class "Request reader" as reader <<control>>
+class "Request ledger" as ledger <<control>>
+class "Message guard" as guard <<control>>
+class "Plan runner" as plan <<control>>
+class "Block runner" as block <<control>>
+class "Assembly runner" as assembly <<control>>
+class "Event outbox" as outbox <<control>>
+class "Operations reader" as ops <<control>>
+class "Retention runner" as retention <<control>>
+
+class "Request" as request <<entity>>
+class "Target" as target <<entity>>
+class "Block" as blk <<entity>>
+class "Result" as result <<entity>>
+class "Job" as job <<entity>>
+class "Message" as message <<entity>>
+
+api --> intake
+api --> reader
+api --> ledger
+now --> immediate
+immediate --> engine
+routesApi --> engine
+consumer --> guard
+consumer --> intake
+consumer --> ledger
+intake --> request
+intake --> target
+intake --> job
+reader --> request
+reader --> result
+ledger --> request
+ledger --> target
+ledger --> outbox
+worker --> plan
+worker --> block
+worker --> assembly
+worker --> retention
+plan --> engine
+block --> engine
+plan --> blk
+block --> blk
+assembly --> result
+assembly --> outbox
+outbox --> message
+relay --> message
+opsApi --> ops
+ops --> job
+retention --> request
+keys ..> guard : keys for
+@enduml

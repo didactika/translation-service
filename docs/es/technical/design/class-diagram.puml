@@ -1,0 +1,96 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+left to right direction
+
+class TranslationsController {
+  translate()
+  create()
+  list()
+  get()
+  result()
+  cancel()
+}
+class EngineInfoController {
+  routes()
+  languages()
+  capacity()
+}
+class OperationsController {
+  queue()
+  metrics()
+  live()
+  ready()
+}
+class OrderSubscriberService {
+  start()
+  handlers()
+}
+class ImmediateTranslationService {
+  translate()
+}
+class RequestsService {
+  submit()
+  submitOrder()
+  cancel()
+  cancelOrder()
+  get()
+  list()
+  result()
+}
+class RequestLedger {
+  move()
+  fail()
+  failTarget()
+  closeIfDone()
+  cancel()
+}
+class RequestViews
+class ServiceWorker
+class PlanRunner
+class BlockRunner
+class AssemblyRunner
+class RetentionRunner
+class EngineOutcomes
+class ContentUnitsBuilder
+class DocumentCodec
+class BlockPlanner
+class ContentParts
+class SubtitleFormats
+class EngineClient
+class EventOutbox {
+  record()
+}
+class EventPublisherService
+class MessageGuard
+class MessageSigner
+class ProcessQueueService
+
+TranslationsController --> ImmediateTranslationService
+TranslationsController --> RequestsService
+ImmediateTranslationService --> EngineClient
+OrderSubscriberService --> RequestsService
+OrderSubscriberService --> MessageGuard
+RequestsService --> RequestLedger
+RequestsService --> RequestViews
+RequestsService --> SubtitleFormats
+RequestsService --> ProcessQueueService
+RequestLedger --> EventOutbox
+EngineInfoController --> EngineClient
+ServiceWorker --> PlanRunner
+ServiceWorker --> BlockRunner
+ServiceWorker --> AssemblyRunner
+ServiceWorker --> RetentionRunner
+PlanRunner --> EngineClient
+PlanRunner --> ContentUnitsBuilder
+PlanRunner --> BlockPlanner
+ContentUnitsBuilder --> DocumentCodec
+BlockRunner --> EngineClient
+BlockRunner --> EngineOutcomes
+AssemblyRunner --> DocumentCodec
+AssemblyRunner --> ContentParts
+AssemblyRunner --> RequestLedger
+EventOutbox --> MessageSigner
+EventPublisherService ..> EventOutbox : sends what it saved
+@enduml

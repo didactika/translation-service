@@ -1,0 +1,37 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+autonumber
+
+participant "ServiceWorker" as W
+participant "PlanRunner" as PL
+participant "BlockRunner" as BL
+participant "AssemblyRunner" as AS
+participant "RequestLedger" as L
+participant "EngineClient" as EC
+participant "translation engine" as E
+database "PostgreSQL" as D
+
+W -> PL : TRANSLATION_PLAN
+PL -> EC : routes()
+EC -> E : GET /engine/v1/routes
+PL -> D : per target: blocks and one job per block,\nor the target failed with pair_unsupported (one transaction)
+loop every block, in any order, on any worker
+  W -> BL : TRANSLATION_BLOCK
+  BL -> EC : translate(source, target, kind, items)
+  EC -> E : POST /engine/v1/translate
+  alt engine full
+    E --> EC : 429 Retry-After
+    BL --> W : wait, no attempt spent
+  else broken text
+    E --> EC : 422 translation_broken
+    BL -> L : failTarget(language)
+  end
+  BL -> D : translations of the block; the first publishes translation_started,\nthe last of a language queues its assembly
+end
+W -> AS : TRANSLATION_ASSEMBLY
+AS -> D : result, target DONE, translation_completed in parts (one transaction)
+AS -> L : closeIfDone(uuid)
+L -> D : lock the request; COMPLETED or FAILED;\ntranslation_request_completed; content erased
+
+@enduml

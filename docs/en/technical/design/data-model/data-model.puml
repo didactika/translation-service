@@ -1,0 +1,95 @@
+@startuml
+!theme plain
+hide circle
+skinparam linetype polyline
+
+package "translation" {
+  entity request {
+    * uuid : uuid
+    --
+    reference : varchar
+    priority : high | normal | low
+    source : api | order
+    owner : varchar
+    source_language : varchar
+    kind : texts | segments | document
+    content : jsonb
+    unit_count : int
+    characters : int
+    status : RequestStatus
+    history : jsonb
+    failure : jsonb
+    started_at : timestamptz
+    finished_at : timestamptz
+    created_at : timestamptz
+    updated_at : timestamptz
+  }
+  entity target {
+    * request_uuid : uuid
+    * language : varchar
+    --
+    status : TargetStatus
+    routes : jsonb
+    blocks_total : int
+    blocks_done : int
+    copied : int
+    untranslated : int
+    failure : jsonb
+    finished_at : timestamptz
+  }
+  entity block {
+    * request_uuid : uuid
+    * language : varchar
+    * index : int
+    --
+    source : varchar
+    units : jsonb
+    status : PENDING | DONE
+    translations : jsonb
+    route : jsonb
+    compute_ms : int
+    done_at : timestamptz
+  }
+  entity result {
+    * request_uuid : uuid
+    * language : varchar
+    --
+    content : jsonb
+    item_count : int
+    sha256 : char(64)
+    bytes : int
+    routes : jsonb
+    compute_ms : int
+    created_at : timestamptz
+    expires_at : timestamptz
+  }
+}
+package "operations" {
+  entity process_queue {
+    * id : int
+    --
+    type : ProcessType
+    status : ProcessStatus
+    details : jsonb
+    priority : int
+    attempts : int
+    dedupe_key : varchar(255)
+    available_at : timestamptz
+    locked_by : varchar(100)
+    locked_at : timestamptz
+    last_error : text
+  }
+  entity webservice_log
+  entity audit_log
+  entity deleted_record
+}
+package "resilientmq" {
+  entity inbox_events
+  entity outbox_events
+  entity metric_events
+}
+
+request ||--|{ target
+request ||--o{ block
+request ||--o{ result
+@enduml
