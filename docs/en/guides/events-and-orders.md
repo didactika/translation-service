@@ -73,6 +73,7 @@ Requests that arrive as orders belong to the identity `order`. Through the API t
 | The order is valid | The request is stored and its plan queued, as through the API. A `request.uuid` that already exists creates no new work |
 | The same message is delivered twice | It is recorded in an inbox when it arrives, and a repeated delivery does nothing twice |
 | The order does not follow its schema | It is acknowledged and logged, never retried: it would fail the same way again |
+| Its signature or a sealed field does not pass the checks | It is acknowledged and logged as rejected, with the reason, never retried, and no event answers it. See the section on signing and checking the messages, below |
 | The order cannot be stored, for example because the database does not answer | It goes to the queue `<ORDER_QUEUE>.retry` and comes back after `ORDER_RETRY_DELAY_MS` (10 seconds). After `ORDER_MAX_ATTEMPTS` attempts (5) it goes to `<ORDER_QUEUE>.dead` |
 
 The subscriber reads from `ORDER_QUEUE` (`translation.orders` by default), bound to the exchange with one exact routing key per order, taking up to `ORDER_PREFETCH` orders at once (16).
@@ -227,7 +228,7 @@ To rebuild the content:
 - **Repetition.** An event may be delivered more than once. Its `uuid` identifies it: skip one you have already handled. A repeated order creates no new work.
 - **An event exists if and only if its change was saved.** Events are written to an outbox in the same transaction as the change, and the publisher sends them afterwards. If the broker is down, they wait in the outbox.
 
-The publisher reads the outbox every `PUBLISH_INTERVAL_MS` (2 seconds) and sends up to `PUBLISH_BATCH_SIZE` events at a time (100). Each event is sent as a persistent message with the content type `application/json`, the property `message-id` set to its `uuid` and a header `type` with its routing key.
+The publisher reads the outbox every `PUBLISH_INTERVAL_MS` (2 seconds) and sends up to `PUBLISH_BATCH_SIZE` events at a time (100). Each event is sent as a persistent message with the content type `application/json`, the property `message-id` set to its `uuid` and a header `type` with its routing key; when the service signs, also the headers `x-signature-key` and `x-signature`.
 
 ## Alerts for operators
 
@@ -247,3 +248,123 @@ The publisher reads the outbox every `PUBLISH_INTERVAL_MS` (2 seconds) and sends
 ```
 
 Route it to whoever runs the service. See [Operations](page:guides/operations).
+
+## Sign and check the messages
+
+Signing the messages is optional and off by default. [Security](page:concepts/security) explains what each layer protects against; this section shows how to turn them on. The messages of this service carry no field that needs sealing, so here the work is to sign what the service publishes and to check the orders it takes.
+
+Every service that takes part has two key pairs:
+
+| Key pair | The private key, kept by the service | The public key, given to the others |
+|---|---|---|
+| Signing, Ed25519 | `EVENT_SIGNING_KEY_FILE`: signs what the service publishes | `EVENT_TRUSTED_KEYS_FILE` of the services that take its messages |
+| Encryption, X25519 | `EVENT_ENCRYPTION_KEY_FILE`: opens the fields sealed for the service | `EVENT_RECIPIENT_KEYS_FILE` of the services that seal fields for it |
+
+### Step by step
+
+1. Create the keys of the service. The command writes nothing anywhere; it only prints. `--namespace` is the `EVENT_NAMESPACE` of the service.
+
+   ```bash
+   docker run --rm ghcr.io/didactika/translation-service:1.0.0 node dist/main.keys.js --event-keys --namespace translation
+   ```
+
+   Outside the image, from a built copy, run `node dist/main.keys.js --event-keys --namespace translation`. It prints four parts:
+
+   ```text
+   EVENT_SIGNING_KEY_FILE of translation (keep it secret):
+   -----BEGIN PRIVATE KEY-----
+   MC4CAQAwBQYDK2VwBCIEI…
+   -----END PRIVATE KEY-----
+
+   Entry for the EVENT_TRUSTED_KEYS_FILE of the services that take its messages (fingerprint 5e0b7a92…):
+   {
+     "name": "translation",
+     "public_key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA…\n-----END PUBLIC KEY-----\n",
+     "types": ["translation.*"]
+   }
+
+   EVENT_ENCRYPTION_KEY_FILE of translation (keep it secret):
+   -----BEGIN PRIVATE KEY-----
+   MC4CAQAwBQYDK2VuBCIEI…
+   -----END PRIVATE KEY-----
+
+   Entry for the EVENT_RECIPIENT_KEYS_FILE of the services that seal fields for it (fingerprint c4d81f36…):
+   {
+     "namespace": "translation",
+     "public_key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VuAyEA…\n-----END PUBLIC KEY-----\n"
+   }
+   ```
+
+2. Put each part in its place:
+
+   | Printed part | Where it goes |
+   |---|---|
+   | The signing private key | A file of its own from a secret of the platform, such as `/run/secrets/translation-service/event-signing.pem`. `EVENT_SIGNING_KEY_FILE` points at it in `api`, `worker` and `subscriber` |
+   | The entry for `EVENT_TRUSTED_KEYS_FILE` | The `keys` list of the trusted keys file of every service that consumes the events of this service |
+   | The encryption private key | Another file from a secret, such as `/run/secrets/translation-service/event-encryption.pem`, for `EVENT_ENCRYPTION_KEY_FILE`. This service expects no sealed field, so it may wait until one exists |
+   | The entry for `EVENT_RECIPIENT_KEYS_FILE` | The recipient keys file of the services that would seal fields for this one. Keep it for when one exists |
+
+3. Each requester creates its own keys with its own namespace and gives you the entry of its signing key. Add it to `EVENT_TRUSTED_KEYS_FILE` of this service, and change its `types`: the printed entry lets the key sign the types of its own namespace, which fits the events the requester publishes, but the orders it sends here carry the namespace of this service. List the orders it may send:
+
+   ```json
+   {
+     "keys": [
+       {
+         "name": "captioning",
+         "public_key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAq3Vx…\n-----END PUBLIC KEY-----\n",
+         "types": ["translation.translate_content", "translation.cancel_translation"]
+       },
+       {
+         "name": "archive",
+         "public_key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA9kLm…\n-----END PUBLIC KEY-----\n",
+         "types": ["translation.cancel_translation"]
+       }
+     ]
+   }
+   ```
+
+   A recipient keys file, in a service that seals fields for others, has this shape:
+
+   ```json
+   {
+     "keys": [
+       { "namespace": "translation", "public_key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VuAyEAf2Hc…\n-----END PUBLIC KEY-----\n" }
+     ]
+   }
+   ```
+
+4. Set the variables and restart `api`, `worker` and `subscriber`. Start by checking without refusing unsigned orders:
+
+   ```bash
+   EVENT_SIGNING_KEY_FILE=/run/secrets/translation-service/event-signing.pem
+   EVENT_SIGNATURE_CHECK=verify
+   EVENT_TRUSTED_KEYS_FILE=/run/secrets/translation-service/event-trusted-keys.json
+   ```
+
+5. Read the log of the subscriber: a refused order is logged as `Rejected the message <type> <id>: <reason>`. Once every requester signs its orders, set `EVENT_SIGNATURE_CHECK=require` and restart again.
+
+The events of the service now carry the headers `x-signature-key` and `x-signature`; [Reference: events](page:reference/events) describes them. To change a key later, follow the rotation in [Security](page:concepts/security).
+
+### Signing without this service's code
+
+A requester written in another language signs as follows:
+
+| Step | How |
+|---|---|
+| Signature | Ed25519 over the canonical JSON, keys sorted at every level and no spaces, of `{"message_id", "payload", "type"}`: the AMQP property `message_id`, the whole body and the AMQP property `type`. Send it in base64url in `x-signature`, and the fingerprint of the key in `x-signature-key` |
+| Fingerprint | The first 16 bytes of the SHA-256 of the raw 32-byte public key, in lower-case hexadecimal |
+
+The service itself sets the AMQP `message_id` of every message to its `uuid`; doing the same keeps both in step.
+
+### Settings
+
+| Variable | Default | Process | Meaning |
+|---|---|---|---|
+| `EVENT_SIGNING_KEY_FILE` | | `api`, `worker`, `subscriber` | Ed25519 private key that signs what the service publishes |
+| `EVENT_SIGNATURE_CHECK` | `off` | `api`, `worker`, `subscriber` | `off`, `verify` or `require`: how the signatures of orders are checked |
+| `EVENT_TRUSTED_KEYS_FILE` | | `api`, `worker`, `subscriber` | Trusted public keys and the types each may sign |
+| `EVENT_RECIPIENT_KEYS_FILE` | | `api`, `worker`, `subscriber` | Public keys of the receivers that fields are sealed for |
+| `EVENT_ENCRYPTION_KEY_FILE` | | `api`, `worker`, `subscriber` | X25519 private keys that open the fields sealed for the service |
+| `EVENT_ENCRYPTION_CHECK` | `off` | `api`, `worker`, `subscriber` | `require` rejects an order whose expected sealed fields come in clear; this service expects none |
+
+Every variable is described in [Environment variables](page:reference/environment-variables).

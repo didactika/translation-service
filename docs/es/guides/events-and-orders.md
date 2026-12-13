@@ -73,6 +73,7 @@ Las solicitudes que llegan como órdenes pertenecen a la identidad `order`. A tr
 | La orden es válida | La solicitud se guarda y su plan se pone en cola, como a través de la API. Un `request.uuid` que ya existe no crea trabajo nuevo |
 | El mismo mensaje se entrega dos veces | Se registra en una bandeja de entrada al llegar, y una entrega repetida no hace nada dos veces |
 | La orden no cumple su esquema | Se confirma y se registra, sin reintentarla nunca: volvería a fallar de la misma forma |
+| Su firma o un campo sellado no supera las comprobaciones | Se confirma y se registra como rechazada, con el motivo, sin reintentarla nunca, y ningún evento la responde. Véase la sección sobre cómo firmar y comprobar los mensajes, más abajo |
 | La orden no puede guardarse, por ejemplo porque la base de datos no responde | Va a la cola `<ORDER_QUEUE>.retry` y vuelve al cabo de `ORDER_RETRY_DELAY_MS` (10 segundos). Tras `ORDER_MAX_ATTEMPTS` intentos (5) va a `<ORDER_QUEUE>.dead` |
 
 El `subscriber` lee de `ORDER_QUEUE` (`translation.orders` por defecto), enlazada al exchange con una clave de enrutamiento exacta por orden, y toma hasta `ORDER_PREFETCH` órdenes a la vez (16).
@@ -227,7 +228,7 @@ Para reconstruir el contenido:
 - **Repetición.** Un evento puede entregarse más de una vez. Su `uuid` lo identifica: descarte el que ya haya tratado. Una orden repetida no crea trabajo nuevo.
 - **Un evento existe si y solo si se guardó su cambio.** Los eventos se escriben en una bandeja de salida en la misma transacción que el cambio, y el `publisher` los envía después. Si el broker no está disponible, esperan en la bandeja de salida.
 
-El `publisher` lee la bandeja de salida cada `PUBLISH_INTERVAL_MS` (2 segundos) y envía hasta `PUBLISH_BATCH_SIZE` eventos cada vez (100). Cada evento se envía como un mensaje persistente con el tipo de contenido `application/json`, la propiedad `message-id` con su `uuid` y una cabecera `type` con su clave de enrutamiento.
+El `publisher` lee la bandeja de salida cada `PUBLISH_INTERVAL_MS` (2 segundos) y envía hasta `PUBLISH_BATCH_SIZE` eventos cada vez (100). Cada evento se envía como un mensaje persistente con el tipo de contenido `application/json`, la propiedad `message-id` con su `uuid` y una cabecera `type` con su clave de enrutamiento; cuando el servicio firma, también las cabeceras `x-signature-key` y `x-signature`.
 
 ## Alertas para los operadores
 
@@ -247,3 +248,123 @@ El `publisher` lee la bandeja de salida cada `PUBLISH_INTERVAL_MS` (2 segundos) 
 ```
 
 Diríjalo a quien opere el servicio. Véase [Operación](page:guides/operations).
+
+## Firmar y comprobar los mensajes
+
+Firmar los mensajes es opcional y está desactivado por defecto. [Seguridad](page:concepts/security) explica de qué protege cada capa; esta sección muestra cómo activarlas. Los mensajes de este servicio no llevan ningún campo que deba sellarse, así que aquí el trabajo consiste en firmar lo que publica el servicio y comprobar las órdenes que recibe.
+
+Cada servicio que participa tiene dos pares de claves:
+
+| Par de claves | La clave privada, que guarda el servicio | La clave pública, que se entrega a los demás |
+|---|---|---|
+| Firma, Ed25519 | `EVENT_SIGNING_KEY_FILE`: firma lo que publica el servicio | `EVENT_TRUSTED_KEYS_FILE` de los servicios que reciben sus mensajes |
+| Cifrado, X25519 | `EVENT_ENCRYPTION_KEY_FILE`: abre los campos sellados para el servicio | `EVENT_RECIPIENT_KEYS_FILE` de los servicios que sellan campos para él |
+
+### Paso a paso
+
+1. Cree las claves del servicio. El comando no escribe nada en ningún sitio; solo imprime. `--namespace` es el `EVENT_NAMESPACE` del servicio.
+
+   ```bash
+   docker run --rm ghcr.io/didactika/translation-service:1.0.0 node dist/main.keys.js --event-keys --namespace translation
+   ```
+
+   Fuera de la imagen, desde una copia compilada, ejecute `node dist/main.keys.js --event-keys --namespace translation`. Imprime cuatro partes:
+
+   ```text
+   EVENT_SIGNING_KEY_FILE of translation (keep it secret):
+   -----BEGIN PRIVATE KEY-----
+   MC4CAQAwBQYDK2VwBCIEI…
+   -----END PRIVATE KEY-----
+
+   Entry for the EVENT_TRUSTED_KEYS_FILE of the services that take its messages (fingerprint 5e0b7a92…):
+   {
+     "name": "translation",
+     "public_key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA…\n-----END PUBLIC KEY-----\n",
+     "types": ["translation.*"]
+   }
+
+   EVENT_ENCRYPTION_KEY_FILE of translation (keep it secret):
+   -----BEGIN PRIVATE KEY-----
+   MC4CAQAwBQYDK2VuBCIEI…
+   -----END PRIVATE KEY-----
+
+   Entry for the EVENT_RECIPIENT_KEYS_FILE of the services that seal fields for it (fingerprint c4d81f36…):
+   {
+     "namespace": "translation",
+     "public_key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VuAyEA…\n-----END PUBLIC KEY-----\n"
+   }
+   ```
+
+2. Coloque cada parte en su sitio:
+
+   | Parte impresa | Dónde va |
+   |---|---|
+   | La clave privada de firma | Un archivo propio procedente de un secreto de la plataforma, como `/run/secrets/translation-service/event-signing.pem`. `EVENT_SIGNING_KEY_FILE` apunta a él en `api`, `worker` y `subscriber` |
+   | La entrada para `EVENT_TRUSTED_KEYS_FILE` | La lista `keys` del archivo de claves de confianza de cada servicio que consume los eventos de este servicio |
+   | La clave privada de cifrado | Otro archivo procedente de un secreto, como `/run/secrets/translation-service/event-encryption.pem`, para `EVENT_ENCRYPTION_KEY_FILE`. Este servicio no espera ningún campo sellado, así que puede dejarlo para cuando exista alguno |
+   | La entrada para `EVENT_RECIPIENT_KEYS_FILE` | El archivo de claves de destinatarios de los servicios que sellarían campos para este. Consérvela para cuando exista alguno |
+
+3. Cada solicitante crea sus propias claves con su propio espacio de nombres y le entrega la entrada de su clave de firma. Añádala al `EVENT_TRUSTED_KEYS_FILE` de este servicio y cambie su `types`: la entrada impresa permite a la clave firmar los tipos de su propio espacio de nombres, lo que sirve para los eventos que publica el solicitante, pero las órdenes que envía aquí llevan el espacio de nombres de este servicio. Enumere las órdenes que puede enviar:
+
+   ```json
+   {
+     "keys": [
+       {
+         "name": "captioning",
+         "public_key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAq3Vx…\n-----END PUBLIC KEY-----\n",
+         "types": ["translation.translate_content", "translation.cancel_translation"]
+       },
+       {
+         "name": "archive",
+         "public_key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA9kLm…\n-----END PUBLIC KEY-----\n",
+         "types": ["translation.cancel_translation"]
+       }
+     ]
+   }
+   ```
+
+   Un archivo de claves de destinatarios, en un servicio que sella campos para otros, tiene esta forma:
+
+   ```json
+   {
+     "keys": [
+       { "namespace": "translation", "public_key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VuAyEAf2Hc…\n-----END PUBLIC KEY-----\n" }
+     ]
+   }
+   ```
+
+4. Defina las variables y reinicie `api`, `worker` y `subscriber`. Empiece comprobando las firmas sin rechazar las órdenes sin firmar:
+
+   ```bash
+   EVENT_SIGNING_KEY_FILE=/run/secrets/translation-service/event-signing.pem
+   EVENT_SIGNATURE_CHECK=verify
+   EVENT_TRUSTED_KEYS_FILE=/run/secrets/translation-service/event-trusted-keys.json
+   ```
+
+5. Lea el registro del `subscriber`: una orden rechazada se registra como `Rejected the message <type> <id>: <reason>`. Cuando todos los solicitantes firmen sus órdenes, asigne `EVENT_SIGNATURE_CHECK=require` y reinicie de nuevo.
+
+Los eventos del servicio llevan ahora las cabeceras `x-signature-key` y `x-signature`; la [Referencia de eventos](page:reference/events) las describe. Para cambiar una clave más adelante, siga la rotación que se explica en [Seguridad](page:concepts/security).
+
+### Firmar sin el código de este servicio
+
+Un solicitante escrito en otro lenguaje firma del siguiente modo:
+
+| Paso | Cómo |
+|---|---|
+| Firma | Ed25519 sobre el JSON canónico, con las claves ordenadas en todos los niveles y sin espacios, de `{"message_id", "payload", "type"}`: la propiedad AMQP `message_id`, el cuerpo completo y la propiedad AMQP `type`. Envíela en base64url en `x-signature`, y la huella de la clave en `x-signature-key` |
+| Huella | Los primeros 16 bytes del SHA-256 de la clave pública en bruto, de 32 bytes, en hexadecimal en minúsculas |
+
+El propio servicio asigna a la propiedad AMQP `message_id` de cada mensaje su `uuid`; hacer lo mismo mantiene ambos valores alineados.
+
+### Ajustes
+
+| Variable | Valor predeterminado | Proceso | Significado |
+|---|---|---|---|
+| `EVENT_SIGNING_KEY_FILE` | | `api`, `worker`, `subscriber` | Clave privada Ed25519 que firma lo que publica el servicio |
+| `EVENT_SIGNATURE_CHECK` | `off` | `api`, `worker`, `subscriber` | `off`, `verify` o `require`: cómo se comprueban las firmas de las órdenes |
+| `EVENT_TRUSTED_KEYS_FILE` | | `api`, `worker`, `subscriber` | Claves públicas de confianza y los tipos que puede firmar cada una |
+| `EVENT_RECIPIENT_KEYS_FILE` | | `api`, `worker`, `subscriber` | Claves públicas de los destinatarios para los que se sellan campos |
+| `EVENT_ENCRYPTION_KEY_FILE` | | `api`, `worker`, `subscriber` | Claves privadas X25519 que abren los campos sellados para el servicio |
+| `EVENT_ENCRYPTION_CHECK` | `off` | `api`, `worker`, `subscriber` | `require` rechaza una orden en la que llegan en claro campos que se esperan sellados; este servicio no espera ninguno |
+
+Todas las variables se describen en [Variables de entorno](page:reference/environment-variables).

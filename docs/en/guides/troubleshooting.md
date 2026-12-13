@@ -18,6 +18,8 @@ Find the symptom in the tables, then read the short explanation below them when 
 | The engine stops with `The model … has no code for …` or `does not translate …` | A language in `ENGINE_LANGUAGES`, or in a routes file, that the model does not know | Remove it, or give its code in `tags`; see [Choose a model](page:guides/choose-a-model) |
 | With Docker Compose, the API and the worker never start | The migration failed, often because `POSTGRES_PASSWORD` does not match the password in `DATABASE_URL` | Read `docker compose logs migrate` |
 | The engine stays `loading` and never becomes ready | Its image does not hold the weights of the model it was told to use, and it cannot fetch them | Build the image with the model you want; do not change `ENGINE_MODEL` in the environment of an image built for another |
+| A process stops with `EVENT_SIGNATURE_CHECK needs EVENT_TRUSTED_KEYS_FILE` or `EVENT_ENCRYPTION_CHECK needs EVENT_ENCRYPTION_KEY_FILE` | A check of the messages was turned on without the keys it needs | Set the file, or set the check back to `off` |
+| A process stops with `EVENT_… (…) could not be read:` and a reason | The file named by one of the `EVENT_*_FILE` variables does not exist, is not valid JSON, or holds a key of another kind, such as an X25519 key in `EVENT_SIGNING_KEY_FILE` | Check the path and the content. The message names the variable and the file |
 
 ## Calling the API
 
@@ -41,6 +43,8 @@ Find the symptom in the tables, then read the short explanation below them when 
 | Blocks stay `pending` and `oldest_pending_seconds` grows | The engine is full: `translation_engine_refused_full_total` grows | Give the engine more cores, or check `WORKER_CONCURRENCY` against its slots |
 | Blocks are `retrying` and languages fail with `engine_unavailable` | The calls to the engine fail: it does not answer, answers with an error, or refuses the call | Read the error lines of the worker. See below |
 | Events do not arrive | `EVENTS_ENABLED=false`, the publisher does not run, or it cannot reach the broker | Turn events on, start the publisher, check `RABBITMQ_URL` |
+| The publisher or the subscriber cannot connect and logs a certificate error | `RABBITMQ_URL` uses `amqps://` and the certificate of the broker comes from a certificate authority the process does not trust, or names another host | Set `NODE_EXTRA_CA_CERTS` to the PEM file of that authority, and use in `RABBITMQ_URL` the host name the certificate names |
+| Orders are taken but nothing happens, and the subscriber logs `Rejected the message` | The order did not pass the checks of its signature or of its sealed fields | See "Rejected messages" below |
 | Events are published but your queue gets nothing | Your queue is bound to other routing keys or another exchange | Bind it to `<EVENT_NAMESPACE>.<name>` on `EVENT_EXCHANGE` |
 | Orders are not taken | The AMQP property `type` of the message is missing or is not the routing key, or the routing key is wrong | Set `type` to the routing key, such as `translation.translate_content` |
 | Orders are taken but nothing happens | The order does not follow its schema; the subscriber logs `Ignored the order` with the reason | Correct the order; `request.uuid` is required |
@@ -58,6 +62,21 @@ When a call to the engine fails because the engine does not answer, takes longer
 | `engine_error` | The engine failed while translating; read its log |
 
 Once the cause is fixed, the blocks that still have attempts go on by themselves at their next attempt. The languages that already failed do not come back: ask for them again with a new `request.uuid`. Raise `WORKER_MAX_ATTEMPTS` only if your engine takes longer than that to come back, for example on a first start that has to fetch its weights.
+
+## Rejected messages
+
+An order refused by the checks of its signature or of its sealed fields is acknowledged and never retried, so it does not reach `.dead` and no event answers it: the requester of a rejected `translate_content` receives nothing. The only trace is a warning in the log of the subscriber, `Rejected the message <type> <id>: <reason>`. Find the reason in the table.
+
+| Reason in the log | Cause | What to check |
+|---|---|---|
+| `it is not signed` | `EVENT_SIGNATURE_CHECK` is `require` and the order came without `x-signature-key` and `x-signature` | That the requester has `EVENT_SIGNING_KEY_FILE` set and was restarted. Use `verify` until every requester signs |
+| `it is signed by an unknown key (<fingerprint>)` | The fingerprint is not among the keys of `EVENT_TRUSTED_KEYS_FILE` | That the public key of the requester is in the file and is the key it signs with now, both keys during a rotation, and that the subscriber was restarted after the file changed |
+| `<name> may not sign <type>` | The key is trusted, but its `types` do not cover the type of the order | The `types` of its entry: orders to this service have types such as `translation.translate_content`, not the namespace of the requester |
+| `its signature by <name> does not hold` | The body, the type or the message id changed after signing, or the signature was computed over something else | That nothing changes the message between signing and sending, and that the signature covers the canonical JSON of `{"message_id", "payload", "type"}` with the AMQP `type` and `message_id` really sent |
+| `a sealed field could not be opened:` and a reason | A field came sealed, and none of the keys of `EVENT_ENCRYPTION_KEY_FILE` opens it: the variable is empty, the key is another one, or the value was cut, changed or sealed for another message or field. This service expects no sealed field | Whether the requester should seal anything for this service. If it should, check the entry of `translation` in its recipient keys file and the private key in `EVENT_ENCRYPTION_KEY_FILE` |
+| `fields expected sealed came in clear:` and the fields | `EVENT_ENCRYPTION_CHECK` is `require` and a field the service expects sealed came in clear. This version expects none, so the reason does not appear with it | That the sender has the entry of `translation` in its `EVENT_RECIPIENT_KEYS_FILE` and was restarted, once a version expects sealed fields |
+
+If the orders of a requester seem to vanish, look for this warning first. [Security](page:concepts/security) explains each check.
 
 ## Translations that fail or come back wrong
 

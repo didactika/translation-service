@@ -18,6 +18,8 @@ Busque el síntoma en las tablas y, cuando la haya, lea la breve explicación qu
 | El motor se detiene con `The model … has no code for …` o `does not translate …` | Un idioma de `ENGINE_LANGUAGES`, o de un archivo de rutas, que el modelo no conoce | Eliminarlo o indicar su código en `tags`; véase [Elegir un modelo](page:guides/choose-a-model) |
 | Con Docker Compose, la API y el `worker` no arrancan nunca | La migración ha fallado, a menudo porque `POSTGRES_PASSWORD` no coincide con la contraseña de `DATABASE_URL` | Leer `docker compose logs migrate` |
 | El motor sigue en `loading` y nunca está listo | Su imagen no contiene los pesos del modelo que se le ha indicado y no puede obtenerlos | Construir la imagen con el modelo deseado; no cambiar `ENGINE_MODEL` en el entorno de una imagen construida para otro |
+| Un proceso se detiene con `EVENT_SIGNATURE_CHECK needs EVENT_TRUSTED_KEYS_FILE` o `EVENT_ENCRYPTION_CHECK needs EVENT_ENCRYPTION_KEY_FILE` | Se activó una comprobación de los mensajes sin las claves que necesita | Definir el archivo, o volver a poner la comprobación en `off` |
+| Un proceso se detiene con `EVENT_… (…) could not be read:` y un motivo | El archivo que indica una de las variables `EVENT_*_FILE` no existe, no es JSON válido o contiene una clave de otro tipo, como una clave X25519 en `EVENT_SIGNING_KEY_FILE` | Revisar la ruta y el contenido. El mensaje nombra la variable y el archivo |
 
 ## Llamadas a la API
 
@@ -41,6 +43,8 @@ Busque el síntoma en las tablas y, cuando la haya, lea la breve explicación qu
 | Los bloques siguen en `pending` y `oldest_pending_seconds` crece | El motor está lleno: `translation_engine_refused_full_total` crece | Dar más núcleos al motor o revisar `WORKER_CONCURRENCY` frente a sus ranuras |
 | Los bloques están en `retrying` y los idiomas fallan con `engine_unavailable` | Las llamadas al motor fallan: no responde, responde con un error o rechaza la llamada | Leer las líneas de error del `worker`. Véase más abajo |
 | No llegan los eventos | `EVENTS_ENABLED=false`, el `publisher` no está en marcha o no llega al broker | Activar los eventos, arrancar el `publisher`, revisar `RABBITMQ_URL` |
+| El `publisher` o el `subscriber` no logra conectarse y registra un error de certificado | `RABBITMQ_URL` usa `amqps://` y el certificado del broker procede de una autoridad de certificación en la que el proceso no confía, o nombra otro host | Asignar a `NODE_EXTRA_CA_CERTS` el archivo PEM de esa autoridad y usar en `RABBITMQ_URL` el nombre de host que figura en el certificado |
+| Las órdenes se recogen pero no ocurre nada, y el `subscriber` registra `Rejected the message` | La orden no superó las comprobaciones de su firma o de sus campos sellados | Véase «Mensajes rechazados» más abajo |
 | Los eventos se publican, pero su cola no recibe nada | Su cola está enlazada a otras claves de enrutamiento o a otro exchange | Enlazarla a `<EVENT_NAMESPACE>.<name>` en `EVENT_EXCHANGE` |
 | Las órdenes no se recogen | Falta la propiedad AMQP `type` del mensaje o no es la clave de enrutamiento, o la clave de enrutamiento es incorrecta | Fijar `type` con la clave de enrutamiento, como `translation.translate_content` |
 | Las órdenes se recogen pero no ocurre nada | La orden no cumple su esquema; el `subscriber` registra `Ignored the order` con el motivo | Corregir la orden; `request.uuid` es obligatorio |
@@ -58,6 +62,21 @@ Cuando una llamada al motor falla porque el motor no responde, tarda más de `EN
 | `engine_error` | El motor ha fallado mientras traducía; lea su registro |
 
 Una vez corregida la causa, los bloques a los que aún les quedan intentos continúan por sí solos en su siguiente intento. Los idiomas que ya fallaron no vuelven: pídalos de nuevo con un `request.uuid` nuevo. Suba `WORKER_MAX_ATTEMPTS` solo si su motor tarda más que eso en volver, por ejemplo en un primer arranque que tiene que obtener sus pesos.
+
+## Mensajes rechazados
+
+Una orden que no supera las comprobaciones de su firma o de sus campos sellados se confirma y nunca se reintenta, de modo que no llega a `.dead` y ningún evento la responde: el solicitante de un `translate_content` rechazado no recibe nada. El único rastro es una advertencia en el registro del `subscriber`, `Rejected the message <type> <id>: <reason>`. Busque el motivo en la tabla.
+
+| Motivo en el registro | Causa | Qué revisar |
+|---|---|---|
+| `it is not signed` | `EVENT_SIGNATURE_CHECK` es `require` y la orden llegó sin `x-signature-key` ni `x-signature` | Que el solicitante tenga definida `EVENT_SIGNING_KEY_FILE` y se haya reiniciado. Usar `verify` hasta que todos los solicitantes firmen |
+| `it is signed by an unknown key (<fingerprint>)` | La huella no está entre las claves de `EVENT_TRUSTED_KEYS_FILE` | Que la clave pública del solicitante esté en el archivo y sea la clave con la que firma ahora, las dos durante una rotación, y que el `subscriber` se haya reiniciado después de cambiar el archivo |
+| `<name> may not sign <type>` | La clave es de confianza, pero su `types` no cubre el tipo de la orden | El `types` de su entrada: las órdenes a este servicio tienen tipos como `translation.translate_content`, no el espacio de nombres del solicitante |
+| `its signature by <name> does not hold` | El cuerpo, el tipo o el identificador del mensaje cambiaron después de firmar, o la firma se calculó sobre otra cosa | Que nada cambie el mensaje entre la firma y el envío, y que la firma abarque el JSON canónico de `{"message_id", "payload", "type"}` con el `type` y el `message_id` de AMQP que realmente se envían |
+| `a sealed field could not be opened:` y un motivo | Un campo llegó sellado y ninguna clave de `EVENT_ENCRYPTION_KEY_FILE` lo abre: la variable está vacía, la clave es otra, o el valor se cortó, se modificó o se selló para otro mensaje u otro campo. Este servicio no espera ningún campo sellado | Si el solicitante debe sellar algo para este servicio. Si debe hacerlo, revisar la entrada de `translation` en su archivo de claves de destinatarios y la clave privada de `EVENT_ENCRYPTION_KEY_FILE` |
+| `fields expected sealed came in clear:` y los campos | `EVENT_ENCRYPTION_CHECK` es `require` y llegó en claro un campo que el servicio espera sellado. Esta versión no espera ninguno, así que el motivo no aparece con ella | Que el emisor tenga la entrada de `translation` en su `EVENT_RECIPIENT_KEYS_FILE` y se haya reiniciado, cuando una versión espere campos sellados |
+
+Si las órdenes de un solicitante parecen desaparecer, busque primero esta advertencia. [Seguridad](page:concepts/security) explica cada comprobación.
 
 ## Traducciones que fallan o vuelven mal
 

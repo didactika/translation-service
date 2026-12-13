@@ -18,6 +18,7 @@ El servicio acepta dos órdenes y publica seis eventos en el exchange de tipo to
 | Orden | No hay un orden pactado entre los mensajes |
 | Entrega | Los eventos se escriben en una bandeja de salida en la misma transacción que su cambio y se envían después: un evento existe si y solo si se guardó su cambio |
 | Propiedades | Los eventos se envían como mensajes persistentes, con `content_type` `application/json`, `message_id` igual a `uuid` y una cabecera `type` |
+| Firma | Opcional, en las cabeceras `x-signature-key` y `x-signature` |
 
 | Mensaje | Tipo | Clave de enrutamiento |
 |---|---|---|
@@ -29,6 +30,24 @@ El servicio acepta dos órdenes y publica seis eventos en el exchange de tipo to
 | `translation_request_completed` | Evento | `translation.translation_request_completed` |
 | `translation_canceled` | Evento | `translation.translation_canceled` |
 | `notification_generated` | Evento | `translation.notification_generated` |
+
+## Cabeceras opcionales
+
+Todo mensaje, orden o evento, puede llevar dos cabeceras AMQP con su firma. Solo están presentes cuando el emisor firma sus mensajes: este servicio lo hace cuando `EVENT_SIGNING_KEY_FILE` está definida.
+
+| Cabecera | Tipo | Significado |
+|---|---|---|
+| `x-signature-key` | 32 caracteres hexadecimales | Huella de la clave de firma: los primeros 16 bytes del SHA-256 de su clave pública en bruto |
+| `x-signature` | Texto en base64url | Firma Ed25519 sobre el JSON canónico (claves ordenadas, sin espacios) de `{"message_id", "payload", "type"}`: el `message_id` de AMQP, el cuerpo completo y el `type` de AMQP |
+
+```json
+{
+  "x-signature-key": "a8d36fd8040a341c152ad0cc1e4657c0",
+  "x-signature": "Wm9tZS1leGFtcGxlLXNpZ25hdHVyZS1vZi02NC1ieXRlcy1pbi1iYXNlNjR1cmwtZm9ybWF0LWZvci1kb2NzLW9ubHk"
+}
+```
+
+El servicio comprueba las cabeceras de las órdenes que recibe según indique `EVENT_SIGNATURE_CHECK`; quien consume sus eventos las comprueba con su clave pública. Ningún campo de estos mensajes va sellado. [Seguridad](page:concepts/security) explica las firmas y los campos sellados que usan otros servicios.
 
 ## Órdenes
 
@@ -48,7 +67,7 @@ Pide traducir textos, segmentos o un documento. Su cuerpo es el de `POST /v1/tra
 | `target_languages` | Sí | Al menos uno |
 | `content` | Sí | `texts`, `segments` o `document`; véase [Tipos de contenido](page:concepts/content-kinds) |
 
-Qué ocurre: la solicitud se guarda y su plan se pone en cola. Un contenido que supera los límites hace fallar la solicitud de inmediato con `translation_failed`. Una orden que no cumple su esquema se confirma y se registra, sin reintentarla nunca.
+Qué ocurre: la solicitud se guarda y su plan se pone en cola. Un contenido que supera los límites hace fallar la solicitud de inmediato con `translation_failed`. Una orden que no cumple su esquema se confirma y se registra, sin reintentarla nunca. Lo mismo ocurre con una orden cuya firma no supera las comprobaciones de `EVENT_SIGNATURE_CHECK`, y ningún evento la responde.
 
 ```json
 {

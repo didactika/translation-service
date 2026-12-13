@@ -18,6 +18,7 @@ The service takes two orders and publishes six events on the topic exchange `EVE
 | Order | No order between messages is agreed |
 | Delivery | Events are written to an outbox in the same transaction as their change and sent afterwards: an event exists if and only if its change was saved |
 | Properties | Events are sent as persistent messages, `content_type` `application/json`, `message_id` equal to `uuid`, and a header `type` |
+| Signature | Optional, in the headers `x-signature-key` and `x-signature` |
 
 | Message | Kind | Routing key |
 |---|---|---|
@@ -29,6 +30,24 @@ The service takes two orders and publishes six events on the topic exchange `EVE
 | `translation_request_completed` | Event | `translation.translation_request_completed` |
 | `translation_canceled` | Event | `translation.translation_canceled` |
 | `notification_generated` | Event | `translation.notification_generated` |
+
+## Optional headers
+
+Every message, order or event, may carry two AMQP headers with its signature. They are present only when the sender signs its messages: this service does when `EVENT_SIGNING_KEY_FILE` is set.
+
+| Header | Type | Meaning |
+|---|---|---|
+| `x-signature-key` | 32 hexadecimal characters | Fingerprint of the signing key: the first 16 bytes of the SHA-256 of its raw public key |
+| `x-signature` | Text in base64url | Ed25519 signature over the canonical JSON (keys sorted, no spaces) of `{"message_id", "payload", "type"}`: the AMQP `message_id`, the whole body and the AMQP `type` |
+
+```json
+{
+  "x-signature-key": "a8d36fd8040a341c152ad0cc1e4657c0",
+  "x-signature": "Wm9tZS1leGFtcGxlLXNpZ25hdHVyZS1vZi02NC1ieXRlcy1pbi1iYXNlNjR1cmwtZm9ybWF0LWZvci1kb2NzLW9ubHk"
+}
+```
+
+The service checks the headers of the orders it takes as `EVENT_SIGNATURE_CHECK` says; whoever consumes its events checks them with its public key. No field of these messages is sealed. [Security](page:concepts/security) explains the signatures and the sealed fields other services use.
 
 ## Orders
 
@@ -48,7 +67,7 @@ Asks for texts, segments or a document to be translated. Its body is that of `PO
 | `target_languages` | Yes | At least one |
 | `content` | Yes | `texts`, `segments` or `document`; see [Content kinds](page:concepts/content-kinds) |
 
-What happens: the request is stored and its plan queued. Content over the limits fails the request at once with `translation_failed`. An order that does not follow its schema is acknowledged and logged, never retried.
+What happens: the request is stored and its plan queued. Content over the limits fails the request at once with `translation_failed`. An order that does not follow its schema is acknowledged and logged, never retried. So is an order whose signature does not pass the checks of `EVENT_SIGNATURE_CHECK`, and no event answers it.
 
 ```json
 {

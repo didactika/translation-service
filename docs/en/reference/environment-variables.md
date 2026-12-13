@@ -129,7 +129,8 @@ All are read by `worker`. Each is a whole number, at least 1, except `RETENTION_
 
 | Variable | Default | Read by | Values | What it does |
 |---|---|---|---|---|
-| `RABBITMQ_URL` | Required | `publisher`, `subscriber` | An address starting with `amqp://` or `amqps://` | The broker, with user, password and virtual host. Use `amqps` |
+| `RABBITMQ_URL` | Required | `publisher`, `subscriber` | An address starting with `amqp://` or `amqps://` | The broker, with user, password and virtual host. Use `amqps`: the connection is then encrypted with TLS and the certificate of the broker is checked |
+| `NODE_EXTRA_CA_CERTS` | None | `publisher`, `subscriber` | Path of a PEM file | A variable of Node.js itself, read when the process starts: extra certificate authorities to trust. Set it when the certificate of the broker is issued by a private certificate authority, so that an `amqps://` connection can check it |
 | `EVENT_EXCHANGE` | `events` | `publisher`, `subscriber` | Same characters as `EVENT_NAMESPACE` | The topic exchange of orders and events |
 | `PUBLISH_INTERVAL_MS` | `2000` | `publisher` | Whole number, at least 100 | How often the publisher reads the outbox. Lower it for events that arrive sooner |
 | `PUBLISH_BATCH_SIZE` | `100` | `publisher` | 1 to 10000 | Events sent per reading of the outbox |
@@ -138,6 +139,21 @@ All are read by `worker`. Each is a whole number, at least 1, except `RETENTION_
 | `ORDER_PREFETCH` | `16` | `subscriber` | 1 to 1000 | Orders taken from the broker at once |
 | `ORDER_MAX_ATTEMPTS` | `5` | `subscriber` | 1 to 100 | Attempts to store an order before it goes to the `.dead` queue |
 | `ORDER_RETRY_DELAY_MS` | `10000` | `subscriber` | Whole number, at least 100 | Wait before an order is tried again |
+
+### Message security
+
+Every part is optional and off by default, and each one is turned on by itself. `api`, `worker` and `subscriber` sign what they write to the outbox, and `subscriber` also checks the orders it takes. `publisher` only sends messages that are already signed, so it reads none of these variables. Every file named is read once, when the process starts: a file that is missing or holds a key of the wrong kind stops the process at once. See [Security](page:concepts/security) for what each part protects against.
+
+| Variable | Default | Read by | Values | What it does |
+|---|---|---|---|---|
+| `EVENT_SIGNING_KEY_FILE` | None | `api`, `worker`, `subscriber` | Path of a file with an Ed25519 private key in PEM | Signs every message the service writes to its outbox. The fingerprint of the key travels in the header `x-signature-key` and the signature in `x-signature`. Empty, the messages go unsigned. Give the same file to the three processes |
+| `EVENT_SIGNATURE_CHECK` | `off` | `api`, `worker`, `subscriber` | `off`, `verify`, `require` | How the signature of every order taken is checked. `off` does not look at it. `verify` rejects an order signed by an unknown key, by a key that may not sign its type, or with a signature that does not hold, and takes unsigned orders. `require` also rejects unsigned orders. Any value but `off` needs `EVENT_TRUSTED_KEYS_FILE` |
+| `EVENT_TRUSTED_KEYS_FILE` | None | `api`, `worker`, `subscriber` | Path of a JSON file `{"keys":[{"name","public_key","types"}]}` | The Ed25519 public keys whose signatures the service trusts, each with a name for the log and, in `types`, the message types it may sign: an exact type such as `translation.translate_content`, or a prefix ending in `*` such as `translation.*`. An empty or missing `types` lets the key sign any type |
+| `EVENT_RECIPIENT_KEYS_FILE` | None | `api`, `worker`, `subscriber` | Path of a JSON file `{"keys":[{"namespace","public_key"}]}` | The X25519 public key of each receiver, by its namespace. A sensitive field sent to a receiver listed here is sealed for it; otherwise it travels in clear, protected only by TLS. Only the first entry of a namespace is used. The events of this service carry no sensitive field, so in this version the file changes none of them |
+| `EVENT_ENCRYPTION_KEY_FILE` | None | `api`, `worker`, `subscriber` | Path of a file with one or more X25519 private keys in PEM | The keys that open fields sealed for this service. The orders of this service carry no field that needs sealing, but a field that comes sealed anyway is opened with these keys; one that none of them opens rejects the order |
+| `EVENT_ENCRYPTION_CHECK` | `off` | `api`, `worker`, `subscriber` | `off`, `require` | `require` rejects an order whose fields the service expects sealed came in clear. This service expects none, so in this version `require` changes nothing. `require` needs `EVENT_ENCRYPTION_KEY_FILE` |
+
+`node dist/main.keys.js --event-keys --namespace translation` creates both private keys and prints the entries other services add to their files. [Events and orders](page:guides/events-and-orders) shows the whole procedure.
 
 ## Engine
 
