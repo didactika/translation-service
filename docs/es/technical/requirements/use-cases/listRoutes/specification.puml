@@ -1,0 +1,23 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "listRoutes" as listRoutes {
+  state " " as Start
+  state " " as Listed
+  state " " as Unavailable
+
+  [*] --> Start
+  Start --> Listed : Requester asks for the routes or the languages
+  Start --> Unavailable : System answers 503 when the engine does not answer
+  Listed --> [*]
+  Unavailable --> [*]
+
+  note on link
+    Requester: GET /v1/routes, GET /v1/languages
+    System: pairs with their model and score
+  end note
+}
+
+@enduml

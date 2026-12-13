@@ -1,0 +1,33 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam componentStyle rectangle
+
+package "Control plane (one image)" {
+  [api] as api
+  [subscriber] as subscriber
+  [worker] as worker
+  [publisher] as publisher
+  [keys] as keys
+}
+package "Translation engine (own image)" {
+  [engine/v1 server] as server
+  [catalogue, routes] as catalogue
+  [models, sentences, text checks] as models
+  [capacity, admission] as capacity
+}
+database "PostgreSQL" as db
+queue "RabbitMQ" as bus
+
+api --> db
+subscriber --> db
+worker --> db
+publisher --> db
+subscriber <-- bus : orders
+publisher --> bus : events
+worker --> server : engine/v1, token
+api --> server : immediate, routes, capacity
+server --> catalogue
+server --> models
+server --> capacity
+@enduml

@@ -1,0 +1,18 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Requester" as user <<actor>>
+class "Routes API" as api <<boundary>>
+class "Engine client" as client <<control>>
+class "Translation engine" as engine <<boundary>>
+class "Route" as route <<entity>>
+
+user --> api : 1: routes or languages
+api --> client : 2: routes()
+client --> engine : 3: GET /engine/v1/routes
+engine --> route : 4: every pair with its model and score
+
+@enduml

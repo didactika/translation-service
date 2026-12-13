@@ -1,0 +1,21 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+[*] --> queued : accepted
+[*] --> failed : order over the limits
+queued --> planning : a worker takes the plan
+planning --> translating : blocks queued per language
+planning --> failed : the engine never answers
+translating --> completed : last language ends,\nat least one done
+translating --> failed : last language ends,\nnone done
+queued --> canceled
+planning --> canceled
+translating --> canceled
+completed --> canceled : results erased
+failed --> canceled
+completed --> [*]
+failed --> [*]
+canceled --> [*]
+@enduml

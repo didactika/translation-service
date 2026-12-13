@@ -1,0 +1,82 @@
+---
+id: DOM
+status: draft
+origin: code
+sourceOfTruth: code
+---
+
+# Domain model
+
+## Purpose
+
+Translating one short text is straightforward; translating everything else is not. Subtitles lose their timing when they are translated as plain text, documents lose their markup, a text with a passage in another language comes out wrong, a long job is lost when a machine fails, and each application ends up wiring its own model and its own queue. The service translates loose texts, timed segments and whole documents by the best route the machine has for each pair of languages, keeping the times of segments and the format of documents. This model names the concepts behind that work.
+
+## Hierarchy of entities
+
+The vertical position of an entity expresses its importance to the project objective. It is not UML inheritance or composition.
+
+| Level | Meaning | Entities | Why they are here |
+| --- | --- | --- | --- |
+| 1 | Core: the project cannot exist without them | Request | The service exists to take a request for the translation of some content and carry it to its end. |
+| 2 | Structural: depend directly on the core | Content, Target, Result | A request carries one content, asks for one or more target languages and ends with one result per language. |
+| 3 | Detail: qualify or specialise level 2 | Unit, Block, Job | The content is cut into pieces in their language; the pieces of a language are grouped in blocks; each step of the work is a job. |
+| 4 | Support: catalogues, audit, configuration | Route, Credential, Message | They decide who may ask, which model translates each pair and how other services hear about the work. |
+
+## Diagrams
+
+![Domain model](./domain-model.svg)
+
+![Simplified domain model](./domain-model-simple.svg)
+
+## Entity dictionary
+
+| Entity | Level | Definition | Key attributes | Omitted attributes and why |
+| --- | --- | --- | --- | --- |
+| Request | 1 | One ask for the translation of one content into one or more languages, from the API or from an order. | `uuid`, `reference`, `priority`, `source_language`, `status`, `history`, `failure` | Counts and times are in the [data model](../design/data-model/data-model.svg). |
+| Content | 2 | What is translated: loose `texts`, timed `segments` or a `document` in `plain`, `markdown` or `html`. Each piece may carry its own language. | `kind`, the pieces, the format | It is kept inside its request and erased when the request ends. |
+| Target | 2 | One language asked for, which moves on its own. | `language`, `status`, `routes`, `copied`, `untranslated`, `failure` | Block counters are in the data model. |
+| Result | 2 | The whole content in one language once it is done. | `content`, `item_count`, `sha256`, `bytes`, `routes`, `expires_at` | |
+| Unit | 3 | One piece of the content in its language: a text, a segment or a passage of a document. | position, `language`, text | Units are computed from the content, never stored as rows. |
+| Block | 3 | A group of up to `BLOCK_UNITS` pieces of one source language, translated in one call to the engine. | `language`, `index`, `source`, `units` | It keeps the positions of its pieces, not their text, and is deleted once its language is assembled. |
+| Job | 3 | One unit of work in the queue: plan, block, assembly or retention. | `type`, `status`, `attempts`, `available_at` | |
+| Route | 4 | The model that translates one pair of languages, with its score. | `source`, `target`, `model`, `score` | Routes are configuration of the engine, not a table. |
+| Credential | 4 | A service key or a token that names a requester and carries scopes. | id, scopes, expiry | Only the hash of a service key is kept, in a file. |
+| Message | 4 | An order received or an event published on the bus. | type, `uuid`, `fired_at` | Kept by the messaging library. |
+
+## Business rules
+
+| ID | Rule | Entities | Source |
+| --- | --- | --- | --- |
+| RN-001 | A repeated `request.uuid` creates no new work; one used by another requester is refused. | Request | `RequestsService.store`, `repeated` |
+| RN-002 | Content over `MAX_UNITS`, `MAX_CHARACTERS`, `UNIT_MAX_CHARACTERS` or `MAX_TARGETS` is refused. | Request, Content | `RequestsService.check` |
+| RN-003 | Each piece is translated from its own language; a piece already in the target language is copied; a piece in a language without a route is left as it is and counted. | Unit, Target | `PlanRunner.planTarget`, `ContentUnitsBuilder` |
+| RN-004 | A target language without a route from the main language fails alone with `pair_unsupported`. | Target, Route | `PlanRunner` |
+| RN-005 | Segments keep their times; documents keep their markup. | Content, Result | `DocumentCodec`, `engine/translation_engine/sentences.py` |
+| RN-006 | A full engine makes a job wait without spending an attempt; a failing engine is tried again, each failure spending an attempt. | Job | `EngineOutcomes` |
+| RN-007 | A request ends `completed` when at least one language is done, and `failed` when every language failed. | Request, Target | `RequestLedger.closeIfDone` |
+| RN-008 | A requester sees only its own requests, unless it holds `translations:read_all`; any other request answers `404`. | Request, Credential | `RequestsService.visible` |
+| RN-009 | A result exists from the moment its language is done until `RESULT_RETENTION_HOURS` after it. | Result | `AssemblyRunner`, `RetentionRunner` |
+| RN-010 | A cancellation that arrives before its request leaves the request canceled, and the request creates no work when it arrives. | Request, Message | `RequestsService.cancelOrder` |
+| RN-011 | Each `translation_completed` carries the whole content of one language, in ordered parts when it does not fit in `EVENT_MAX_BYTES`, each with the fingerprint of the whole. | Message, Result | `ContentParts` |
+| RN-012 | An event is published if and only if its change was saved. | Message | `EventOutbox` |
+| RN-013 | A job that runs out of attempts fails its language, or its request for a plan, and raises `notification_generated`. | Job, Target, Request | `ServiceWorker`, `RequestLedger` |
+| RN-014 | An immediate translation is limited by `IMMEDIATE_MAX_TEXTS` and `IMMEDIATE_MAX_CHARACTERS` and stores nothing. | Route | `ImmediateTranslationService` |
+| RN-015 | The content of a request is erased when the request ends. | Request, Content | `RequestLedger.closeIfDone`, `cancel` |
+| RN-016 | The models come from configuration (`ENGINE_MODEL`, `ENGINE_LANGUAGES`, `ROUTES_FILE`); for each pair the route with the best score wins, and every route is one model. | Route | `engine/translation_engine/catalogue.py` |
+| RN-017 | With signature checks on, an unsigned, altered or foreign order is rejected. | Message | `MessageGuard` |
+| RN-018 | Two languages that end at once close their request exactly once: the row of the request is locked before it is closed. | Request | `RequestLedger.closeIfDone` |
+| RN-019 | A service key removed from `AUTH_KEYS_FILE` stops being accepted without restarting. | Credential | `ServiceKeyStore` |
+
+## Lifecycles
+
+State diagram of a request. `completed`, `failed` and `canceled` are final, except that a completed or failed request can still be canceled.
+
+![Lifecycle of a request](./entity-states/entity-states.svg)
+
+State diagram of a target language. Each language moves on its own.
+
+![Lifecycle of a target language](./entity-states/target-states.svg)
+
+State diagram of a job of the queue.
+
+![Lifecycle of a job](./entity-states/job-states.svg)

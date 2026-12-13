@@ -1,0 +1,21 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+autonumber
+
+actor "Requester" as R
+participant "EngineInfoController" as C
+participant "EngineClient" as EC
+participant "translation engine" as E
+
+R -> C : GET /v1/routes or GET /v1/languages
+C -> EC : routes()
+EC -> E : GET /engine/v1/routes
+alt engine does not answer
+  C --> R : 503 engine_unavailable
+else
+  E --> EC : pairs, models, scores
+  C --> R : 200 routes, or each language with its targets
+end
+
+@enduml

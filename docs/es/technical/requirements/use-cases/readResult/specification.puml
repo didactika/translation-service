@@ -1,0 +1,29 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+state "readResult" as readResult {
+  state " " as Start
+  state " " as Given
+  state " " as NotReady
+  state " " as Unknown
+  state " " as Expired
+
+  [*] --> Start
+  Start --> NotReady : System answers 409 while the language is not done
+  Start --> Unknown : System answers 404 for a language not asked for
+  Start --> Expired : System answers 410 past the retention of the result
+  Start --> Given : Requester asks for one language in a format
+  Given --> [*]
+  NotReady --> [*]
+  Unknown --> [*]
+  Expired --> [*]
+
+  note on link
+    Requester: GET /v1/translations/{uuid}/targets/{language}/result
+    System: JSON, WebVTT, SubRip, text or the document
+  end note
+}
+
+@enduml

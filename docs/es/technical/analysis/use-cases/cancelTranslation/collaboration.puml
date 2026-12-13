@@ -1,0 +1,24 @@
+@startuml
+!theme plain
+hide empty members
+skinparam linetype polyline
+top to bottom direction
+
+class "Requester" as user <<actor>>
+class "Ordering service" as orderer <<actor>>
+class "Translations API" as api <<boundary>>
+class "Order consumer" as consumer <<boundary>>
+class "Request ledger" as ledger <<control>>
+class "Request" as request <<entity>>
+class "Target" as target <<entity>>
+class "Result" as result <<entity>>
+
+user --> api : 1: DELETE
+orderer --> consumer : 1: cancel_translation
+api --> ledger : 2: cancel(uuid)
+consumer --> ledger : 2: cancelOrder(order)
+ledger --> request : 3: CANCELED, content erased
+ledger --> target : 4: open languages canceled
+ledger --> result : 5: erased
+
+@enduml
