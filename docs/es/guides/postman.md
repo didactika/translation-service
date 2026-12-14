@@ -49,6 +49,10 @@ La colección ya usa la autorización **Bearer Token** con `{{key}}` como token,
 | `engine` | Every pair the service translates, with the model and the score of its route | `GET /v1/routes` | `translations:read` |
 | `engine` | The languages the service translates, each with the languages it translates into | `GET /v1/languages` | `translations:read` |
 | `engine` | The capacity of the translation engine: slots, threads, batch size, memory and models | `GET /v1/operations/engine` | `operations:read` |
+| `contracts` | The contract of this HTTP API, as JSON | `GET /v1/openapi.json` | `translations:read` |
+| `contracts` | The contract of this HTTP API, as YAML | `GET /v1/openapi.yaml` | `translations:read` |
+| `contracts` | The contract of the messages of the service, as JSON | `GET /v1/asyncapi.json` | `translations:read` |
+| `contracts` | The contract of the messages of the service, as YAML | `GET /v1/asyncapi.yaml` | `translations:read` |
 | `operations` | Work waiting and in progress, by job type | `GET /v1/operations/queue` | `operations:read` |
 | `operations` | Metrics of the service | `GET /v1/operations/metrics` | `operations:read` |
 | `operations` | The process is up | `GET /health/live` | Ninguno |
