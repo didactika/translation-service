@@ -116,7 +116,6 @@ All are read by `worker`. Each is a whole number, at least 1, except `RETENTION_
 | `RETENTION_AUDIT_DAYS` | `365` | Days the audit log is kept |
 | `RETENTION_MESSAGE_DAYS` | `7` | Days an event already published, or an order already handled, is kept |
 | `RETENTION_METRIC_DAYS` | `30` | Days the metrics of the messaging library are kept |
-| `RETENTION_DELETED_RECORD_DAYS` | `30` | Days a mark of a deleted record is kept after the deletion it records. This service currently writes no such marks |
 
 ### Events
 

@@ -77,7 +77,6 @@ The same images run with Docker Compose (`etc/compose/docker-compose.yaml`) and 
 | `operations` | `process_queue` | The jobs `TRANSLATION_PLAN`, `TRANSLATION_BLOCK`, `TRANSLATION_ASSEMBLY` and `RETENTION_CLEANUP` with their status, attempts, availability and lease. | `RETENTION_FINISHED_JOB_DAYS` or `RETENTION_FAILED_JOB_DAYS` |
 | `operations` | `engine_call` | Every call to the engine: route, result and `durationMs`, never the content. | `RETENTION_ENGINE_CALL_DAYS` |
 | `operations` | `audit_log` | Who asked for or canceled what, and every refusal. Never content, never a credential. | `RETENTION_AUDIT_DAYS` |
-| `operations` | `deleted_record` | Marks of deleted records, so a late message does not bring them back. | `RETENTION_DELETED_RECORD_DAYS` |
 | `resilientmq` | `inbox_events`, `outbox_events`, `metric_events` | Orders received, events to publish and metrics of the messaging library. | `RETENTION_MESSAGE_DAYS`, `RETENTION_METRIC_DAYS` |
 
 Only the table of applied migrations, `_prisma_migrations`, lives in `public`. Targets, blocks and results reference their request with `ON DELETE CASCADE`. Every move of status is a conditional `UPDATE` that appends to the history in the same statement. The fingerprint of a result is computed on its canonical JSON, because PostgreSQL reorders the keys of a `jsonb`.

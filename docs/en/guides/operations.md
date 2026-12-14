@@ -112,7 +112,6 @@ The worker queues a cleaning job for each kind of record every `RETENTION_INTERV
 | Audit log | After the entry | `RETENTION_AUDIT_DAYS` | 365 days |
 | Events already published and orders already handled | After they were written | `RETENTION_MESSAGE_DAYS` | 7 days |
 | Metrics of the messaging library | After they were written | `RETENTION_METRIC_DAYS` | 30 days |
-| Marks of deleted records; this service currently writes none | After the deletion they record | `RETENTION_DELETED_RECORD_DAYS` | 30 days |
 
 The content of a request is not on this list: it is deleted when the request ends.
 

@@ -43,6 +43,6 @@ Análisis: [README](../../../analysis/use-cases/operateService/README.md)
 | Tabla o entidad | Operación |
 | --- | --- |
 | `operations.process_queue` | lee, inserta `RETENTION_CLEANUP` y borra |
-| `operations.engine_call`, `audit_log`, `deleted_record` | lee y borra |
+| `operations.engine_call`, `audit_log` | lee y borra |
 | `translation.request`, `result` | borra lo que superó la retención |
 | `resilientmq.*` | borra lo que superó la retención |

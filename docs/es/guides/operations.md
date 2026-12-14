@@ -112,7 +112,6 @@ El `worker` pone en cola un trabajo de limpieza para cada tipo de registro cada 
 | Registro de auditoría | Después de la entrada | `RETENTION_AUDIT_DAYS` | 365 días |
 | Eventos ya publicados y órdenes ya tratadas | Después de escribirse | `RETENTION_MESSAGE_DAYS` | 7 días |
 | Métricas de la biblioteca de mensajería | Después de escribirse | `RETENTION_METRIC_DAYS` | 30 días |
-| Marcas de registros borrados; este servicio no escribe ninguna por ahora | Después del borrado que registran | `RETENTION_DELETED_RECORD_DAYS` | 30 días |
 
 El contenido de una solicitud no está en esta lista: se borra cuando la solicitud termina.
 
