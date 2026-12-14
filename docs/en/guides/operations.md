@@ -58,19 +58,19 @@ curl -H "authorization: Bearer svk_admin.…" https://translation.example.org/v1
 {
   "messaging": { "window_seconds": 3600, "published": 210, "consumed": 60, "retried": 0, "dead_lettered": 0, "reconnections": 0 },
   "queue": { "pending": 24, "processing": 5, "failed": 0 },
-  "outbound_calls": [{ "target": "engine", "total": 180, "failed": 1, "average_ms": 940 }]
+  "engine_calls": [{ "operation": "translate", "total": 180, "failed": 1, "average_ms": 940 }]
 }
 ```
 
-The figures cover the last hour. `messaging` counts what the subscriber and the publisher did on the bus, when `RESILIENTMQ_METRICS_ENABLED` is on; `queue` adds up the queue; `outbound_calls` counts the calls to the engine, those that failed and their average time. With the header `Accept: text/plain` the same figures come in the text format of Prometheus:
+The figures cover the last hour. `messaging` counts what the subscriber and the publisher did on the bus, when `RESILIENTMQ_METRICS_ENABLED` is on; `queue` adds up the queue; `engine_calls` counts the calls to the engine per `operation` (`translate`, `routes`, `capacity`), those that failed and their average time. With the header `Accept: text/plain` the same figures come in the text format of Prometheus:
 
 | Metric | Meaning |
 |---|---|
 | `service_messages_published_last_hour`, `service_messages_consumed_last_hour`, `service_messages_retried_last_hour`, `service_messages_dead_lettered_last_hour`, `service_messages_reconnections_last_hour` | The figures of `messaging` |
 | `service_queue_pending`, `service_queue_processing`, `service_queue_failed` | The figures of `queue` |
-| `service_outbound_calls_last_hour{target="engine"}` | Calls to the engine |
-| `service_outbound_calls_failed_last_hour{target="engine"}` | Calls to the engine that failed, including the refusals of a full engine |
-| `service_outbound_call_average_ms{target="engine"}` | Their average time, in milliseconds |
+| `service_engine_calls_last_hour{operation="…"}` | Calls to the engine |
+| `service_engine_calls_failed_last_hour{operation="…"}` | Calls to the engine that failed, including the refusals of a full engine |
+| `service_engine_call_average_ms{operation="…"}` | Their average time, in milliseconds |
 
 ### The metrics of the engine
 
@@ -108,7 +108,7 @@ The worker queues a cleaning job for each kind of record every `RETENTION_INTERV
 | Finished requests, with their languages | After they ended | `RETENTION_REQUEST_DAYS` | 30 days |
 | Jobs that completed, were skipped or canceled | After their last change | `RETENTION_FINISHED_JOB_DAYS` | 7 days |
 | Jobs that failed | After their last change | `RETENTION_FAILED_JOB_DAYS` | 30 days |
-| Log of the calls to the engine | After the call | `RETENTION_OUTBOUND_CALL_DAYS` | 30 days |
+| Log of the calls to the engine | After the call | `RETENTION_ENGINE_CALL_DAYS` | 30 days |
 | Audit log | After the entry | `RETENTION_AUDIT_DAYS` | 365 days |
 | Events already published and orders already handled | After they were written | `RETENTION_MESSAGE_DAYS` | 7 days |
 | Metrics of the messaging library | After they were written | `RETENTION_METRIC_DAYS` | 30 days |
@@ -123,7 +123,7 @@ The content of a request is not on this list: it is deleted when the request end
 | `notification_generated` events | None | Any arrives: a job ran out of attempts |
 | `retrying` blocks in the queue | Zero or few | They grow: the engine fails or does not answer. Each failed call spends an attempt, and a block that spends all of them fails its language with `engine_unavailable` |
 | `oldest_pending_seconds` of `TRANSLATION_BLOCK` | Seconds to a few minutes | It keeps growing: the engine cannot keep up. Add cores to the engine, or check `WORKER_CONCURRENCY` against its slots |
-| `failed` of `outbound_calls` | A small share of `total` | Most calls fail: the engine is full most of the time, or does not answer |
+| `failed` of `engine_calls` | A small share of `total` | Most calls fail: the engine is full most of the time, or does not answer |
 | `translation_engine_refused_full_total` | Grows slowly | Grows as fast as the calls: the workers ask for many more blocks than there are slots |
 | `translation_engine_broken_total` | Close to zero | It grows: some content does not translate; look at the languages that failed with `translation_broken` |
 | `/health/ready` of the API | `200` | `503`: the database does not answer |

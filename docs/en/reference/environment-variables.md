@@ -111,7 +111,7 @@ All are read by `worker`. Each is a whole number, at least 1, except `RETENTION_
 | `RETENTION_REQUEST_DAYS` | `30` | Days a finished request is kept, with its languages and history |
 | `RETENTION_FINISHED_JOB_DAYS` | `7` | Days a job that completed, was skipped or canceled is kept in the queue table |
 | `RETENTION_FAILED_JOB_DAYS` | `30` | Days a failed job is kept, to investigate it |
-| `RETENTION_OUTBOUND_CALL_DAYS` | `30` | Days the log of the calls to the engine is kept |
+| `RETENTION_ENGINE_CALL_DAYS` | `30` | Days the log of the calls to the engine is kept |
 | `RETENTION_AUDIT_DAYS` | `365` | Days the audit log is kept |
 | `RETENTION_MESSAGE_DAYS` | `7` | Days an event already published, or an order already handled, is kept |
 | `RETENTION_METRIC_DAYS` | `30` | Days the metrics of the messaging library are kept |

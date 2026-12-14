@@ -46,5 +46,5 @@ Análisis: [README](../../../analysis/use-cases/translateContent/README.md)
 | `translation.block` | inserta, actualiza y borra al final |
 | `translation.result` | inserta |
 | `operations.process_queue` | inserta y actualiza trabajos |
-| `operations.webservice_log` | inserta una fila por llamada |
+| `operations.engine_call` | inserta una fila por llamada |
 | `resilientmq.outbox_events` | inserta eventos |

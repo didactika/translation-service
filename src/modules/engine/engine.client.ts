@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { JobWebServiceStatus, type Prisma } from "@prisma/client";
+import { EngineCallStatus, type Prisma } from "@prisma/client";
 import { readFileSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
@@ -10,7 +10,7 @@ import type { EngineCapacity, EngineItem, EngineRoute, EngineTranslation, RawAns
 
 /**
  * The client of the translation engine (`engine/v1`). Every call is written
- * to `operations.webservice_log` with its duration and result, and every
+ * to `operations.engine_call` with its duration and result, and every
  * answer that is not a success becomes an {@link EngineError} that says what
  * the job should do.
  *
@@ -82,7 +82,7 @@ export class EngineClient {
             const answer = await this.send(method, path, body);
 
             if (answer.status >= 200 && answer.status < 300) {
-                this.log(operation, path, JobWebServiceStatus.completed, started, { status: answer.status });
+                this.log(operation, path, EngineCallStatus.completed, started, { status: answer.status });
 
                 return answer.body as T;
             }
@@ -93,7 +93,7 @@ export class EngineClient {
                 ? caught
                 : new EngineError("unavailable", "engine_unavailable", caught instanceof Error ? caught.message : String(caught), true);
 
-            this.log(operation, path, JobWebServiceStatus.failed, started, { code: error.code, kind: error.kind });
+            this.log(operation, path, EngineCallStatus.failed, started, { code: error.code, kind: error.kind });
 
             throw error;
         }
@@ -160,10 +160,10 @@ export class EngineClient {
         }
     }
 
-    private log(operation: string, path: string, status: JobWebServiceStatus, started: number, result: Prisma.InputJsonObject): void {
-        this.prisma.webserviceLog.create({
+    private log(operation: string, path: string, status: EngineCallStatus, started: number, result: Prisma.InputJsonObject): void {
+        this.prisma.engineCall.create({
             data: {
-                webserviceName: `engine.${operation}`,
+                operation,
                 status,
                 details: { request: { path }, result, durationMs: Date.now() - started },
             },

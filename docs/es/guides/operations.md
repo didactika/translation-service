@@ -58,19 +58,19 @@ curl -H "authorization: Bearer svk_admin.…" https://translation.example.org/v1
 {
   "messaging": { "window_seconds": 3600, "published": 210, "consumed": 60, "retried": 0, "dead_lettered": 0, "reconnections": 0 },
   "queue": { "pending": 24, "processing": 5, "failed": 0 },
-  "outbound_calls": [{ "target": "engine", "total": 180, "failed": 1, "average_ms": 940 }]
+  "engine_calls": [{ "operation": "translate", "total": 180, "failed": 1, "average_ms": 940 }]
 }
 ```
 
-Las cifras cubren la última hora. `messaging` cuenta lo que han hecho en el bus el `subscriber` y el `publisher`, cuando `RESILIENTMQ_METRICS_ENABLED` está activado; `queue` suma la cola; `outbound_calls` cuenta las llamadas al motor, las que han fallado y su tiempo medio. Con la cabecera `Accept: text/plain`, las mismas cifras llegan en el formato de texto de Prometheus:
+Las cifras cubren la última hora. `messaging` cuenta lo que han hecho en el bus el `subscriber` y el `publisher`, cuando `RESILIENTMQ_METRICS_ENABLED` está activado; `queue` suma la cola; `engine_calls` cuenta las llamadas al motor por `operation` (`translate`, `routes`, `capacity`), las que han fallado y su tiempo medio. Con la cabecera `Accept: text/plain`, las mismas cifras llegan en el formato de texto de Prometheus:
 
 | Métrica | Significado |
 |---|---|
 | `service_messages_published_last_hour`, `service_messages_consumed_last_hour`, `service_messages_retried_last_hour`, `service_messages_dead_lettered_last_hour`, `service_messages_reconnections_last_hour` | Las cifras de `messaging` |
 | `service_queue_pending`, `service_queue_processing`, `service_queue_failed` | Las cifras de `queue` |
-| `service_outbound_calls_last_hour{target="engine"}` | Llamadas al motor |
-| `service_outbound_calls_failed_last_hour{target="engine"}` | Llamadas al motor que han fallado, incluidos los rechazos de un motor lleno |
-| `service_outbound_call_average_ms{target="engine"}` | Su tiempo medio, en milisegundos |
+| `service_engine_calls_last_hour{operation="…"}` | Llamadas al motor |
+| `service_engine_calls_failed_last_hour{operation="…"}` | Llamadas al motor que han fallado, incluidos los rechazos de un motor lleno |
+| `service_engine_call_average_ms{operation="…"}` | Su tiempo medio, en milisegundos |
 
 ### Las métricas del motor
 
@@ -108,7 +108,7 @@ El `worker` pone en cola un trabajo de limpieza para cada tipo de registro cada 
 | Solicitudes terminadas, con sus idiomas | Después de terminar | `RETENTION_REQUEST_DAYS` | 30 días |
 | Trabajos completados, omitidos o cancelados | Después de su último cambio | `RETENTION_FINISHED_JOB_DAYS` | 7 días |
 | Trabajos fallidos | Después de su último cambio | `RETENTION_FAILED_JOB_DAYS` | 30 días |
-| Registro de las llamadas al motor | Después de la llamada | `RETENTION_OUTBOUND_CALL_DAYS` | 30 días |
+| Registro de las llamadas al motor | Después de la llamada | `RETENTION_ENGINE_CALL_DAYS` | 30 días |
 | Registro de auditoría | Después de la entrada | `RETENTION_AUDIT_DAYS` | 365 días |
 | Eventos ya publicados y órdenes ya tratadas | Después de escribirse | `RETENTION_MESSAGE_DAYS` | 7 días |
 | Métricas de la biblioteca de mensajería | Después de escribirse | `RETENTION_METRIC_DAYS` | 30 días |
@@ -123,7 +123,7 @@ El contenido de una solicitud no está en esta lista: se borra cuando la solicit
 | Eventos `notification_generated` | Ninguno | Llega alguno: un trabajo ha agotado sus intentos |
 | Bloques `retrying` en la cola | Cero o pocos | Aumentan: el motor falla o no responde. Cada llamada fallida gasta un intento, y un bloque que los gasta todos hace fallar su idioma con `engine_unavailable` |
 | `oldest_pending_seconds` de `TRANSLATION_BLOCK` | De segundos a unos pocos minutos | No deja de crecer: el motor no da abasto. Añada núcleos al motor o revise `WORKER_CONCURRENCY` frente a sus ranuras |
-| `failed` de `outbound_calls` | Una parte pequeña de `total` | Falla la mayoría de las llamadas: el motor está lleno casi siempre o no responde |
+| `failed` de `engine_calls` | Una parte pequeña de `total` | Falla la mayoría de las llamadas: el motor está lleno casi siempre o no responde |
 | `translation_engine_refused_full_total` | Crece despacio | Crece tan rápido como las llamadas: los workers piden muchos más bloques que ranuras hay |
 | `translation_engine_broken_total` | Cerca de cero | Crece: algún contenido no se traduce; revise los idiomas que fallaron con `translation_broken` |
 | `/health/ready` de la API | `200` | `503`: la base de datos no responde |

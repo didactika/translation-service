@@ -96,7 +96,7 @@ Los navegadores solo pueden llamar a la API desde los orígenes enumerados en `C
 | Los resultados | `RESULT_RETENTION_HOURS` después de terminar cada idioma (siete días por defecto), o hasta una cancelación |
 | La solicitud sin su contenido | `RETENTION_REQUEST_DAYS` después de terminar (30 días) |
 | El registro de auditoría: quién pidió o canceló qué traducción, y cada llamada rechazada | `RETENTION_AUDIT_DAYS` (365 días) |
-| El registro de las llamadas al motor: duración y resultado, no el contenido | `RETENTION_OUTBOUND_CALL_DAYS` (30 días) |
+| El registro de las llamadas al motor: duración y resultado, no el contenido | `RETENTION_ENGINE_CALL_DAYS` (30 días) |
 
 `POST /v1/translate` no guarda nada.
 
