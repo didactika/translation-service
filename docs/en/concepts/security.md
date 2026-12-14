@@ -96,7 +96,7 @@ Browsers may call the API only from the origins listed in `CORS_ORIGINS`; by def
 | The results | `RESULT_RETENTION_HOURS` after each language was done (seven days by default), or until a cancellation |
 | The request without its content | `RETENTION_REQUEST_DAYS` after it ended (30 days) |
 | The audit log: who asked for or canceled which translation, and every refused call | `RETENTION_AUDIT_DAYS` (365 days) |
-| The log of the calls to the engine: duration and result, not the content | `RETENTION_OUTBOUND_CALL_DAYS` (30 days) |
+| The log of the calls to the engine: duration and result, not the content | `RETENTION_ENGINE_CALL_DAYS` (30 days) |
 
 `POST /v1/translate` stores nothing.
 

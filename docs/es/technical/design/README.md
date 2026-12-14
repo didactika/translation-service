@@ -75,7 +75,7 @@ Las mismas imágenes se ejecutan con Docker Compose (`etc/compose/docker-compose
 | `translation` | `block` | Cada bloque en curso: su idioma de origen, las posiciones de sus piezas y, al terminar, sus traducciones y su ruta. | El montaje de su idioma, un fallo o una cancelación |
 | `translation` | `result` | El contenido en un idioma, con su huella, tamaño, rutas y tiempo de cálculo. | `RESULT_RETENTION_HOURS` después de terminar, o una cancelación |
 | `operations` | `process_queue` | Los trabajos `TRANSLATION_PLAN`, `TRANSLATION_BLOCK`, `TRANSLATION_ASSEMBLY` y `RETENTION_CLEANUP` con su estado, intentos, disponibilidad y reserva. | `RETENTION_FINISHED_JOB_DAYS` o `RETENTION_FAILED_JOB_DAYS` |
-| `operations` | `webservice_log` | Cada llamada al motor: ruta, resultado y `durationMs`, nunca el contenido. | `RETENTION_OUTBOUND_CALL_DAYS` |
+| `operations` | `engine_call` | Cada llamada al motor: ruta, resultado y `durationMs`, nunca el contenido. | `RETENTION_ENGINE_CALL_DAYS` |
 | `operations` | `audit_log` | Quién pidió o canceló qué, y cada rechazo. Nunca contenido ni credenciales. | `RETENTION_AUDIT_DAYS` |
 | `operations` | `deleted_record` | Marcas de registros borrados, para que un mensaje tardío no los resucite. | `RETENTION_DELETED_RECORD_DAYS` |
 | `resilientmq` | `inbox_events`, `outbox_events`, `metric_events` | Órdenes recibidas, eventos por publicar y métricas de la librería de mensajería. | `RETENTION_MESSAGE_DAYS`, `RETENTION_METRIC_DAYS` |

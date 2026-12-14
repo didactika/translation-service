@@ -34,16 +34,16 @@ describe("the background work", () => {
         const kept = "0d0f4a8e-3c55-4a43-9d57-6f6a1b2c3d4e";
 
         await prisma.processQueue.create({ data: { type: ProcessType.TRANSLATION_PLAN, status: ProcessStatus.COMPLETED, details: { requestUuid: kept }, updatedAt: old } });
-        await prisma.webserviceLog.create({ data: { webserviceName: "engine.translate", status: "completed", createdAt: old } });
+        await prisma.engineCall.create({ data: { operation: "translate", status: "completed", createdAt: old } });
         await prisma.auditLog.create({ data: { subject: "key:admin", action: "request_translation", target: "translation", result: "ok", createdAt: old } });
         await prisma.request.create({ data: request(REQUEST_UUID, "COMPLETED", old) });
         await prisma.request.create({ data: request(kept, "COMPLETED", new Date()) });
         await prisma.result.create({ data: { requestUuid: kept, language: "en", content: {}, itemCount: 0, sha256: "0".repeat(64), bytes: 2, routes: [], computeMs: 0, expiresAt: old } });
-        await prisma.processQueue.createMany({ data: ["finished_job", "outbound_call", "audit_entry", "result", "request"].map((target) => ({ type: ProcessType.RETENTION_CLEANUP, status: ProcessStatus.PENDING, details: { target } })) });
+        await prisma.processQueue.createMany({ data: ["finished_job", "engine_call", "audit_entry", "result", "request"].map((target) => ({ type: ProcessType.RETENTION_CLEANUP, status: ProcessStatus.PENDING, details: { target } })) });
 
         await drainQueue(app, [ProcessType.RETENTION_CLEANUP]);
 
-        expect(await prisma.webserviceLog.count()).toBe(0);
+        expect(await prisma.engineCall.count()).toBe(0);
         expect(await prisma.auditLog.count({ where: { createdAt: old } })).toBe(0);
         expect(await prisma.processQueue.count({ where: { type: ProcessType.TRANSLATION_PLAN } })).toBe(0);
         expect(await prisma.result.count()).toBe(0);

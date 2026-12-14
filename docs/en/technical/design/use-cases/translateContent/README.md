@@ -46,5 +46,5 @@ Analysis: [README](../../../analysis/use-cases/translateContent/README.md)
 | `translation.block` | insert, update, delete at the end |
 | `translation.result` | insert |
 | `operations.process_queue` | insert and update jobs |
-| `operations.webservice_log` | insert one row per call |
+| `operations.engine_call` | insert one row per call |
 | `resilientmq.outbox_events` | insert events |

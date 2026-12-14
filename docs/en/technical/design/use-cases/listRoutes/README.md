@@ -37,4 +37,4 @@ Analysis: [README](../../../analysis/use-cases/listRoutes/README.md)
 
 | Table or entity | Operation |
 | --- | --- |
-| `operations.webservice_log` | insert the call to the engine |
+| `operations.engine_call` | insert the call to the engine |
