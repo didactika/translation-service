@@ -134,6 +134,7 @@ Todas las lee el `worker`. Cada una es un número entero, como mínimo 1, salvo 
 | `EVENT_EXCHANGE` | `events` | `publisher`, `subscriber` | Los mismos caracteres que `EVENT_NAMESPACE` | El exchange de tipo topic de las órdenes y los eventos |
 | `PUBLISH_INTERVAL_MS` | `2000` | `publisher` | Número entero, como mínimo 100 | Con qué frecuencia lee el `publisher` la bandeja de salida. Redúzcala para que los eventos lleguen antes |
 | `PUBLISH_BATCH_SIZE` | `100` | `publisher` | 1 a 10000 | Eventos enviados por cada lectura de la bandeja de salida |
+| `OUTBOX_ORDER_RETRY_MS` | `60000` | `publisher` | 1000 o más | Espera antes de volver a enviar una orden cuyo receptor aún no tiene cola. Un hecho del servicio que nadie escucha no se vuelve a enviar: cuenta como publicado |
 | `RESILIENTMQ_METRICS_ENABLED` | `true` | `publisher`, `subscriber` | `true`, `false` | Conservar las cifras de la biblioteca de mensajería que muestra `GET /v1/operations/metrics` |
 | `ORDER_QUEUE` | `translation.orders` | `subscriber` | Los mismos caracteres que `EVENT_NAMESPACE` | Cola de la que se leen las órdenes |
 | `ORDER_RETRY_QUEUE` | `<ORDER_QUEUE>.retry` | `subscriber` | Los mismos caracteres que `EVENT_NAMESPACE` | Cola en la que una orden espera `ORDER_RETRY_DELAY_MS` antes de volver a intentarse |
