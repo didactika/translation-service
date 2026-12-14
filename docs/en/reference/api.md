@@ -15,7 +15,7 @@ The HTTP API is version 1, under `/v1`, plus two health routes. The [OpenAPI doc
 | Identifiers | Every identifier that is a uuid is called `uuid`; no internal database identifier is ever returned |
 | Times | ISO 8601 in UTC with milliseconds, such as `2026-12-11T09:00:01.000Z`; segment times in whole milliseconds |
 | Language codes | Two or three lower-case letters, ISO 639-1 where it exists, with an optional region: `es`, `pt-br` |
-| Lists | Paged with a cursor: `limit` and `cursor` in, `items` and `next_cursor` out |
+| Lists | HAL, as @didactika/prisma-autoread writes it: `page`, `limit` or `cursor` in; `data`, `pagination` and `_links` out |
 | Errors | `application/problem+json` with a stable `code`; see [Errors](page:reference/errors) |
 | Limits | `RATE_LIMIT_PER_MINUTE` calls per identity; above it, `429 rate_limited` |
 | Headers of every answer | `cache-control: no-store`, `x-content-type-options: nosniff`, `referrer-policy: no-referrer` and a restrictive `content-security-policy` |
@@ -59,10 +59,11 @@ The same body as the order `translate_content`, without its envelope.
 |---|---|
 | `status` | `queued`, `planning`, `translating`, `completed`, `failed` or `canceled` |
 | `reference` | Exactly this `request.reference` |
+| `page` | The page, from 1; 1 by default; not with `cursor` |
 | `limit` | 1 to 200; 50 by default |
-| `cursor` | The `next_cursor` of the previous page |
+| `cursor` | The `pagination.nextCursor` of the previous page; not with `page` |
 
-Answers `200` with `items`, the translations of the page, and `next_cursor`, `null` on the last page.
+Answers `200` in HAL: `data`, the translations of the page; `pagination`, with `page`, `limit`, `total`, `totalPages`, `hasNext`, `hasPrev` and, by cursor, `nextCursor`; and `_links`, with `self`, `first`, `last`, `prev` and `next` by page, or `self` and `next` by cursor. `page` with `cursor` answers `400 invalid_request`.
 
 ### `GET /v1/translations/{uuid}`
 

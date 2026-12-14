@@ -68,14 +68,17 @@ curl -H "authorization: Bearer svk_ingest.…" \
 |---|---|
 | `status` | Solo las traducciones en este estado |
 | `reference` | Solo las traducciones con este `request.reference`, exacto |
+| `page` | La página, desde 1; 1 por defecto |
 | `limit` | El tamaño de la página, de 1 a 200; 50 por defecto |
-| `cursor` | El `next_cursor` de la página anterior |
+| `cursor` | El `pagination.nextCursor` de la página anterior, para leer por cursor en lugar de por página |
 
-Las más recientes aparecen primero. La respuesta tiene `items`, cada uno una traducción como la anterior, y `next_cursor`. Para leer la página siguiente, repita la llamada con `cursor` igual a `next_cursor`; en la última página, `next_cursor` es `null`.
+Las más recientes aparecen primero. La respuesta es HAL, como la escribe @didactika/prisma-autoread: `data`, cada uno una traducción como la anterior; `pagination` (`page`, `limit`, `total`, `totalPages`, `hasNext`, `hasPrev`); y `_links`. Siga `_links.next` hasta que desaparezca, o pida cualquier página con `page`; los enlaces conservan los filtros.
+
+Para leer una lista que sigue creciendo sin saltarse ni repetir traducciones, léala por cursor: envíe `cursor` en lugar de `page` (vacío en la primera llamada), y la respuesta trae `pagination.nextCursor` y un enlace `next` hasta la última página. `page` junto con `cursor` responde `400`.
 
 ```json
 {
-  "items": [
+  "data": [
     {
       "uuid": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
       "reference": "course-2026/unit-01",
@@ -96,7 +99,12 @@ Las más recientes aparecen primero. La respuesta tiene `items`, cada uno una tr
       "finished_at": "2026-12-11T09:00:04.210Z"
     }
   ],
-  "next_cursor": null
+  "pagination": { "page": 1, "limit": 50, "total": 1, "totalPages": 1, "hasNext": false, "hasPrev": false },
+  "_links": {
+    "self": { "href": "https://translation.example.org/v1/translations?status=completed&reference=course-2026/unit-01&limit=50" },
+    "first": { "href": "https://translation.example.org/v1/translations?status=completed&reference=course-2026/unit-01&page=1&limit=50" },
+    "last": { "href": "https://translation.example.org/v1/translations?status=completed&reference=course-2026/unit-01&page=1&limit=50" }
+  }
 }
 ```
 

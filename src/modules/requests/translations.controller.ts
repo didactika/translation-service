@@ -1,5 +1,6 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Res } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, Res } from "@nestjs/common";
 import { RequestSource } from "@prisma/client";
+import { HalPages } from "../../shared/http/hal-pages";
 import { CurrentIdentity, RequireScope } from "../auth/auth.decorators";
 import { AuditService } from "../audit/audit.service";
 import { ImmediateTranslationSchema, LanguageCodeSchema, ResultQuerySchema, TranslationBodySchema, TranslationListQuerySchema } from "./request.schemas";
@@ -9,6 +10,8 @@ import type { ImmediateResult } from "../../types/requests/immediate-translation
 import { RequestsService } from "./requests.service";
 import type { Identity } from "../../types/auth/identity.types";
 import type { ReplyLike } from "../../types/http/http.types";
+import type { HalPage } from "../../types/http/hal.types";
+import type { RequestLike } from "../../types/http/problem.types";
 
 /**
  * `/v1/translations`: the same requests as the orders, and the reading of their
@@ -21,6 +24,7 @@ export class TranslationsController {
         private readonly requests: RequestsService,
         private readonly immediate: ImmediateTranslationService,
         private readonly audit: AuditService,
+        private readonly hal: HalPages,
     ) {}
 
     /**
@@ -48,12 +52,13 @@ export class TranslationsController {
      *
      * @param identity - Who asks.
      * @param query - Filters and page.
-     * @returns One page.
+     * @param request - The request, whose address the links repeat.
+     * @returns One page in HAL.
      */
     @Get("translations")
     @RequireScope("translations:read")
-    public async list(@CurrentIdentity() identity: Identity, @Query() query: unknown): Promise<{ items: TranslationView[]; next_cursor: string | null }> {
-        return await this.requests.list(TranslationsController.requester(identity), TranslationListQuerySchema.parse(query));
+    public async list(@CurrentIdentity() identity: Identity, @Query() query: unknown, @Req() request: RequestLike): Promise<HalPage<TranslationView>> {
+        return this.hal.page(await this.requests.list(TranslationsController.requester(identity), TranslationListQuerySchema.parse(query)), request.url ?? "/v1/translations");
     }
 
     /**

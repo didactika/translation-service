@@ -15,7 +15,7 @@ La API HTTP es la versión 1, bajo `/v1`, más dos rutas de estado de salud. El 
 | Identificadores | Todo identificador que es un uuid se llama `uuid`; nunca se devuelve un identificador interno de la base de datos |
 | Tiempos | ISO 8601 en UTC con milisegundos, como `2026-12-11T09:00:01.000Z`; los tiempos de los segmentos, en milisegundos enteros |
 | Códigos de idioma | Dos o tres letras minúsculas, ISO 639-1 cuando existe, con una región opcional: `es`, `pt-br` |
-| Listas | Paginadas con un cursor: `limit` y `cursor` de entrada, `items` y `next_cursor` de salida |
+| Listas | HAL, como las escribe @didactika/prisma-autoread: `page`, `limit` o `cursor` de entrada; `data`, `pagination` y `_links` de salida |
 | Errores | `application/problem+json` con un `code` estable; véase [Errores](page:reference/errors) |
 | Límites | `RATE_LIMIT_PER_MINUTE` llamadas por identidad; por encima, `429 rate_limited` |
 | Cabeceras de todas las respuestas | `cache-control: no-store`, `x-content-type-options: nosniff`, `referrer-policy: no-referrer` y una `content-security-policy` restrictiva |
@@ -59,10 +59,11 @@ El mismo cuerpo que la orden `translate_content`, sin su sobre.
 |---|---|
 | `status` | `queued`, `planning`, `translating`, `completed`, `failed` o `canceled` |
 | `reference` | Exactamente este `request.reference` |
+| `page` | La página, desde 1; 1 por defecto; no junto con `cursor` |
 | `limit` | 1 a 200; 50 por defecto |
-| `cursor` | El `next_cursor` de la página anterior |
+| `cursor` | El `pagination.nextCursor` de la página anterior; no junto con `page` |
 
-Responde `200` con `items`, las traducciones de la página, y `next_cursor`, `null` en la última página.
+Responde `200` en HAL: `data`, las traducciones de la página; `pagination`, con `page`, `limit`, `total`, `totalPages`, `hasNext`, `hasPrev` y, por cursor, `nextCursor`; y `_links`, con `self`, `first`, `last`, `prev` y `next` por página, o `self` y `next` por cursor. `page` junto con `cursor` responde `400 invalid_request`.
 
 ### `GET /v1/translations/{uuid}`
 

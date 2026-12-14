@@ -68,14 +68,17 @@ curl -H "authorization: Bearer svk_ingest.…" \
 |---|---|
 | `status` | Only the translations in this status |
 | `reference` | Only the translations with this `request.reference`, exactly |
+| `page` | The page, from 1; 1 by default |
 | `limit` | The size of the page, from 1 to 200; 50 by default |
-| `cursor` | The `next_cursor` of the previous page |
+| `cursor` | The `pagination.nextCursor` of the previous page, to read by cursor instead of by page |
 
-The newest come first. The answer has `items`, each one a translation as above, and `next_cursor`. To read the next page, repeat the call with `cursor` set to `next_cursor`; on the last page `next_cursor` is `null`.
+The newest come first. The answer is HAL, as @didactika/prisma-autoread writes it: `data`, each one a translation as above; `pagination` (`page`, `limit`, `total`, `totalPages`, `hasNext`, `hasPrev`); and `_links`. Follow `_links.next` until it is gone, or ask for any page with `page`; the links keep the filters.
+
+To read a list that keeps growing without skipping or repeating translations, read it by cursor: send `cursor` instead of `page` (empty on the first call), and the answer carries `pagination.nextCursor` and a `next` link until the last page. `page` with `cursor` answers `400`.
 
 ```json
 {
-  "items": [
+  "data": [
     {
       "uuid": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11",
       "reference": "course-2026/unit-01",
@@ -96,7 +99,12 @@ The newest come first. The answer has `items`, each one a translation as above, 
       "finished_at": "2026-12-11T09:00:04.210Z"
     }
   ],
-  "next_cursor": null
+  "pagination": { "page": 1, "limit": 50, "total": 1, "totalPages": 1, "hasNext": false, "hasPrev": false },
+  "_links": {
+    "self": { "href": "https://translation.example.org/v1/translations?status=completed&reference=course-2026/unit-01&limit=50" },
+    "first": { "href": "https://translation.example.org/v1/translations?status=completed&reference=course-2026/unit-01&page=1&limit=50" },
+    "last": { "href": "https://translation.example.org/v1/translations?status=completed&reference=course-2026/unit-01&page=1&limit=50" }
+  }
 }
 ```
 

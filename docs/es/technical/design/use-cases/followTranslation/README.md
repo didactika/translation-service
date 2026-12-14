@@ -32,7 +32,7 @@ Análisis: [README](../../../analysis/use-cases/followTranslation/README.md)
 | Operación | Entrada | Salida | Errores |
 | --- | --- | --- | --- |
 | `GET /v1/translations/{uuid}` | uuid | `200` la solicitud y sus destinos | `401`, `403`, `404` |
-| `GET /v1/translations` | `status`, `reference`, `limit`, `cursor` | `200` `items`, `next_cursor` | `400`, `401`, `403` |
+| `GET /v1/translations` | `status`, `reference`, `page`, `limit`, `cursor` | `200` HAL: `data`, `pagination`, `_links` | `400`, `401`, `403` |
 
 ## Datos que toca
 
