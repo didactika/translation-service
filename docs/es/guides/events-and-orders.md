@@ -74,7 +74,7 @@ Las solicitudes que llegan como órdenes pertenecen a la identidad `order`. A tr
 | El mismo mensaje se entrega dos veces | Se registra en una bandeja de entrada al llegar, y una entrega repetida no hace nada dos veces |
 | La orden no cumple su esquema | Se confirma y se registra, sin reintentarla nunca: volvería a fallar de la misma forma |
 | Su firma o un campo sellado no supera las comprobaciones | Se confirma y se registra como rechazada, con el motivo, sin reintentarla nunca, y ningún evento la responde. Véase la sección sobre cómo firmar y comprobar los mensajes, más abajo |
-| La orden no puede guardarse, por ejemplo porque la base de datos no responde | Va a la cola `<ORDER_QUEUE>.retry` y vuelve al cabo de `ORDER_RETRY_DELAY_MS` (10 segundos). Tras `ORDER_MAX_ATTEMPTS` intentos (5) va a `<ORDER_QUEUE>.dead` |
+| La orden no puede guardarse, por ejemplo porque la base de datos no responde | Va a la cola `ORDER_RETRY_QUEUE` (`<ORDER_QUEUE>.retry` por defecto) y vuelve al cabo de `ORDER_RETRY_DELAY_MS` (10 segundos). Tras `ORDER_MAX_ATTEMPTS` intentos (5) va a `ORDER_DEAD_LETTER_QUEUE` (`<ORDER_QUEUE>.dead` por defecto) |
 
 El `subscriber` lee de `ORDER_QUEUE` (`translation.orders` por defecto), enlazada al exchange con una clave de enrutamiento exacta por orden, y toma hasta `ORDER_PREFETCH` órdenes a la vez (16).
 

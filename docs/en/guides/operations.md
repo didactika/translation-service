@@ -127,14 +127,14 @@ The content of a request is not on this list: it is deleted when the request end
 | `translation_engine_refused_full_total` | Grows slowly | Grows as fast as the calls: the workers ask for many more blocks than there are slots |
 | `translation_engine_broken_total` | Close to zero | It grows: some content does not translate; look at the languages that failed with `translation_broken` |
 | `/health/ready` of the API | `200` | `503`: the database does not answer |
-| `dead_lettered` of `messaging` | Zero | Above zero: orders could not be stored after `ORDER_MAX_ATTEMPTS`; they are in `<ORDER_QUEUE>.dead` |
+| `dead_lettered` of `messaging` | Zero | Above zero: orders could not be stored after `ORDER_MAX_ATTEMPTS`; they are in `ORDER_DEAD_LETTER_QUEUE` (`<ORDER_QUEUE>.dead` by default) |
 
 ### Alerts
 
 - Send every `notification_generated` to whoever runs the service. Its `details` name the job, the request, the language, the block, the reason and the attempts.
 - Alert when the API is not ready for more than a few minutes.
 - Alert when `retrying` blocks stay above zero for several minutes: the engine is failing. With the default 10 attempts, the waits between the attempts of a block (up to 2, 4, 8 … 512 seconds) add up to about 8.5 minutes on average and at most about 17 minutes before its language fails with `engine_unavailable`.
-- Alert when the queue `<ORDER_QUEUE>.dead` of RabbitMQ is not empty.
+- Alert when the queue `ORDER_DEAD_LETTER_QUEUE` (`<ORDER_QUEUE>.dead` by default) of RabbitMQ is not empty.
 
 ## Audit
 

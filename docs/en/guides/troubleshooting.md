@@ -48,7 +48,7 @@ Find the symptom in the tables, then read the short explanation below them when 
 | Events are published but your queue gets nothing | Your queue is bound to other routing keys or another exchange | Bind it to `<EVENT_NAMESPACE>.<name>` on `EVENT_EXCHANGE` |
 | Orders are not taken | The AMQP property `type` of the message is missing or is not the routing key, or the routing key is wrong | Set `type` to the routing key, such as `translation.translate_content` |
 | Orders are taken but nothing happens | The order does not follow its schema; the subscriber logs `Ignored the order` with the reason | Correct the order; `request.uuid` is required |
-| Orders end in `<ORDER_QUEUE>.dead` | They could not be stored `ORDER_MAX_ATTEMPTS` times, usually because the database did not answer | Fix the database, then publish them again |
+| Orders end in `ORDER_DEAD_LETTER_QUEUE` (`<ORDER_QUEUE>.dead` by default) | They could not be stored `ORDER_MAX_ATTEMPTS` times, usually because the database did not answer | Fix the database, then publish them again |
 
 ### Blocks that fail because of the engine
 
@@ -65,7 +65,7 @@ Once the cause is fixed, the blocks that still have attempts go on by themselves
 
 ## Rejected messages
 
-An order refused by the checks of its signature or of its sealed fields is acknowledged and never retried, so it does not reach `.dead` and no event answers it: the requester of a rejected `translate_content` receives nothing. The only trace is a warning in the log of the subscriber, `Rejected the message <type> <id>: <reason>`. Find the reason in the table.
+An order refused by the checks of its signature or of its sealed fields is acknowledged and never retried, so it does not reach `ORDER_DEAD_LETTER_QUEUE` and no event answers it: the requester of a rejected `translate_content` receives nothing. The only trace is a warning in the log of the subscriber, `Rejected the message <type> <id>: <reason>`. Find the reason in the table.
 
 | Reason in the log | Cause | What to check |
 |---|---|---|
