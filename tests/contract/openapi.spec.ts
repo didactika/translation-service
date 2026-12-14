@@ -95,6 +95,11 @@ describe("the OpenAPI contract", () => {
         await call("POST", "/v1/translate", "/v1/translate", admin, { source_language: "es", target_language: "en", texts: ["Guardar"] });
         await call("GET", "/v1/routes", "/v1/routes", reader);
         await call("GET", "/v1/languages", "/v1/languages", reader);
+        for (const document of ["openapi.json", "openapi.yaml", "asyncapi.json", "asyncapi.yaml"]) {
+            await call("GET", `/v1/${document}`, `/v1/${document}`, reader);
+            await call("GET", `/v1/${document}`, `/v1/${document}`, null);
+        }
+
         await call("GET", "/v1/operations/engine", "/v1/operations/engine", admin);
         await call("GET", "/v1/operations/engine", "/v1/operations/engine", reader);
         await call("GET", "/v1/operations/queue", "/v1/operations/queue", admin);
