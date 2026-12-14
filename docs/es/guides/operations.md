@@ -127,14 +127,14 @@ El contenido de una solicitud no está en esta lista: se borra cuando la solicit
 | `translation_engine_refused_full_total` | Crece despacio | Crece tan rápido como las llamadas: los workers piden muchos más bloques que ranuras hay |
 | `translation_engine_broken_total` | Cerca de cero | Crece: algún contenido no se traduce; revise los idiomas que fallaron con `translation_broken` |
 | `/health/ready` de la API | `200` | `503`: la base de datos no responde |
-| `dead_lettered` de `messaging` | Cero | Por encima de cero: hay órdenes que no se pudieron guardar tras `ORDER_MAX_ATTEMPTS`; están en `<ORDER_QUEUE>.dead` |
+| `dead_lettered` de `messaging` | Cero | Por encima de cero: hay órdenes que no se pudieron guardar tras `ORDER_MAX_ATTEMPTS`; están en `ORDER_DEAD_LETTER_QUEUE` (`<ORDER_QUEUE>.dead` por defecto) |
 
 ### Alertas
 
 - Envíe cada `notification_generated` a quien opere el servicio. Su `details` indica el trabajo, la solicitud, el idioma, el bloque, el motivo y los intentos.
 - Alerte cuando la API no esté lista durante más de unos minutos.
 - Alerte cuando los bloques `retrying` sigan por encima de cero durante varios minutos: el motor está fallando. Con los 10 intentos predeterminados, las esperas entre los intentos de un bloque (hasta 2, 4, 8 … 512 segundos) suman de media unos 8.5 minutos y como máximo unos 17 minutos antes de que su idioma falle con `engine_unavailable`.
-- Alerte cuando la cola `<ORDER_QUEUE>.dead` de RabbitMQ no esté vacía.
+- Alerte cuando la cola `ORDER_DEAD_LETTER_QUEUE` (`<ORDER_QUEUE>.dead` por defecto) de RabbitMQ no esté vacía.
 
 ## Auditoría
 

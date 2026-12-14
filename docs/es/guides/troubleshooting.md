@@ -48,7 +48,7 @@ Busque el síntoma en las tablas y, cuando la haya, lea la breve explicación qu
 | Los eventos se publican, pero su cola no recibe nada | Su cola está enlazada a otras claves de enrutamiento o a otro exchange | Enlazarla a `<EVENT_NAMESPACE>.<name>` en `EVENT_EXCHANGE` |
 | Las órdenes no se recogen | Falta la propiedad AMQP `type` del mensaje o no es la clave de enrutamiento, o la clave de enrutamiento es incorrecta | Fijar `type` con la clave de enrutamiento, como `translation.translate_content` |
 | Las órdenes se recogen pero no ocurre nada | La orden no cumple su esquema; el `subscriber` registra `Ignored the order` con el motivo | Corregir la orden; `request.uuid` es obligatorio |
-| Las órdenes acaban en `<ORDER_QUEUE>.dead` | No se pudieron guardar `ORDER_MAX_ATTEMPTS` veces, normalmente porque la base de datos no respondía | Arreglar la base de datos y volver a publicarlas |
+| Las órdenes acaban en `ORDER_DEAD_LETTER_QUEUE` (`<ORDER_QUEUE>.dead` por defecto) | No se pudieron guardar `ORDER_MAX_ATTEMPTS` veces, normalmente porque la base de datos no respondía | Arreglar la base de datos y volver a publicarlas |
 
 ### Bloques que fallan por culpa del motor
 
@@ -65,7 +65,7 @@ Una vez corregida la causa, los bloques a los que aún les quedan intentos conti
 
 ## Mensajes rechazados
 
-Una orden que no supera las comprobaciones de su firma o de sus campos sellados se confirma y nunca se reintenta, de modo que no llega a `.dead` y ningún evento la responde: el solicitante de un `translate_content` rechazado no recibe nada. El único rastro es una advertencia en el registro del `subscriber`, `Rejected the message <type> <id>: <reason>`. Busque el motivo en la tabla.
+Una orden que no supera las comprobaciones de su firma o de sus campos sellados se confirma y nunca se reintenta, de modo que no llega a `ORDER_DEAD_LETTER_QUEUE` y ningún evento la responde: el solicitante de un `translate_content` rechazado no recibe nada. El único rastro es una advertencia en el registro del `subscriber`, `Rejected the message <type> <id>: <reason>`. Busque el motivo en la tabla.
 
 | Motivo en el registro | Causa | Qué revisar |
 |---|---|---|
