@@ -114,7 +114,7 @@ Después, abra **Read the result of one target language**. Fije las variables de
 
 ## 8. Enumerar, cancelar y observar el servicio
 
-**List translations, newest first** tiene cuatro parámetros de consulta, `limit`, `cursor`, `status` y `reference`, todos desactivados y con valores de ejemplo. Marque solo los que use y fije sus valores: un valor de ejemplo que se deja marcado filtra la lista por ese valor, o la empieza en el lugar equivocado.
+**List translations, newest first** tiene cinco parámetros de consulta, `page`, `limit`, `cursor`, `status` y `reference`, todos desactivados y con valores de ejemplo. Marque solo los que use, nunca `page` junto con `cursor`, y fije sus valores: un valor de ejemplo que se deja marcado filtra la lista por ese valor, o la empieza en el lugar equivocado. La respuesta es HAL: `data`, `pagination` y `_links`.
 
 **Cancel a translation…** responde `202` con la traducción en el estado `canceled`, y borra sus resultados.
 

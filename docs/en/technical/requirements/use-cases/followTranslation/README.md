@@ -49,7 +49,7 @@ A requester that does not listen to the bus reads the status of a request and of
 | --- | --- | --- |
 | 1 | Sends `GET /v1/translations/{uuid}`. | Finds the request among those the requester may see. |
 | 2 |  | Answers with the status, the history and each target language with its status, counts and failure. |
-| 3 | Sends `GET /v1/translations` with `status`, `reference` or `cursor`. | Answers with the newest requests first, one page, and the next cursor. |
+| 3 | Sends `GET /v1/translations` with `status`, `reference`, `page` or `cursor`. | Answers with the newest requests first, one page in HAL with its links, and the next cursor when read by cursor. |
 
 ## Alternative flows
 

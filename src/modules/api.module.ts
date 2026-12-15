@@ -11,6 +11,7 @@ import { RequestsModule } from "./requests/requests.module";
 import { TranslationsController } from "./requests/translations.controller";
 import { OperationsController } from "./operations/operations.controller";
 import { OperationsService } from "./operations/operations.service";
+import { HalPages } from "../shared/http/hal-pages";
 import { ProblemFilter } from "../shared/http/problem.filter";
 
 /**
@@ -41,6 +42,7 @@ import { ProblemFilter } from "../shared/http/problem.filter";
     controllers: [TranslationsController, EngineInfoController, OperationsController],
     providers: [
         OperationsService,
+        HalPages,
         ImmediateTranslationService,
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_FILTER, inject: [ConfigService], useFactory: (config: ConfigService) => new ProblemFilter(config.getOrThrow<string>("PUBLIC_BASE_URL")) },

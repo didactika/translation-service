@@ -49,7 +49,7 @@ Un solicitante que no escucha el bus lee el estado de una solicitud y de cada id
 | --- | --- | --- |
 | 1 | Envía `GET /v1/translations/{uuid}`. | Busca la solicitud entre las que el solicitante puede ver. |
 | 2 |  | Responde con el estado, el historial y cada idioma de destino con su estado, contadores y fallo. |
-| 3 | Envía `GET /v1/translations` con `status`, `reference` o `cursor`. | Responde con las solicitudes más recientes primero, una página y el cursor siguiente. |
+| 3 | Envía `GET /v1/translations` con `status`, `reference`, `page` o `cursor`. | Responde con las solicitudes más recientes primero, una página en HAL con sus enlaces, y el cursor siguiente cuando se lee por cursor. |
 
 ## Flujos alternativos
 

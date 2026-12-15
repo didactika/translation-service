@@ -254,15 +254,23 @@ describe("translations", () => {
         await ask({ source_language: "es", target_languages: ["en"], content: { type: "texts", items: ["Hola"] } }, keys.other);
 
         const firstPage = await call("GET", "/v1/translations?limit=2", keys.writer!);
-        const secondPage = await call("GET", `/v1/translations?limit=2&cursor=${firstPage.json.next_cursor}`, keys.writer!);
+        const secondPage = await call("GET", "/v1/translations?limit=2&page=2", keys.writer!);
+        const firstByCursor = await call("GET", "/v1/translations?limit=2&cursor=", keys.writer!);
+        const secondByCursor = await call("GET", `/v1/translations?limit=2&cursor=${firstByCursor.json.pagination.nextCursor}`, keys.writer!);
+        const both = await call("GET", "/v1/translations?page=1&cursor=", keys.writer!);
         const byReference = await call("GET", "/v1/translations?reference=example-100001", keys.writer!);
         const queued = await call("GET", "/v1/translations?status=queued", keys.auditor!);
-        const strangers = await call("GET", `/v1/translations/${firstPage.json.items[0].uuid}`, keys.other!);
+        const strangers = await call("GET", `/v1/translations/${firstPage.json.data[0].uuid}`, keys.other!);
 
-        expect(firstPage.json.items).toHaveLength(2);
-        expect(secondPage.json).toMatchObject({ items: [expect.anything()], next_cursor: null });
-        expect(byReference.json.items).toHaveLength(1);
-        expect(queued.json.items).toHaveLength(4);
+        expect(firstPage.json).toMatchObject({ data: [expect.anything(), expect.anything()], pagination: { page: 1, limit: 2, total: 3, totalPages: 2, hasNext: true, hasPrev: false } });
+        expect(firstPage.json._links.next.href).toMatch(/\/v1\/translations\?page=2&limit=2$/);
+        expect(secondPage.json).toMatchObject({ data: [expect.anything()], pagination: { page: 2, hasNext: false, hasPrev: true } });
+        expect(firstByCursor.json.data.map((one: { uuid: string }) => one.uuid)).toEqual(firstPage.json.data.map((one: { uuid: string }) => one.uuid));
+        expect(secondByCursor.json).toMatchObject({ data: [{ uuid: secondPage.json.data[0].uuid }], pagination: { hasNext: false } });
+        expect(secondByCursor.json._links).not.toHaveProperty("next");
+        expect(both.status).toBe(400);
+        expect(byReference.json.data).toHaveLength(1);
+        expect(queued.json.data).toHaveLength(4);
         expect(strangers.status).toBe(404);
     });
 

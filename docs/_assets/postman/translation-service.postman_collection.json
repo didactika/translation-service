@@ -485,6 +485,12 @@
               ],
               "query": [
                 {
+                  "key": "page",
+                  "value": "1",
+                  "description": "The page, from 1. Not together with `cursor`.",
+                  "disabled": true
+                },
+                {
                   "key": "limit",
                   "value": "50",
                   "description": "Size of the page.",
@@ -493,7 +499,7 @@
                 {
                   "key": "cursor",
                   "value": "eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMC4wMDBaIiwidXVpZCI6IjViMGM5YTUyLTdmMWUtNGM1OC05ZDBhLTJmNmYzZjFmOGExMSJ9",
-                  "description": "The `next_cursor` of the previous page.",
+                  "description": "The `pagination.nextCursor` of the previous page, to read the list by cursor instead of by page. Not together with `page`.",
                   "disabled": true
                 },
                 {
@@ -510,7 +516,7 @@
                 }
               ]
             },
-            "description": "Scope: translations:read."
+            "description": "One page in HAL, as @didactika/prisma-autoread writes it: `data`, `pagination` and `_links`. Ask for a page by number with `page` and `limit`, or follow `pagination.nextCursor` with `cursor`; not both.\n\nScope: translations:read."
           },
           "response": [
             {
@@ -529,6 +535,12 @@
                   ],
                   "query": [
                     {
+                      "key": "page",
+                      "value": "1",
+                      "description": "The page, from 1. Not together with `cursor`.",
+                      "disabled": true
+                    },
+                    {
                       "key": "limit",
                       "value": "50",
                       "description": "Size of the page.",
@@ -537,7 +549,7 @@
                     {
                       "key": "cursor",
                       "value": "eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMC4wMDBaIiwidXVpZCI6IjViMGM5YTUyLTdmMWUtNGM1OC05ZDBhLTJmNmYzZjFmOGExMSJ9",
-                      "description": "The `next_cursor` of the previous page.",
+                      "description": "The `pagination.nextCursor` of the previous page, to read the list by cursor instead of by page. Not together with `page`.",
                       "disabled": true
                     },
                     {
@@ -554,7 +566,7 @@
                     }
                   ]
                 },
-                "description": "Scope: translations:read."
+                "description": "One page in HAL, as @didactika/prisma-autoread writes it: `data`, `pagination` and `_links`. Ask for a page by number with `page` and `limit`, or follow `pagination.nextCursor` with `cursor`; not both.\n\nScope: translations:read."
               },
               "status": "OK",
               "code": 200,
@@ -565,7 +577,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"items\": [\n    {\n      \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n      \"reference\": \"course-2026/unit-01\",\n      \"priority\": \"normal\",\n      \"source\": \"api\",\n      \"status\": \"completed\",\n      \"source_language\": \"es\",\n      \"kind\": \"segments\",\n      \"units\": 2,\n      \"characters\": 77,\n      \"targets\": [\n        {\n          \"language\": \"en\",\n          \"status\": \"done\",\n          \"blocks\": {\n            \"total\": 1,\n            \"done\": 1\n          },\n          \"copied\": 1,\n          \"untranslated\": 0,\n          \"routes\": [\n            {\n              \"source\": \"es\",\n              \"model\": \"from_romance\",\n              \"score\": null\n            }\n          ],\n          \"failure\": null,\n          \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n        }\n      ],\n      \"failure\": null,\n      \"history\": [\n        {\n          \"status\": \"queued\",\n          \"at\": \"2026-12-11T09:00:01.000Z\"\n        },\n        {\n          \"status\": \"completed\",\n          \"at\": \"2026-12-11T09:00:04.210Z\"\n        }\n      ],\n      \"created_at\": \"2026-12-11T09:00:01.000Z\",\n      \"started_at\": \"2026-12-11T09:00:01.400Z\",\n      \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n    }\n  ],\n  \"next_cursor\": null\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n      \"reference\": \"course-2026/unit-01\",\n      \"priority\": \"normal\",\n      \"source\": \"api\",\n      \"status\": \"completed\",\n      \"source_language\": \"es\",\n      \"kind\": \"segments\",\n      \"units\": 2,\n      \"characters\": 77,\n      \"targets\": [\n        {\n          \"language\": \"en\",\n          \"status\": \"done\",\n          \"blocks\": {\n            \"total\": 1,\n            \"done\": 1\n          },\n          \"copied\": 1,\n          \"untranslated\": 0,\n          \"routes\": [\n            {\n              \"source\": \"es\",\n              \"model\": \"from_romance\",\n              \"score\": null\n            }\n          ],\n          \"failure\": null,\n          \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n        }\n      ],\n      \"failure\": null,\n      \"history\": [\n        {\n          \"status\": \"queued\",\n          \"at\": \"2026-12-11T09:00:01.000Z\"\n        },\n        {\n          \"status\": \"completed\",\n          \"at\": \"2026-12-11T09:00:04.210Z\"\n        }\n      ],\n      \"created_at\": \"2026-12-11T09:00:01.000Z\",\n      \"started_at\": \"2026-12-11T09:00:01.400Z\",\n      \"finished_at\": \"2026-12-11T09:00:04.210Z\"\n    }\n  ],\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 50,\n    \"total\": 1,\n    \"totalPages\": 1,\n    \"hasNext\": false,\n    \"hasPrev\": false\n  },\n  \"_links\": {\n    \"self\": {\n      \"href\": \"https://translation.example.org/v1/translations?reference=course-2026%2Funit-01\"\n    },\n    \"first\": {\n      \"href\": \"https://translation.example.org/v1/translations?reference=course-2026%2Funit-01&page=1&limit=50\"\n    },\n    \"last\": {\n      \"href\": \"https://translation.example.org/v1/translations?reference=course-2026%2Funit-01&page=1&limit=50\"\n    }\n  }\n}"
             },
             {
               "name": "400 invalid",
@@ -583,6 +595,12 @@
                   ],
                   "query": [
                     {
+                      "key": "page",
+                      "value": "1",
+                      "description": "The page, from 1. Not together with `cursor`.",
+                      "disabled": true
+                    },
+                    {
                       "key": "limit",
                       "value": "50",
                       "description": "Size of the page.",
@@ -591,7 +609,7 @@
                     {
                       "key": "cursor",
                       "value": "eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMC4wMDBaIiwidXVpZCI6IjViMGM5YTUyLTdmMWUtNGM1OC05ZDBhLTJmNmYzZjFmOGExMSJ9",
-                      "description": "The `next_cursor` of the previous page.",
+                      "description": "The `pagination.nextCursor` of the previous page, to read the list by cursor instead of by page. Not together with `page`.",
                       "disabled": true
                     },
                     {
@@ -608,7 +626,7 @@
                     }
                   ]
                 },
-                "description": "Scope: translations:read."
+                "description": "One page in HAL, as @didactika/prisma-autoread writes it: `data`, `pagination` and `_links`. Ask for a page by number with `page` and `limit`, or follow `pagination.nextCursor` with `cursor`; not both.\n\nScope: translations:read."
               },
               "status": "Bad Request",
               "code": 400,
@@ -637,6 +655,12 @@
                   ],
                   "query": [
                     {
+                      "key": "page",
+                      "value": "1",
+                      "description": "The page, from 1. Not together with `cursor`.",
+                      "disabled": true
+                    },
+                    {
                       "key": "limit",
                       "value": "50",
                       "description": "Size of the page.",
@@ -645,7 +669,7 @@
                     {
                       "key": "cursor",
                       "value": "eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMC4wMDBaIiwidXVpZCI6IjViMGM5YTUyLTdmMWUtNGM1OC05ZDBhLTJmNmYzZjFmOGExMSJ9",
-                      "description": "The `next_cursor` of the previous page.",
+                      "description": "The `pagination.nextCursor` of the previous page, to read the list by cursor instead of by page. Not together with `page`.",
                       "disabled": true
                     },
                     {
@@ -662,7 +686,7 @@
                     }
                   ]
                 },
-                "description": "Scope: translations:read."
+                "description": "One page in HAL, as @didactika/prisma-autoread writes it: `data`, `pagination` and `_links`. Ask for a page by number with `page` and `limit`, or follow `pagination.nextCursor` with `cursor`; not both.\n\nScope: translations:read."
               },
               "status": "Unauthorized",
               "code": 401,
@@ -691,6 +715,12 @@
                   ],
                   "query": [
                     {
+                      "key": "page",
+                      "value": "1",
+                      "description": "The page, from 1. Not together with `cursor`.",
+                      "disabled": true
+                    },
+                    {
                       "key": "limit",
                       "value": "50",
                       "description": "Size of the page.",
@@ -699,7 +729,7 @@
                     {
                       "key": "cursor",
                       "value": "eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMC4wMDBaIiwidXVpZCI6IjViMGM5YTUyLTdmMWUtNGM1OC05ZDBhLTJmNmYzZjFmOGExMSJ9",
-                      "description": "The `next_cursor` of the previous page.",
+                      "description": "The `pagination.nextCursor` of the previous page, to read the list by cursor instead of by page. Not together with `page`.",
                       "disabled": true
                     },
                     {
@@ -716,7 +746,7 @@
                     }
                   ]
                 },
-                "description": "Scope: translations:read."
+                "description": "One page in HAL, as @didactika/prisma-autoread writes it: `data`, `pagination` and `_links`. Ask for a page by number with `page` and `limit`, or follow `pagination.nextCursor` with `cursor`; not both.\n\nScope: translations:read."
               },
               "status": "Forbidden",
               "code": 403,
@@ -745,6 +775,12 @@
                   ],
                   "query": [
                     {
+                      "key": "page",
+                      "value": "1",
+                      "description": "The page, from 1. Not together with `cursor`.",
+                      "disabled": true
+                    },
+                    {
                       "key": "limit",
                       "value": "50",
                       "description": "Size of the page.",
@@ -753,7 +789,7 @@
                     {
                       "key": "cursor",
                       "value": "eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMC4wMDBaIiwidXVpZCI6IjViMGM5YTUyLTdmMWUtNGM1OC05ZDBhLTJmNmYzZjFmOGExMSJ9",
-                      "description": "The `next_cursor` of the previous page.",
+                      "description": "The `pagination.nextCursor` of the previous page, to read the list by cursor instead of by page. Not together with `page`.",
                       "disabled": true
                     },
                     {
@@ -770,7 +806,7 @@
                     }
                   ]
                 },
-                "description": "Scope: translations:read."
+                "description": "One page in HAL, as @didactika/prisma-autoread writes it: `data`, `pagination` and `_links`. Ask for a page by number with `page` and `limit`, or follow `pagination.nextCursor` with `cursor`; not both.\n\nScope: translations:read."
               },
               "status": "Too Many Requests",
               "code": 429,

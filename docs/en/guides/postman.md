@@ -114,7 +114,7 @@ Then open **Read the result of one target language**. Set the path variables `uu
 
 ## 8. List, cancel and look at the service
 
-**List translations, newest first** has four query parameters, `limit`, `cursor`, `status` and `reference`, all disabled, with example values. Tick only the ones you use and set their values: an example value left ticked filters the list by that value, or starts it at the wrong place.
+**List translations, newest first** has five query parameters, `page`, `limit`, `cursor`, `status` and `reference`, all disabled, with example values. Tick only the ones you use, never `page` with `cursor`, and set their values: an example value left ticked filters the list by that value, or starts it at the wrong place. The answer is HAL: `data`, `pagination` and `_links`.
 
 **Cancel a translation…** answers `202` with the translation in the status `canceled`, and erases its results.
 
