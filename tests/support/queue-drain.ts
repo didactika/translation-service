@@ -4,6 +4,7 @@ import { PrismaService } from "../../src/database/prisma.service";
 import { ProcessQueueService } from "../../src/modules/queue/process-queue.service";
 import { AssemblyRunner } from "../../src/modules/translation/assembly.runner";
 import { BlockRunner } from "../../src/modules/translation/block.runner";
+import { OrderIntakeRunner } from "../../src/modules/requests/order-intake.runner";
 import { PlanRunner } from "../../src/modules/translation/plan.runner";
 import { RetentionRunner } from "../../src/modules/worker/runners/retention.runner";
 import type { ProcessRunner } from "../../src/types/queue/process-queue.types";
@@ -21,6 +22,7 @@ import type { DrainedOutcome } from "./types/queue-drain.types";
 export async function drainQueue(app: NestFastifyApplication, types?: readonly ProcessType[]): Promise<DrainedOutcome[]> {
     const prisma = app.get(PrismaService);
     const runners: Record<ProcessType, ProcessRunner> = {
+        [ProcessType.ORDER_INTAKE]: app.get(OrderIntakeRunner),
         [ProcessType.TRANSLATION_PLAN]: app.get(PlanRunner),
         [ProcessType.TRANSLATION_BLOCK]: app.get(BlockRunner),
         [ProcessType.TRANSLATION_ASSEMBLY]: app.get(AssemblyRunner),

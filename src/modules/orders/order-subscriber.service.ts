@@ -5,8 +5,9 @@ import { EventStores } from "../events/event-stores";
 import { MessageGuard } from "../events/security/message-guard";
 import ResilientMqLoggingAdapter from "../events/resilient-mq-logging.adapter";
 import { CancelTranslationOrderSchema, TranslateContentOrderSchema } from "../requests/request.schemas";
-import { RequestsService } from "../requests/requests.service";
+import { OrderIntake } from "./order-intake";
 import type { z } from "zod";
+import type { OrderIntakeDetails } from "../../types/queue/process-details.types";
 
 /** The orders the service takes, by name; the type of each is `<EVENT_NAMESPACE>.<name>`. */
 export const ORDER_NAMES = ["translate_content", "cancel_translation"] as const;
@@ -31,7 +32,7 @@ export class OrderSubscriberService implements OnApplicationShutdown {
         private readonly config: ConfigService,
         private readonly stores: EventStores,
         private readonly guard: MessageGuard,
-        private readonly requests: RequestsService,
+        private readonly intake: OrderIntake,
     ) {}
 
     /**
@@ -107,16 +108,27 @@ export class OrderSubscriberService implements OnApplicationShutdown {
             {
                 type: `${namespace}.translate_content`,
                 handler: async (event: EventMessage) => {
-                    await this.requests.submitOrder(this.parse(TranslateContentOrderSchema, event));
+                    await this.take("translate_content", this.parse(TranslateContentOrderSchema, event));
                 },
             },
             {
                 type: `${namespace}.cancel_translation`,
                 handler: async (event: EventMessage) => {
-                    await this.requests.cancelOrder(this.parse(CancelTranslationOrderSchema, event));
+                    await this.take("cancel_translation", this.parse(CancelTranslationOrderSchema, event));
                 },
             },
         ];
+    }
+
+    /**
+     * Records a valid order for the worker, which applies it with others in a
+     * batch. The message is acknowledged once the order is stored.
+     *
+     * @param name - The order.
+     * @param order - The order, validated.
+     */
+    private async take(name: OrderIntakeDetails["name"], order: { uuid: string }): Promise<void> {
+        await this.intake.accept({ orderUuid: order.uuid, name, order: order as unknown as Record<string, unknown> });
     }
 
     private parse<T extends z.ZodType>(schema: T, event: EventMessage): z.infer<T> {

@@ -46,8 +46,19 @@ export interface RetentionCleanupDetails extends ProcessDetailsBase {
         | "request";
 }
 
+/** An order taken from the bus, as it came, applied by the worker with others in one batch. */
+export interface OrderIntakeDetails extends ProcessDetailsBase {
+    /** The `uuid` of the envelope of the order: a delivery repeated by the broker adds nothing. */
+    orderUuid: string;
+    /** `translate_content` or `cancel_translation`. */
+    name: "translate_content" | "cancel_translation";
+    /** The order, validated. */
+    order: Record<string, unknown>;
+}
+
 /** The payload of each job type. */
 export interface ProcessDetailsByType {
+    [ProcessType.ORDER_INTAKE]: OrderIntakeDetails;
     [ProcessType.TRANSLATION_PLAN]: RequestJobDetails;
     [ProcessType.TRANSLATION_BLOCK]: BlockJobDetails;
     [ProcessType.TRANSLATION_ASSEMBLY]: TargetJobDetails;

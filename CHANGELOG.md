@@ -8,6 +8,14 @@ Every change that matters to whoever deploys or calls the service. The format fo
 
 ### Changed
 
+- The subscriber only records each order: it stores the message in the inbox, as before, and the
+  order in `process_queue` as an `ORDER_INTAKE` job, the orders that arrive together with one
+  insert, and then acknowledges. The worker applies them in batches of up to 100 in one
+  transaction, cancellations first. Orders no longer pile up in RabbitMQ. A migration adds the job
+  type.
+
+### Changed
+
 - The worker reads the slots of the engine (`/engine/v1/capacity`, every `ENGINE_CAPACITY_REFRESH_MS`)
   and never sends it more translations at once: blocks wait in the worker. `WORKER_CONCURRENCY` is
   `0` by default and follows the slots. An answer that the engine is full is no longer written to
