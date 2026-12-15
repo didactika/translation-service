@@ -42,7 +42,6 @@ export interface RetentionCleanupDetails extends ProcessDetailsBase {
         | "message"
         | "received_message"
         | "metric"
-        | "deleted_record"
         | "result"
         | "request";
 }

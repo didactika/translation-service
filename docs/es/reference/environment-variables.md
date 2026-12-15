@@ -116,7 +116,6 @@ Todas las lee el `worker`. Cada una es un número entero, como mínimo 1, salvo 
 | `RETENTION_AUDIT_DAYS` | `365` | Días que se conserva el registro de auditoría |
 | `RETENTION_MESSAGE_DAYS` | `7` | Días que se conserva un evento ya publicado o una orden ya tratada |
 | `RETENTION_METRIC_DAYS` | `30` | Días que se conservan las métricas de la biblioteca de mensajería |
-| `RETENTION_DELETED_RECORD_DAYS` | `30` | Días que se conserva una marca de un registro borrado después del borrado que registra. Este servicio no escribe por ahora ninguna de esas marcas |
 
 ### Eventos
 
