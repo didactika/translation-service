@@ -10,7 +10,7 @@ configMapGenerator:
       - PUBLIC_BASE_URL=https://translation.example.org
       - EVENTS_ENABLED=true
       - TRUST_PROXY=true
-      - WORKER_CONCURRENCY=1
+      - WORKER_CONCURRENCY=0
   - name: translation-service-engine-config
     behavior: merge
     literals:

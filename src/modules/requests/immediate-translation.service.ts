@@ -1,8 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { ProblemError } from "../../shared/http/problem.error";
 import { EngineClient } from "../engine/engine.client";
 import type { EngineTranslation } from "../../types/engine/engine.types";
+import EngineCallKeys from "../engine/engine-call-keys";
 import { EngineError } from "../engine/engine.error";
 import type { ImmediateTranslation } from "../../types/requests/requests.types";
 import type { ImmediateResult } from "../../types/requests/immediate-translation.types";
@@ -46,7 +48,7 @@ export class ImmediateTranslationService {
         let answer: EngineTranslation;
 
         try {
-            answer = await this.engine.translate(body.source_language, body.target_language, "texts", body.texts.map((text) => ({ text })));
+            answer = await this.engine.translate(body.source_language, body.target_language, "texts", body.texts.map((text) => ({ text })), EngineCallKeys.immediate(randomUUID()), true);
         } catch (error) {
             if (!(error instanceof EngineError)) throw error;
             if (error.kind === "busy") throw new ProblemError(503, "engine_busy", "The translation engine is busy; try again in a few seconds.");

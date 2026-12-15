@@ -50,6 +50,7 @@ model ProcessQueue {
 enum EngineCallStatus {
   started
   completed
+  retrying
   failed
 
   @@schema("operations")
@@ -58,8 +59,10 @@ enum EngineCallStatus {
 /// One call to the engine: the operation, its result and how long it took.
 model EngineCall {
   id        Int              @id @default(autoincrement())
+  callKey   String?          @unique @map("call_key") @db.VarChar(200)
   operation String
   status    EngineCallStatus @default(started)
+  attempts  Int              @default(1)
   details   Json?
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)

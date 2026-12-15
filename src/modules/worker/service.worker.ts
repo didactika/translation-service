@@ -1,8 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { ProcessStatus, ProcessType, type ProcessQueue } from "@prisma/client";
+import { EngineCallStatus, ProcessStatus, ProcessType, type ProcessQueue } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
-import { runTransaction } from "../../database/transaction-context";
+import { activeClient, runTransaction } from "../../database/transaction-context";
+import EngineCallKeys from "../engine/engine-call-keys";
+import { EngineClient } from "../engine/engine.client";
 import { EventOutbox } from "../events/event-outbox";
 import { ProcessQueueService } from "../queue/process-queue.service";
 import { RoutedWorker } from "../queue/routed.worker";
@@ -63,17 +65,18 @@ export class ServiceWorker extends RoutedWorker {
         block: BlockRunner,
         assembly: AssemblyRunner,
         retention: RetentionRunner,
+        engine: EngineClient,
     ) {
         super(queue);
 
-        const concurrency = config.getOrThrow<number>("WORKER_CONCURRENCY");
+        const cap = config.getOrThrow<number>("WORKER_CONCURRENCY");
 
         this.maxAttempts = config.getOrThrow<number>("WORKER_MAX_ATTEMPTS");
         this.minIntervalMs = config.getOrThrow<number>("WORKER_POLL_MIN_MS");
         this.maxIntervalMs = config.getOrThrow<number>("WORKER_POLL_MAX_MS");
         this.routes = {
             [ProcessType.TRANSLATION_PLAN]: { runner: plan, concurrency: config.getOrThrow<number>("WORKER_PLAN_CONCURRENCY") },
-            [ProcessType.TRANSLATION_BLOCK]: { runner: block, concurrency },
+            [ProcessType.TRANSLATION_BLOCK]: { runner: block, get concurrency() { return cap > 0 ? Math.min(cap, engine.slots) : engine.slots; } },
             [ProcessType.TRANSLATION_ASSEMBLY]: { runner: assembly, concurrency: 2 },
             [ProcessType.RETENTION_CLEANUP]: { runner: retention, concurrency: 1 },
         };
@@ -103,6 +106,10 @@ export class ServiceWorker extends RoutedWorker {
 
         await runTransaction(async () => {
             await super.saveResult(process, update);
+
+            const callKey = EngineCallKeys.ofJob(process);
+
+            if (callKey) await activeClient().engineCall.updateMany({ where: { callKey, status: EngineCallStatus.retrying }, data: { status: EngineCallStatus.failed } });
 
             if (details.requestUuid && TARGET_JOBS.has(process.type) && details.language) {
                 const request = await this.prisma.request.findUnique({ where: { uuid: details.requestUuid } });

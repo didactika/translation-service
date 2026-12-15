@@ -3784,7 +3784,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"messaging\": {\n    \"window_seconds\": 3600,\n    \"published\": 210,\n    \"consumed\": 60,\n    \"retried\": 0,\n    \"dead_lettered\": 0,\n    \"reconnections\": 0\n  },\n  \"queue\": {\n    \"pending\": 24,\n    \"processing\": 5,\n    \"failed\": 0\n  },\n  \"engine_calls\": [\n    {\n      \"operation\": \"translate\",\n      \"total\": 180,\n      \"failed\": 1,\n      \"average_ms\": 940\n    }\n  ]\n}"
+              "body": "{\n  \"messaging\": {\n    \"window_seconds\": 3600,\n    \"published\": 210,\n    \"consumed\": 60,\n    \"retried\": 0,\n    \"dead_lettered\": 0,\n    \"reconnections\": 0\n  },\n  \"queue\": {\n    \"pending\": 24,\n    \"processing\": 5,\n    \"failed\": 0\n  },\n  \"engine_calls\": [\n    {\n      \"operation\": \"translate\",\n      \"total\": 180,\n      \"retrying\": 1,\n      \"failed\": 1,\n      \"average_ms\": 940\n    }\n  ]\n}"
             },
             {
               "name": "200 prometheus",

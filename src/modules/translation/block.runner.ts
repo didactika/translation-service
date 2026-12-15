@@ -8,7 +8,8 @@ import type { EngineItem, EngineTranslation } from "../../types/engine/engine.ty
 import { EventOutbox } from "../events/event-outbox";
 import { ProcessQueueService } from "../queue/process-queue.service";
 import { RequestLedger } from "../requests/request-ledger";
-import { QUEUE_PRIORITY } from "../requests/requests.service";
+import EngineCallKeys from "../engine/engine-call-keys";
+import QueuePriority from "../requests/queue-priority";
 import EngineOutcomes from "./engine-outcomes";
 import type { BlockJobDetails } from "../../types/queue/process-details.types";
 import type { ProcessOutcome, ProcessRunner } from "../../types/queue/process-queue.types";
@@ -63,7 +64,7 @@ export class BlockRunner implements ProcessRunner {
         let answer: EngineTranslation;
 
         try {
-            answer = await this.engine.translate(block.source, language, timed ? "segments" : "texts", items);
+            answer = await this.engine.translate(block.source, language, timed ? "segments" : "texts", items, EngineCallKeys.block(requestUuid, language, index));
         } catch (error) {
             const verdict = EngineOutcomes.judge(process, error);
 
@@ -115,7 +116,7 @@ export class BlockRunner implements ProcessRunner {
             const updated = await activeClient().target.update({ where: { requestUuid_language: { requestUuid: request.uuid, language } }, data: { blocksDone: { increment: 1 } } });
 
             if (updated.blocksDone >= updated.blocksTotal && updated.status === TargetStatus.TRANSLATING) {
-                await this.queue.enqueue(ProcessType.TRANSLATION_ASSEMBLY, { requestUuid: request.uuid, language }, { priority: QUEUE_PRIORITY[request.priority] });
+                await this.queue.enqueue(ProcessType.TRANSLATION_ASSEMBLY, { requestUuid: request.uuid, language }, { priority: QueuePriority.of(request) });
             }
         });
     }

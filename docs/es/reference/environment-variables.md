@@ -77,6 +77,8 @@ Cada proceso fija `RUNTIME_NAME` por sí mismo al arrancar, como `api`, `worker`
 | `ENGINE_TOKEN_FILE` | Ninguno | `api`, `worker` | Ruta de un archivo | Archivo con el token compartido con el motor, de al menos 32 caracteres. Prevalece sobre `ENGINE_TOKEN`. Una de las dos es obligatoria |
 | `ENGINE_TOKEN` | Ninguno | `api`, `worker` | Texto, de al menos 32 caracteres | El propio token. Es preferible el archivo, que mantiene el secreto fuera del entorno |
 | `ENGINE_TIMEOUT_MS` | `1800000` | `api`, `worker` | Número entero, como mínimo 1000 | Espera máxima de una llamada al motor, 30 minutos por defecto. Una llamada que tarda más se trata como un fallo del motor y se reintenta |
+| `ENGINE_CAPACITY_REFRESH_MS` | `60000` | `api`, `worker` | Número entero, como mínimo 1000 | Cada cuánto se vuelven a leer las ranuras del motor; el worker nunca le envía más traducciones a la vez |
+| `ENGINE_UNAVAILABLE_GRACE_MS` | `300000` | `api`, `worker` | Número entero, 0 o más | Cuánto puede tardar el motor en responder (sin conexión, o 502, 503, 504) antes de que sus llamadas cuenten como fallos. Mientras tanto los trabajos esperan sin gastar intentos y no se escribe nada en `engine_call`; `0` lo desactiva |
 | `ENGINE_BUSY_RETRY_MS` | `2000` | `api`, `worker` | Número entero, como mínimo 100 | Cuánto espera un bloque cuando el motor está lleno y no indica cuánto |
 
 ### Solicitudes y resultados
@@ -96,7 +98,7 @@ Cada proceso fija `RUNTIME_NAME` por sí mismo al arrancar, como `api`, `worker`
 
 | Variable | Valor predeterminado | La lee | Valores | Qué hace |
 |---|---|---|---|---|
-| `WORKER_CONCURRENCY` | `8` | `worker` | 1 a 256 | Bloques que un worker ejecuta a la vez. Fíjela en las ranuras del motor divididas entre el número de workers |
+| `WORKER_CONCURRENCY` | `0` | `worker` | 0 a 256 | Bloques que un worker ejecuta a la vez como mucho. `0`: tantos como ranuras tiene el motor; un valor mayor se reduce a las ranuras |
 | `WORKER_PLAN_CONCURRENCY` | `2` | `worker` | 1 a 64 | Planes que un worker ejecuta a la vez |
 | `WORKER_MAX_ATTEMPTS` | `10` | `worker` | 1 a 50 | Intentos de un trabajo antes de que haga fallar su idioma o su solicitud. Cuenta cada intento fallido, incluidos los fallos del motor; un motor lleno no cuesta ninguno. Con 10, las esperas entre intentos suman de media unos 8.5 minutos y como máximo unos 17 minutos, lo que cubre un reinicio o una actualización del motor. Súbala solo si su motor tarda más en volver, por ejemplo en un primer arranque que tiene que obtener sus pesos. Véase [Cómo funciona](page:concepts/how-it-works) |
 | `WORKER_POLL_MIN_MS` | `500` | `worker` | Número entero, como mínimo 50 | Espera mínima entre dos consultas a la cola |

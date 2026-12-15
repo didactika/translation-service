@@ -102,7 +102,7 @@ A request ends with exactly one of these three events. When it ends, its content
 
 The other processes do not run jobs: the `api` stores requests and reads them, the `subscriber` stores the requests of the orders, and the `publisher` sends the events of the outbox to the message bus.
 
-Jobs are claimed in order of priority (`high`, then `normal`, then `low`) and then of age. A job is held under a *lease*, a reservation that the worker renews while it works; several workers never take the same job.
+Jobs are claimed in order of priority (`high`, then `normal`, then `low`) and then of age. A request asked for through the API goes before every request that arrived as an order on the bus, whatever their priorities; work already running is not stopped, the next free slot goes to it. A job is held under a *lease*, a reservation that the worker renews while it works; several workers never take the same job.
 
 ## Translating at once
 

@@ -41,17 +41,18 @@ class Counters:
 class TranslationEngine:
     """See the module."""
 
-    def __init__(self, plan: Plan, catalogue: Catalogue) -> None:
+    def __init__(self, plan: Plan, catalogue: Catalogue, urgent_wait_seconds: float = 0.0) -> None:
         """
         :param plan: How the machine is used.
         :param catalogue: The models and routes.
+        :param urgent_wait_seconds: How long an urgent request waits for a slot.
         """
         self.plan = plan
         self.catalogue = catalogue
-        self.slots = Slots(plan.slots)
+        self.slots = Slots(plan.slots, urgent_wait_seconds)
         self.counters = Counters()
 
-    def translate(self, source: str, target: str, kind: str, items: list[dict]) -> dict:
+    def translate(self, source: str, target: str, kind: str, items: list[dict], urgent: bool = False) -> dict:
         """Translates items from one language into another.
 
         `segments` are joined into sentences, translated and shared back among the
@@ -64,6 +65,7 @@ class TranslationEngine:
         :param target: The language to write.
         :param kind: `segments` or `texts`.
         :param items: `{text}` for texts, `{start_ms, end_ms, text}` for segments.
+        :param urgent: Someone waits for it: it waits for the next free slot, ahead of the rest.
         :returns: One translated text per item, the route used and how many came out broken.
         :raises EngineError: When the pair has no route, the result is broken or the engine is full.
         """
@@ -72,7 +74,7 @@ class TranslationEngine:
             raise EngineError(422, "pair_unsupported", f"No route from {source} to {target}")
         model = self.catalogue.models[route.model]
         try:
-            with self.slots.take():
+            with self.slots.take(urgent):
                 started = time.monotonic()
                 if kind == "segments":
                     groups, cleaned = group(items)

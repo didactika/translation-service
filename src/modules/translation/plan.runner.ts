@@ -9,7 +9,7 @@ import { EngineClient } from "../engine/engine.client";
 import type { EngineRoute } from "../../types/engine/engine.types";
 import { ProcessQueueService } from "../queue/process-queue.service";
 import { RequestLedger } from "../requests/request-ledger";
-import { QUEUE_PRIORITY } from "../requests/requests.service";
+import QueuePriority from "../requests/queue-priority";
 import EngineOutcomes from "./engine-outcomes";
 import type { RequestJobDetails } from "../../types/queue/process-details.types";
 import type { ProcessOutcome, ProcessRunner } from "../../types/queue/process-queue.types";
@@ -95,7 +95,7 @@ export class PlanRunner implements ProcessRunner {
     }
 
     private async commit(process: ProcessQueue, request: Request, plans: readonly TargetPlan[]): Promise<ProcessOutcome> {
-        const priority = QUEUE_PRIORITY[request.priority];
+        const priority = QueuePriority.of(request);
         const planned = await runTransaction(async () => {
             const moved = await this.ledger.move(request.uuid, [RequestStatus.PLANNING], RequestStatus.TRANSLATING);
 
