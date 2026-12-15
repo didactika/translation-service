@@ -98,7 +98,7 @@ Cada proceso fija `RUNTIME_NAME` por sí mismo al arrancar, como `api`, `worker`
 
 | Variable | Valor predeterminado | La lee | Valores | Qué hace |
 |---|---|---|---|---|
-| `WORKER_CONCURRENCY` | `0` | `worker` | 0 a 256 | Bloques que un worker ejecuta a la vez como mucho. `0`: tantos como ranuras tiene el motor; un valor mayor se reduce a las ranuras |
+| `WORKER_CONCURRENCY` | `0` | `worker` | 0 a 256 | Bloques que un worker ejecuta a la vez como mucho. `0`: el doble de las ranuras del motor, para que una ranura nunca espere mientras un bloque lee o escribe en la base de datos; las llamadas siguen llegando al motor como mucho tantas a la vez como ranuras tiene. Un valor mayor se reduce al doble de las ranuras |
 | `WORKER_PLAN_CONCURRENCY` | `2` | `worker` | 1 a 64 | Planes que un worker ejecuta a la vez |
 | `WORKER_MAX_ATTEMPTS` | `10` | `worker` | 1 a 50 | Intentos de un trabajo antes de que haga fallar su idioma o su solicitud. Cuenta cada intento fallido, incluidos los fallos del motor; un motor lleno no cuesta ninguno. Con 10, las esperas entre intentos suman de media unos 8.5 minutos y como máximo unos 17 minutos, lo que cubre un reinicio o una actualización del motor. Súbala solo si su motor tarda más en volver, por ejemplo en un primer arranque que tiene que obtener sus pesos. Véase [Cómo funciona](page:concepts/how-it-works) |
 | `WORKER_POLL_MIN_MS` | `500` | `worker` | Número entero, como mínimo 50 | Espera mínima entre dos consultas a la cola |

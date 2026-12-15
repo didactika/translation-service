@@ -98,7 +98,7 @@ Each process sets `RUNTIME_NAME` by itself when it starts, to `api`, `worker`, `
 
 | Variable | Default | Read by | Values | What it does |
 |---|---|---|---|---|
-| `WORKER_CONCURRENCY` | `0` | `worker` | 0 to 256 | Blocks one worker runs at once at most. `0`: as many as the engine has slots. A bigger value is lowered to the slots |
+| `WORKER_CONCURRENCY` | `0` | `worker` | 0 to 256 | Blocks one worker runs at once at most. `0`: twice the slots of the engine, so that a slot never waits while a block reads or writes the database; the calls still go to the engine only as many at a time as it has slots. A bigger value is lowered to twice the slots |
 | `WORKER_PLAN_CONCURRENCY` | `2` | `worker` | 1 to 64 | Plans one worker runs at once |
 | `WORKER_MAX_ATTEMPTS` | `10` | `worker` | 1 to 50 | Attempts of a job before it fails its language or request. Every failed attempt counts, failures of the engine included; a full engine costs none. With 10, the waits between attempts add up to about 8.5 minutes on average and at most about 17 minutes, which covers a restart or an update of the engine. Raise it only if your engine takes longer to come back, for example on a first start that has to fetch its weights. See [How it works](page:concepts/how-it-works) |
 | `WORKER_POLL_MIN_MS` | `500` | `worker` | Whole number, at least 50 | Shortest wait between two looks at the queue |

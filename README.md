@@ -130,7 +130,7 @@ every problem, and never asks for what it does not use. `.env.example` lists the
 | `BLOCK_UNITS` | `400` | Pieces of text in a block sent to the engine at once |
 | `IMMEDIATE_MAX_TEXTS`, `IMMEDIATE_MAX_CHARACTERS` | `100`, `10000` | Largest call to `POST /v1/translate` |
 | `RESULT_RETENTION_HOURS` | `168` | How long a result is kept |
-| `WORKER_CONCURRENCY`, `WORKER_PLAN_CONCURRENCY` | `0`, `2` | Blocks and plans at once per worker; `0` follows the slots of the engine, read from it |
+| `WORKER_CONCURRENCY`, `WORKER_PLAN_CONCURRENCY` | `0`, `2` | Blocks and plans at once per worker; `0` runs twice the slots of the engine, read from it, so that a slot never waits for the database |
 | `ENGINE_CAPACITY_REFRESH_MS`, `ENGINE_UNAVAILABLE_GRACE_MS` | `60000`, `300000` | How often the slots of the engine are read again; how long the engine may not answer before its calls count as failures |
 | `WORKER_MAX_ATTEMPTS` | `10` | Attempts of a job before it fails its language or request |
 | `RETENTION_*` | | How long each kind of record is kept; `RETENTION_REQUEST_DAYS` for finished requests |

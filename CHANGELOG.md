@@ -8,6 +8,10 @@ Every change that matters to whoever deploys or calls the service. The format fo
 
 ### Changed
 
+- Blocks run twice as many at once as the engine has slots (`WORKER_CONCURRENCY=0`); the calls
+  still go to the engine only as many at a time as it has slots. With one block per slot, each slot
+  waited while its block read and wrote the database: in production the engine translated one
+  block at a time with its two slots, busy about a fifth of the time.
 - The subscriber only records each order: it stores the message in the inbox, as before, and the
   order in `process_queue` as an `ORDER_INTAKE` job, the orders that arrive together with one
   insert, and then acknowledges. The worker applies them in batches of up to 100 in one
