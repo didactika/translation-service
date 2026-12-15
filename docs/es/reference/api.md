@@ -122,6 +122,15 @@ Véase [Traducir textos cortos al momento](page:guides/translate-texts-now).
 
 Responden `503 engine_unavailable` cuando la API no llega al motor. `GET /v1/routes` responde `items`, cada uno con `source`, `target`, `model` y `score`; `GET /v1/languages` responde `items`, cada uno con `language` y `targets`. Véanse [Rutas y modelos](page:concepts/routes-and-models) y [Bloques y capacidad](page:concepts/blocks-and-capacity).
 
+## Contratos
+
+| Método y ruta | Ámbito | Qué hace |
+|---|---|---|
+| `GET /v1/openapi.json`, `GET /v1/openapi.yaml` | `translations:read` | El contrato de esta API HTTP (OpenAPI 3.1), en JSON o en YAML |
+| `GET /v1/asyncapi.json`, `GET /v1/asyncapi.yaml` | `translations:read` | El contrato de los mensajes del servicio (AsyncAPI 3.0): las órdenes que atiende y los eventos que publica |
+
+El servicio sirve sus propios contratos, para que un cliente, una pasarela o un portal de documentación los lea del despliegue al que va a llamar. Son los ficheros que se guardan en `docs/api` del repositorio. El `servers` del documento OpenAPI es la dirección de este despliegue (`PUBLIC_BASE_URL`), de modo que una herramienta que lo cargue llama al servicio del que lo leyó. Quien puede leer del servicio puede leer sus contratos. Las rutas responden `404` cuando el despliegue no lleva los documentos (`CONTRACTS_DIR`).
+
 ## Operación
 
 | Método y ruta | Ámbito | Qué hace |

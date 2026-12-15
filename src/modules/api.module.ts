@@ -2,6 +2,8 @@ import { Module } from "@nestjs/common";
 import { APP_FILTER, APP_GUARD } from "@nestjs/core";
 import { ConfigService } from "@nestjs/config";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
+import { ContractDocuments } from "./contracts/contract-documents";
+import { ContractsController } from "./contracts/contracts.controller";
 import { AuthModule } from "./auth/auth.module";
 import { AuditModule } from "./audit/audit.module";
 import { EngineModule } from "./engine/engine.module";
@@ -39,9 +41,10 @@ import { ProblemFilter } from "../shared/http/problem.filter";
             }),
         }),
     ],
-    controllers: [TranslationsController, EngineInfoController, OperationsController],
+    controllers: [TranslationsController, EngineInfoController, OperationsController, ContractsController],
     providers: [
         OperationsService,
+        ContractDocuments,
         HalPages,
         ImmediateTranslationService,
         { provide: APP_GUARD, useClass: ThrottlerGuard },
