@@ -34,9 +34,11 @@ const TARGET_JOBS: ReadonlySet<ProcessType> = new Set([ProcessType.TRANSLATION_B
 
 /**
  * The background worker: the plan, blocks and assemblies of every translation
- * and the retention sweep. Blocks run up to `WORKER_CONCURRENCY` at once,
- * which is best set to the slots of the engine; plans up to
- * `WORKER_PLAN_CONCURRENCY`.
+ * and the retention sweep. Blocks run twice as many at once as the engine has
+ * slots, or `WORKER_CONCURRENCY` when it is set and smaller: the calls still
+ * go to the engine only as many at a time as it has slots, and the other
+ * blocks do their reading and writing meanwhile, so a slot never waits for
+ * the database. Plans run up to `WORKER_PLAN_CONCURRENCY`.
  *
  * A job that ends in FAILED publishes `notification_generated` in the same
  * transaction that records the failure, and fails what it belongs to: a block
@@ -79,7 +81,7 @@ export class ServiceWorker extends RoutedWorker {
         this.routes = {
             [ProcessType.ORDER_INTAKE]: { runner: intake, concurrency: 2 },
             [ProcessType.TRANSLATION_PLAN]: { runner: plan, concurrency: config.getOrThrow<number>("WORKER_PLAN_CONCURRENCY") },
-            [ProcessType.TRANSLATION_BLOCK]: { runner: block, get concurrency() { return cap > 0 ? Math.min(cap, engine.slots) : engine.slots; } },
+            [ProcessType.TRANSLATION_BLOCK]: { runner: block, get concurrency() { return cap > 0 ? Math.min(cap, 2 * engine.slots) : 2 * engine.slots; } },
             [ProcessType.TRANSLATION_ASSEMBLY]: { runner: assembly, concurrency: 2 },
             [ProcessType.RETENTION_CLEANUP]: { runner: retention, concurrency: 1 },
         };

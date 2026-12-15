@@ -8,6 +8,8 @@ import { EventOutbox } from "../../src/modules/events/event-outbox";
 import { MessageSigner } from "../../src/modules/events/security/message-signer";
 import { RequestLedger } from "../../src/modules/requests/request-ledger";
 import { AssemblyRunner } from "../../src/modules/translation/assembly.runner";
+import { EngineClient } from "../../src/modules/engine/engine.client";
+import { ServiceWorker } from "../../src/modules/worker/service.worker";
 import { FakeEngine } from "../support/fake-engine";
 import { drainQueue } from "../support/queue-drain";
 import { createTestApplication, outboxEvents, resetDatabase, writeKeys } from "../support/test-application";
@@ -308,7 +310,7 @@ describe("translations", () => {
         expect(new Set(parts.map((part) => part.target.sha256))).toEqual(new Set([ContentParts.fingerprint({ type: "segments", items: joined }).sha256]));
     });
 
-    it("tells its routes, its languages and the capacity of the engine", async () => {
+    it("tells its routes, its languages and the capacity of the engine, and runs twice as many blocks as slots", async () => {
         const routes = await call("GET", "/v1/routes", keys.writer!);
         const languages = await call("GET", "/v1/languages", keys.writer!);
         const capacity = await call("GET", "/v1/operations/engine", keys.auditor!);
@@ -317,6 +319,10 @@ describe("translations", () => {
         expect(routes.json.items[0]).toEqual({ source: "en", target: "es", model: "opus-mt-en-es", score: 0.9 });
         expect(languages.json.items[1]).toEqual({ language: "es", targets: ["en", "fr", "it", "pt"] });
         expect(capacity.json).toMatchObject({ slots: 2 });
+
+        await app.get(EngineClient).capacity();
+
+        expect((app.get(ServiceWorker) as unknown as { concurrency: Record<string, number> }).concurrency[ProcessType.TRANSLATION_BLOCK]).toBe(4);
         expect((await call("GET", "/v1/operations/engine", keys.writer!)).status).toBe(403);
     });
 });
