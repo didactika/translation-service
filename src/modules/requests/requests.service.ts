@@ -10,6 +10,7 @@ import SubtitleFormats from "../assembly/subtitle-formats";
 import ContentUnitsBuilder from "../content/content-units";
 import { EventOutbox } from "../events/event-outbox";
 import { ProcessQueueService } from "../queue/process-queue.service";
+import QueuePriority from "./queue-priority";
 import { RequestLedger } from "./request-ledger";
 import RequestViews from "./request.views";
 import type { CancelTranslationOrder, RenderedResult, Requester, ResultQuery, Submission, TranslateContentOrder, TranslationBody, TranslationListQuery, TranslationView } from "../../types/requests/requests.types";
@@ -21,7 +22,6 @@ import type { Content, SegmentItem } from "../../types/translation/translation.t
 export const ORDER_REQUESTER: Requester = { subject: "order", source: RequestSource.order, seesAll: true };
 
 /** How a priority of a request becomes a priority of the queue: lower is claimed first. */
-export const QUEUE_PRIORITY: Readonly<Record<string, number>> = { high: 50, normal: 100, low: 150 };
 
 const DOCUMENT_TYPES: Readonly<Record<string, string>> = { plain: "text/plain; charset=utf-8", markdown: "text/markdown; charset=utf-8", html: "text/html; charset=utf-8" };
 
@@ -292,7 +292,7 @@ export class RequestsService {
                     },
                 });
 
-                await this.queue.enqueue(ProcessType.TRANSLATION_PLAN, { requestUuid: uuid }, { priority: QUEUE_PRIORITY[request.priority] });
+                await this.queue.enqueue(ProcessType.TRANSLATION_PLAN, { requestUuid: uuid }, { priority: QueuePriority.of(request) });
 
                 return { request, created: true };
             });

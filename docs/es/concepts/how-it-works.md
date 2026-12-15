@@ -102,7 +102,7 @@ Una solicitud termina exactamente con uno de estos tres eventos. Cuando termina,
 
 Los demás procesos no ejecutan trabajos: la `api` guarda las solicitudes y las lee, el `subscriber` guarda las solicitudes de las órdenes y el `publisher` envía al bus de mensajes los eventos de la bandeja de salida.
 
-Los trabajos se reclaman por orden de prioridad (`high`, después `normal`, después `low`) y después por antigüedad. Un trabajo se mantiene bajo una *reserva* que el worker renueva mientras trabaja; nunca toman varios workers el mismo trabajo.
+Los trabajos se reclaman por orden de prioridad (`high`, después `normal`, después `low`) y después por antigüedad. Una solicitud pedida a través de la API va antes que cualquier solicitud que llegó como orden por el bus, sean cuales sean sus prioridades; lo que ya está en marcha no se detiene, el siguiente hueco libre es para ella. Un trabajo se mantiene bajo una *reserva* que el worker renueva mientras trabaja; nunca toman varios workers el mismo trabajo.
 
 ## Traducir al momento
 

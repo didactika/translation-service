@@ -38,6 +38,7 @@ class EngineConfig:
     memory_share: float = 0.8
     max_items: int = 5000
     max_item_chars: int = 20000
+    urgent_wait_seconds: int = 30
 
     @staticmethod
     def from_environment() -> "EngineConfig":
@@ -66,4 +67,5 @@ class EngineConfig:
             memory_share=float(os.environ.get("ENGINE_MEMORY_SHARE", "0.8") or 0.8),
             max_items=_integer("ENGINE_MAX_ITEMS", 5000, 1),
             max_item_chars=_integer("ENGINE_MAX_ITEM_CHARS", 20000, 100),
+            urgent_wait_seconds=_integer("ENGINE_URGENT_WAIT_SECONDS", 30, 0),
         )

@@ -32,7 +32,7 @@ export default class EngineOutcomes {
             return { action: "retry", outcome: { id: process.id, result: "retry", error: error instanceof Error ? error : new Error(String(error)), newDetails: { ...details, failureCode: "engine_unavailable" } } };
         }
 
-        if (error.kind === "busy") {
+        if (error.kind === "busy" || error.transient) {
             return { action: "wait", outcome: { id: process.id, result: "notYet", reason: error.code, ...(error.retryAfterMs !== undefined ? { retryAfterMs: error.retryAfterMs } : {}) } };
         }
 

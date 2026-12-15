@@ -28,7 +28,7 @@ def main() -> None:
     data = read(config.routes_file, config.model, config.languages, config.use_fake)
     plan = capacity.plan(config.memory_share, config.slots, config.threads_per_slot, 0, *memory_of(data))
     catalogue = Catalogue.build(data, config.model_dir, plan.slots, plan.threads_per_slot, config.batch_tokens)
-    engine = TranslationEngine(plan, catalogue)
+    engine = TranslationEngine(plan, catalogue, config.urgent_wait_seconds)
     ready = threading.Event()
     server = serve(engine, config, ready)
     tokens = max((getattr(model, "batch_tokens", 0) for model in catalogue.models.values()), default=0)

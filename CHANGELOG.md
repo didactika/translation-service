@@ -6,6 +6,24 @@ Every change that matters to whoever deploys or calls the service. The format fo
 
 ## [Unreleased]
 
+### Changed
+
+- The worker reads the slots of the engine (`/engine/v1/capacity`, every `ENGINE_CAPACITY_REFRESH_MS`)
+  and never sends it more translations at once: blocks wait in the worker. `WORKER_CONCURRENCY` is
+  `0` by default and follows the slots. An answer that the engine is full is no longer written to
+  `engine_call` (logged once a minute).
+- `operations.engine_call` keeps one row per translation of a block (`call_key`, `attempts`): a
+  failed attempt leaves it `retrying` (new status), a later success `completed`, and it turns `failed`
+  only when nothing will ask for it again. A migration adds the status and the two columns.
+- While the engine does not answer (no connection, 502, 503, 504) for less than
+  `ENGINE_UNAVAILABLE_GRACE_MS` (5 minutes), jobs wait without spending attempts and nothing is written.
+- An immediate translation (`POST /v1/translate`) goes ahead of every block: it skips the
+  queue of the worker and asks the engine with `X-Engine-Priority: urgent`; the engine gives it its
+  next free slot, waiting up to `ENGINE_URGENT_WAIT_SECONDS` (30, engine setting) instead of refusing it.
+- A request asked for through the API goes before every request that arrived as an order on the bus,
+  whatever their priorities (`high`, `normal`, `low` still order each group). Work already running is
+  not stopped: the next free slot goes to it.
+
 ### Added
 
 - `GET /v1/openapi.json`, `/v1/openapi.yaml`, `/v1/asyncapi.json` and `/v1/asyncapi.yaml` serve the

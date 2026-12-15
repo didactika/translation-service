@@ -77,6 +77,8 @@ Each process sets `RUNTIME_NAME` by itself when it starts, to `api`, `worker`, `
 | `ENGINE_TOKEN_FILE` | None | `api`, `worker` | Path of a file | File with the token shared with the engine, at least 32 characters. It wins over `ENGINE_TOKEN`. One of the two is required |
 | `ENGINE_TOKEN` | None | `api`, `worker` | Text, at least 32 characters | The token itself. Prefer the file, which keeps the secret out of the environment |
 | `ENGINE_TIMEOUT_MS` | `1800000` | `api`, `worker` | Whole number, at least 1000 | Longest wait for one call to the engine, 30 minutes by default. A call that takes longer is treated as a failure of the engine and tried again |
+| `ENGINE_CAPACITY_REFRESH_MS` | `60000` | `api`, `worker` | Whole number, at least 1000 | How often the slots of the engine are read again; the worker never sends it more translations at once |
+| `ENGINE_UNAVAILABLE_GRACE_MS` | `300000` | `api`, `worker` | Whole number, 0 or more | How long the engine may not answer (no connection, or 502, 503, 504) before its calls count as failures. Meanwhile the jobs wait without spending attempts and nothing is written to `engine_call`; `0` turns it off |
 | `ENGINE_BUSY_RETRY_MS` | `2000` | `api`, `worker` | Whole number, at least 100 | How long a block waits when the engine is full and does not say for how long |
 
 ### Requests and results
@@ -96,7 +98,7 @@ Each process sets `RUNTIME_NAME` by itself when it starts, to `api`, `worker`, `
 
 | Variable | Default | Read by | Values | What it does |
 |---|---|---|---|---|
-| `WORKER_CONCURRENCY` | `8` | `worker` | 1 to 256 | Blocks one worker runs at once. Set it to the slots of the engine divided by the number of workers |
+| `WORKER_CONCURRENCY` | `0` | `worker` | 0 to 256 | Blocks one worker runs at once at most. `0`: as many as the engine has slots. A bigger value is lowered to the slots |
 | `WORKER_PLAN_CONCURRENCY` | `2` | `worker` | 1 to 64 | Plans one worker runs at once |
 | `WORKER_MAX_ATTEMPTS` | `10` | `worker` | 1 to 50 | Attempts of a job before it fails its language or request. Every failed attempt counts, failures of the engine included; a full engine costs none. With 10, the waits between attempts add up to about 8.5 minutes on average and at most about 17 minutes, which covers a restart or an update of the engine. Raise it only if your engine takes longer to come back, for example on a first start that has to fetch its weights. See [How it works](page:concepts/how-it-works) |
 | `WORKER_POLL_MIN_MS` | `500` | `worker` | Whole number, at least 50 | Shortest wait between two looks at the queue |

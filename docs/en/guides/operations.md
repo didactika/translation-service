@@ -58,7 +58,7 @@ curl -H "authorization: Bearer svk_admin.…" https://translation.example.org/v1
 {
   "messaging": { "window_seconds": 3600, "published": 210, "consumed": 60, "retried": 0, "dead_lettered": 0, "reconnections": 0 },
   "queue": { "pending": 24, "processing": 5, "failed": 0 },
-  "engine_calls": [{ "operation": "translate", "total": 180, "failed": 1, "average_ms": 940 }]
+  "engine_calls": [{ "operation": "translate", "total": 180, "retrying": 1, "failed": 1, "average_ms": 940 }]
 }
 ```
 

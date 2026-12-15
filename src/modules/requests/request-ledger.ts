@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
-import { Prisma, RequestStatus, TargetStatus, type Request } from "@prisma/client";
+import { EngineCallStatus, Prisma, RequestStatus, TargetStatus, type Request } from "@prisma/client";
 import { activeClient, runTransaction } from "../../database/transaction-context";
+import EngineCallKeys from "../engine/engine-call-keys";
 import { EventOutbox } from "../events/event-outbox";
 import type { FailureBody, RequestReferenceBody, TargetOutcomeBody } from "../../types/events/event.types";
 
@@ -84,6 +85,7 @@ export class RequestLedger {
                 where: { requestUuid: uuid, status: { in: [...OPEN_TARGET_STATUSES] } },
                 data: { status: TargetStatus.FAILED, failure: failure as unknown as Prisma.InputJsonValue, finishedAt: new Date() },
             });
+            await activeClient().engineCall.updateMany({ where: { status: EngineCallStatus.retrying, ...EngineCallKeys.of(uuid) }, data: { status: EngineCallStatus.failed } });
             await activeClient().block.deleteMany({ where: { requestUuid: uuid } });
             await this.outbox.record([{ name: "translation_failed", body: { request: RequestLedger.referenceOf(failed), failure } }]);
 
@@ -109,6 +111,7 @@ export class RequestLedger {
 
             if (count === 0) return false;
 
+            await activeClient().engineCall.updateMany({ where: { status: EngineCallStatus.retrying, ...EngineCallKeys.of(request.uuid, language) }, data: { status: EngineCallStatus.failed } });
             await activeClient().block.deleteMany({ where: { requestUuid: request.uuid, language } });
             await this.outbox.record([{ name: "translation_failed", body: { request: RequestLedger.referenceOf(request), target_language: language, failure } }]);
             await this.closeIfDone(request.uuid);
@@ -169,6 +172,7 @@ export class RequestLedger {
             if (!canceled) return null;
 
             await activeClient().target.updateMany({ where: { requestUuid: uuid, status: { in: [...OPEN_TARGET_STATUSES] } }, data: { status: TargetStatus.CANCELED, finishedAt: new Date() } });
+            await activeClient().engineCall.updateMany({ where: { status: EngineCallStatus.retrying, ...EngineCallKeys.of(uuid) }, data: { status: EngineCallStatus.failed } });
             await activeClient().block.deleteMany({ where: { requestUuid: uuid } });
             await activeClient().result.deleteMany({ where: { requestUuid: uuid } });
             await this.outbox.record([{ name: "translation_canceled", body: { request: RequestLedger.referenceOf(canceled) } }]);
