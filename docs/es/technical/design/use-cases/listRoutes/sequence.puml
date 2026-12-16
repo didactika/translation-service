@@ -6,16 +6,19 @@ autonumber
 actor "Requester" as R
 participant "EngineInfoController" as C
 participant "EngineClient" as EC
-participant "translation engine" as E
+participant "motor de traducción" as E
 
-R -> C : GET /v1/routes or GET /v1/languages
+R -> C : GET /v1/routes o GET /v1/languages
 C -> EC : routes()
 EC -> E : GET /engine/v1/routes
-alt engine does not answer
+alt el motor no responde, o responde un error
   C --> R : 503 engine_unavailable
 else
-  E --> EC : pairs, models, scores
-  C --> R : 200 routes, or each language with its targets
+  E --> EC : routes, languages
+  alt rutas
+    C --> R : 200 items: source, target, model, score
+  else idiomas
+    C --> R : 200 items: language y sus targets
+  end
 end
-
 @enduml

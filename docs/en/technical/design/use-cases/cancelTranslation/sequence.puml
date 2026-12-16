@@ -4,19 +4,43 @@ skinparam linetype polyline
 autonumber
 
 actor "Requester" as R
+actor "Ordering service" as O
 participant "TranslationsController" as C
+participant "OrderIntakeRunner" as W
 participant "RequestsService" as S
 participant "RequestLedger" as L
 database "PostgreSQL" as D
 
-R -> C : DELETE /v1/translations/{uuid}
-C -> S : cancel(requester, uuid)
-S -> L : cancel(uuid)
-L -> D : request CANCELED unless already canceled; open targets CANCELED;\nblocks, results and content erased; translation_canceled (one transaction)
-C --> R : 202 the request
-note over S, D
-  cancel_translation before its order:
-  the request is stored CANCELED and creates no work
-end note
-
+alt over HTTP
+  R -> C : DELETE /v1/translations/{uuid}
+  C -> S : cancel(requester, uuid)
+  S -> D : request by uuid, of the caller
+  alt not found or not asked for by the caller
+    S --> C : 404 not_found
+  else owned
+    S -> L : cancel(uuid)
+  end
+else by order
+  O -> W : cancel_translation (recorded by the subscriber)
+  W -> S : cancelOrder(order), first in its batch
+  alt request not known yet
+    S -> D : insert CANCELED, translation_canceled
+  else
+    S -> L : cancel(uuid)
+  end
+end
+group one transaction
+  L -> D : lock the request
+  alt being worked on
+    L -> D : CANCELED, content erased, history canceled
+    L -> D : open targets and blocks CANCELED, block texts erased,\ncalls failed, queued jobs withdrawn, results deleted
+    L -> D : translation_canceled
+  else already ended
+    L -> L : leave it as it is, publish nothing
+  end
+end
+opt over HTTP
+  C -> C : audit cancel_translation
+  C --> R : 202 the request as it is
+end
 @enduml

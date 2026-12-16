@@ -26,6 +26,7 @@ rectangle "translation-service" {
   }
   package "Catalogue" {
     usecase "Consultar las rutas y los idiomas" as UC_listRoutes
+    usecase "Leer los contratos" as UC_readContracts
   }
   package "Operations" {
     usecase "Operar el servicio" as UC_operateService
@@ -43,6 +44,7 @@ A_Ordering_service --> UC_cancelTranslation
 A_Requester --> UC_listRoutes
 A_Operator --> UC_operateService
 A_Operator --> UC_createKeys
+A_Requester --> UC_readContracts
 UC_requestTranslation ..> UC_translateContent : <<include>>
 UC_orderTranslation ..> UC_translateContent : <<include>>
 

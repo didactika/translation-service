@@ -29,6 +29,7 @@ package "Level 2 - Structural" <<level2>> {
     status
     copied
     untranslated
+    review
   }
   class Result {
     content
@@ -47,6 +48,7 @@ package "Level 3 - Detail" <<level3>> {
     language
     index
     source
+    broken
   }
   class Job {
     type

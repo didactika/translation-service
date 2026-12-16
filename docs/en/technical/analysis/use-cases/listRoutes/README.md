@@ -19,15 +19,24 @@ Requirements: [README](../../../requirements/use-cases/listRoutes/README.md)
 
 | Class | Stereotype | Responsibility |
 | --- | --- | --- |
-| Routes API | boundary | Answers routes and languages. |
-| Engine client | control | Calls the engine. |
-| Translation engine | boundary | Knows its catalogue. |
-| Route | entity | A pair, its model and its score. |
+| Requester | actor | Asks for the routes or the languages. |
+| Routes API | boundary | Checks the credential and the scope; answers the list. |
+| Engine client | control | Calls the engine and tells when it does not answer. |
+| Translation engine | boundary | Knows its routes. |
+| Route | entity | A pair with its model and score. |
 
 ## Collaboration
 
 ![Collaboration](./collaboration.svg)
 
+## Paths
+
+| Path of the specification | Messages |
+| --- | --- |
+| Main flow, A1 | 1 to 5 |
+| E1 | 1 refused |
+| E2 | 3 fails; 5 answers `503` |
+
 ## Notes
 
-Every route is one model: the service never translates in two steps through a third language.
+The lists are read from the engine on every call, so they always match the models it runs.

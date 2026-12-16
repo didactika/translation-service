@@ -42,6 +42,7 @@ Cada entrada de `targets`:
 | `status` | `pending`, `translating`, `assembling`, `done`, `failed` o `canceled` |
 | `blocks.total`, `blocks.done` | Los bloques de este idioma y cuántos están traducidos |
 | `copied`, `untranslated` | Fragmentos copiados porque ya están en este idioma, y fragmentos que se dejan en un idioma sin ruta a él |
+| `review` | Fragmentos que quedaron sin traducir porque todas sus traducciones salieron rotas: `[{index, reason}]`, donde `index` es su posición en el contenido enviado y `reason` es `broken`. Vacío cuando se tradujeron todos |
 | `routes` | Las rutas usadas, una por cada idioma de origen traducido |
 | `failure` | Por qué ha fallado este idioma, o `null` |
 | `finished_at` | Cuándo terminó este idioma, o `null` |
@@ -91,7 +92,7 @@ Para leer una lista que sigue creciendo sin saltarse ni repetir traducciones, l�
       "units": 2,
       "characters": 77,
       "targets": [
-        { "language": "en", "status": "done", "blocks": { "total": 1, "done": 1 }, "copied": 1, "untranslated": 0, "routes": [{ "source": "es", "model": "from_romance", "score": null }], "failure": null, "finished_at": "2026-12-11T09:00:04.210Z" }
+        { "language": "en", "status": "done", "blocks": { "total": 1, "done": 1 }, "copied": 1, "untranslated": 0, "review": [], "routes": [{ "source": "es", "model": "from_romance", "score": null }], "failure": null, "finished_at": "2026-12-11T09:00:04.210Z" }
       ],
       "failure": null,
       "history": [{ "status": "queued", "at": "2026-12-11T09:00:01.000Z" }, { "status": "completed", "at": "2026-12-11T09:00:04.210Z" }],
@@ -132,7 +133,7 @@ Necesita `translations:write`. La respuesta es `202 Accepted`, con la traducció
   "units": 120,
   "characters": 18240,
   "targets": [
-    { "language": "en", "status": "canceled", "blocks": { "total": 1, "done": 0 }, "copied": 0, "untranslated": 0, "routes": [{ "source": "es", "model": "from_romance", "score": null }], "failure": null, "finished_at": "2026-12-11T09:03:10.000Z" }
+    { "language": "en", "status": "canceled", "blocks": { "total": 1, "done": 0 }, "copied": 0, "untranslated": 0, "review": [], "routes": [{ "source": "es", "model": "from_romance", "score": null }], "failure": null, "finished_at": "2026-12-11T09:03:10.000Z" }
   ],
   "failure": null,
   "history": [

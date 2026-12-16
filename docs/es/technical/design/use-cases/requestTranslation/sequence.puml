@@ -4,25 +4,37 @@ skinparam linetype polyline
 autonumber
 
 actor "Requester" as R
+participant "AuthGuard" as G
 participant "TranslationsController" as C
 participant "RequestsService" as S
+participant "ContentUnitsBuilder" as U
 database "PostgreSQL" as D
 
-R -> C : POST /v1/translations
+R -> G : POST /v1/translations
+alt sin credencial válida, sin permiso o por encima del límite
+  G --> R : 401, 403 o 429
+end
+G -> C : identidad
+C -> C : NoQuerySchema, TranslationBodySchema.parse
+alt cuerpo o consulta fuera del esquema, no JSON, demasiado grande
+  C --> R : 400, 415 o 413
+end
 C -> S : submit(requester, body)
-alt over the limits
+S -> U : of(content, source_language)
+alt NUL, UTF-16 roto o un contenido que no puede descomponer
+  S --> C : 422 content_invalid
+else supera MAX_TARGETS, MAX_UNITS, MAX_CHARACTERS o UNIT_MAX_CHARACTERS
   S --> C : 422 content_too_large
 else
-  S -> D : find request.uuid
-  alt same uuid, same requester
-    S --> C : 200 the stored request
-  else same uuid, another requester
-    S --> C : 409 request_uuid_taken
-  else new
-    S -> D : request QUEUED, one target per language PENDING,\nTRANSLATION_PLAN (one transaction)
-    S --> C : 201 the new request
+  S -> D : begin; insert request QUEUED ON CONFLICT DO NOTHING
+  alt insertada
+    S -> D : destinos PENDING, TRANSLATION_PLAN según la prioridad; commit
+    C -> C : auditoría request_translation
+    C --> R : 201 la solicitud con sus destinos
+  else uuid del mismo solicitante
+    C --> R : 200 la solicitud guardada
+  else uuid de otro solicitante
+    C --> R : 409 request_uuid_taken
   end
 end
-C --> R : the request as JSON
-
 @enduml

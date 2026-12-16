@@ -21,6 +21,7 @@ rectangle "translation-service" {
   }
   package "Catalogue" {
     usecase "List the routes and languages" as UC_listRoutes
+    usecase "Read the contracts" as UC_readContracts
   }
 }
 
@@ -30,6 +31,7 @@ A_Requester --> UC_followTranslation
 A_Requester --> UC_readResult
 A_Requester --> UC_cancelTranslation
 A_Requester --> UC_listRoutes
+A_Requester --> UC_readContracts
 UC_requestTranslation ..> UC_translateContent : <<include>>
 
 @enduml

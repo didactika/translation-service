@@ -5,7 +5,7 @@ autonumber
 
 participant "ServiceWorker" as W
 participant "PlanRunner" as PL
-participant "BlockRunner" as BL
+participant "BlockRunner" as BR
 participant "AssemblyRunner" as AS
 participant "RequestLedger" as L
 participant "EngineClient" as EC
@@ -13,25 +13,50 @@ participant "translation engine" as E
 database "PostgreSQL" as D
 
 W -> PL : TRANSLATION_PLAN
+PL -> L : move QUEUED -> PLANNING
 PL -> EC : routes()
 EC -> E : GET /engine/v1/routes
-PL -> D : per target: blocks and one job per block,\nor the target failed with pair_unsupported (one transaction)
-loop every block, in any order, on any worker
-  W -> BL : TRANSLATION_BLOCK
-  BL -> EC : translate(source, target, kind, items)
+alt full, loading or away
+  PL -> L : waiting(engine_capacity or engine_unavailable); no attempt spent
+else refused for good, or out of attempts
+  PL -> L : fail: request and every language FAILED, translation_failed
+else routes
+  PL -> PL : pieces in their language; per target copied, left, blocks of BLOCK_UNITS
+  PL -> D : lock; TRANSLATING; targets TRANSLATING or ASSEMBLING;\nblocks with items; one job per block (one transaction)
+  PL -> L : failTarget(pair_unsupported) for a target without route
+end
+loop every block, in any order, as the slots are shared
+  W -> BR : TRANSLATION_BLOCK
+  BR -> D : first block: started_at, translation_started
+  BR -> EC : translate(source, target, kind, items)
   EC -> E : POST /engine/v1/translate
-  alt engine full
-    E --> EC : 429 Retry-After
-    BL --> W : wait, no attempt spent
-  else broken text
+  E -> E : translate; translate again what looks broken,\nforbidding repetition
+  alt every text that is not blank is broken
     E --> EC : 422 translation_broken
-    BL -> L : failTarget(language)
+    BR -> L : failTarget(translation_broken)
+  else full, loading or away
+    E --> EC : 429, 409 model_not_resident, no answer
+    BR -> L : block PENDING, waiting(...); no attempt spent;\nmodel_not_resident too often fails the target
+  else refused for good
+    E --> EC : 4xx not retryable
+    BR -> L : failTarget(code of the engine)
+  else answer
+    E --> EC : items, route, broken, broken_items
+    BR -> BR : problemOf(items, answer)
+    alt short, not text, broken not named, blank not reported
+      BR -> D : block PENDING; retry spending an attempt
+      BR -> L : past BLOCK_BROKEN_RETRIES: failTarget(translation_broken)
+    else kept
+      BR -> D : lock; block DONE with translations, broken positions and route;\nlast block: target ASSEMBLING and TRANSLATION_ASSEMBLY
+    end
   end
-  BL -> D : translations of the block; the first publishes translation_started,\nthe last of a language queues its assembly
 end
 W -> AS : TRANSLATION_ASSEMBLY
-AS -> D : result, target DONE, translation_completed in parts (one transaction)
-AS -> L : closeIfDone(uuid)
-L -> D : lock the request; COMPLETED or FAILED;\ntranslation_request_completed; content erased
-
+AS -> AS : content of the same kind; review = broken positions,\nreason broken; fingerprint; parts of EVENT_MAX_BYTES
+alt a block does not match its pieces, or the result does not fit in events
+  AS -> L : failTarget(translation_broken or content_too_large)
+else parts
+  AS -> D : lock; target DONE with review; result; block texts erased;\ntranslation_completed in parts (one transaction)
+  AS -> L : closeIfDone: COMPLETED, PARTIALLY_COMPLETED or FAILED,\ncontent erased, translation_request_completed
+end
 @enduml

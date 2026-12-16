@@ -7,23 +7,46 @@ actor "Ordering service" as O
 queue "RabbitMQ" as B
 participant "OrderSubscriberService" as SUB
 participant "MessageGuard" as G
+participant "OrderIntake" as I
+participant "OrderIntakeRunner" as W
 participant "RequestsService" as S
 database "PostgreSQL" as D
 participant "EventPublisherService" as P
 
 O -> B : translate_content
-B -> SUB : deliver
-SUB -> D : inbox: seen before?
-SUB -> G : signature
-alt off schema, bad signature or seen
-  SUB --> B : acknowledge, no retry
-else valid
-  SUB -> S : submitOrder(order)
-  S -> D : request and targets with TRANSLATION_PLAN,\nor a failed request with translation_failed (one transaction)
-  SUB --> B : acknowledge
+B -> SUB : entrega
+SUB -> D : bandeja de entrada: ¿ya vista?
+SUB -> G : firma
+alt ya vista, firma incorrecta o fuera del esquema
+  SUB --> B : confirma, sin reintento
+else válida
+  SUB -> SUB : recordOf: una copia limpia y content_invalid\ncuando tiene NUL o UTF-16 roto
+  SUB -> I : accept(order)
+  I -> D : inserta las filas ORDER_INTAKE del lote
+  alt la inserción falla
+    SUB --> B : cola de reintentos y después dead letter
+  else guardada
+    SUB --> B : confirma
+  end
 end
-P -> D : claim outbox rows
-P -> B : events with their routing key, signed when configured
-B -> O : translation_* events
-
+W -> D : reclama el trabajo y hasta 99 más
+group una transacción, un punto de guardado por orden
+  W -> S : cancelOrder y después submitOrder
+  alt request.uuid conocido
+    S -> S : conserva la primera solicitud
+  else content_invalid o por encima de los límites
+    S -> D : solicitud FAILED, translation_failed
+  else
+    S -> D : solicitud QUEUED, destinos, TRANSLATION_PLAN
+  end
+  opt falla una orden
+    W -> D : deshace solo esa orden; RETRYING, o FAILED y\ngiveUp: solicitud fallida retries_exhausted, notification_generated
+  end
+end
+P -> D : reclama filas de la bandeja de salida
+P -> B : eventos con su clave de enrutado, firmados cuando se configura
+alt ninguna cola enlazada a la clave de enrutado
+  P -> D : liquidado como publicado
+end
+B -> O : translation_started, partes de translation_completed con\ntarget.review, translation_failed, translation_request_completed
 @enduml

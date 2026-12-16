@@ -34,10 +34,10 @@ The vertical position of an entity expresses its importance to the project objec
 | --- | --- | --- | --- | --- |
 | Request | 1 | One ask for the translation of one content into one or more languages, from the API or from an order. | `uuid`, `reference`, `priority`, `source_language`, `status`, `history`, `failure` | Counts and times are in the [data model](../design/data-model/data-model.svg). |
 | Content | 2 | What is translated: loose `texts`, timed `segments` or a `document` in `plain`, `markdown` or `html`. Each piece may carry its own language. | `kind`, the pieces, the format | It is kept inside its request and erased when the request ends. |
-| Target | 2 | One language asked for, which moves on its own. | `language`, `status`, `routes`, `copied`, `untranslated`, `failure` | Block counters are in the data model. |
+| Target | 2 | One language asked for, which moves on its own. | `language`, `status`, `routes`, `copied`, `untranslated`, `review`, `failure` | Block counters are in the data model. `review` lists the pieces left without translation, `{index, reason}`. |
 | Result | 2 | The whole content in one language once it is done. | `content`, `item_count`, `sha256`, `bytes`, `routes`, `expires_at` | |
 | Unit | 3 | One piece of the content in its language: a text, a segment or a passage of a document. | position, `language`, text | Units are computed from the content, never stored as rows. |
-| Block | 3 | A group of up to `BLOCK_UNITS` pieces of one source language, translated in one call to the engine. | `language`, `index`, `source`, `units` | It keeps the positions of its pieces, not their text, and is deleted once its language is assembled. |
+| Block | 3 | A group of up to `BLOCK_UNITS` pieces of one source language, translated in one call to the engine. | `language`, `index`, `source`, `units`, `broken` | It keeps the positions of its pieces, not their text, and the positions whose translation came out broken; it is deleted once its language is assembled. |
 | Job | 3 | One unit of work in the queue: plan, block, assembly or retention. | `type`, `status`, `attempts`, `available_at` | |
 | Route | 4 | The model that translates one pair of languages, with its score. | `source`, `target`, `model`, `score` | Routes are configuration of the engine, not a table. |
 | Credential | 4 | A service key or a token that names a requester and carries scopes. | id, scopes, expiry | Only the hash of a service key is kept, in a file. |
@@ -56,7 +56,7 @@ The vertical position of an entity expresses its importance to the project objec
 | RN-007 | A request ends `completed` when every language is done, `partially_completed` when some are done and some failed, and `failed`, always with a failure, when none is done. | Request, Target | `RequestLedger.closeIfDone` |
 | RN-008 | A requester sees only its own requests, unless it holds `translations:read_all`; any other request answers `404`. | Request, Credential | `RequestsService.visible` |
 | RN-009 | A result exists from the moment its language is done until `RESULT_RETENTION_HOURS` after it. | Result | `AssemblyRunner`, `RetentionRunner` |
-| RN-010 | A cancellation that arrives before its request leaves the request canceled, and the request creates no work when it arrives. | Request, Message | `RequestsService.cancelOrder` |
+| RN-010 | A cancellation that arrives before its request leaves the request canceled, with `translation_canceled`, and the request creates no work when it arrives. | Request, Message | `RequestsService.cancelOrder` |
 | RN-011 | Each `translation_completed` carries the whole content of one language, in ordered parts when it does not fit in `EVENT_MAX_BYTES`, each with the fingerprint of the whole. | Message, Result | `ContentParts` |
 | RN-012 | An event is published if and only if its change was saved. | Message | `EventOutbox` |
 | RN-013 | A job that runs out of attempts fails its language, or its request for a plan, and raises `notification_generated`. | Job, Target, Request | `ServiceWorker`, `RequestLedger` |
@@ -66,13 +66,16 @@ The vertical position of an entity expresses its importance to the project objec
 | RN-017 | With signature checks on, an unsigned, altered or foreign order is rejected. | Message | `MessageGuard` |
 | RN-018 | Two languages that end at once close their request exactly once: the row of the request is locked before it is closed. | Request | `RequestLedger.closeIfDone` |
 | RN-019 | A service key removed from `AUTH_KEYS_FILE` stops being accepted without restarting. | Credential | `ServiceKeyStore` |
-| RN-020 | An answer of the engine is kept only with one translation per item and none broken; a blank or untranslated text is never given as a translation. | Block, Target | `BlockRunner.problemOf`, `AssemblyRunner` |
+| RN-020 | An answer of the engine is kept when it has one translation per item. The items the engine reports broken, after trying each again, are kept as it left them (empty, or the source when it is one short word) and their positions are written on the block, instead of failing the language. A short answer, a blank translation the engine did not report, or an engine that reports broken items without naming them is asked again, spending an attempt, up to `BLOCK_BROKEN_RETRIES` times; then the language fails with `translation_broken`. The engine fails a call with `translation_broken` only when every text of it is broken. | Block, Target | `BlockRunner.problemOf`, `BlockRunner.brokenOf`, `engine/translation_engine/engine.py` |
 | RN-021 | Only a request still being worked on can be canceled; one that ended keeps its results. | Request, Result | `RequestLedger.cancel` |
 | RN-022 | Every change to a request, its languages or its blocks locks the request first. | Request, Target, Block | `RequestLedger.lock` |
+| RN-023 | When a language is assembled, the positions its blocks left broken become its `review`: `[{index, reason: "broken"}]`, `index` being the position of the piece in the content sent (the segment, for timed segments). It is shown in the target of the API, in its result and in every part of `translation_completed`; it is empty when nothing was left, and a client older than it reads its absence as nothing to review. | Target, Result, Message | `AssemblyRunner`, `request.views.ts` |
+| RN-024 | A translation that repeats the same word as its source does ("bla bla bla") is not broken: repetition counts as broken only when the source does not repeat itself. | Block | `engine/translation_engine/text.py` (`looks_broken`, `repeats_itself`) |
+| RN-025 | An immediate translation keeps the order of its texts: a text whose translation stays broken comes back empty, without being listed, and the call answers `422 translation_broken` only when every text that is not blank is broken. | Route | `ImmediateTranslationService.translate`, `engine/translation_engine/engine.py` (`_translate_checked`) |
 
 ## Lifecycles
 
-State diagram of a request. `completed`, `partially_completed`, `failed` and `canceled` are final.
+State diagram of a request. `completed`, `partially_completed`, `failed` and `canceled` are final. Each transition names the use case that causes it.
 
 ![Lifecycle of a request](./entity-states/entity-states.svg)
 

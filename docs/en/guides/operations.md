@@ -125,7 +125,7 @@ The content of a request is not on this list: it is deleted when the request end
 | `oldest_pending_seconds` of `TRANSLATION_BLOCK` | Seconds to a few minutes | It keeps growing: the engine cannot keep up. Add cores to the engine, or check `WORKER_CONCURRENCY` against its slots |
 | `failed` of `engine_calls` | A small share of `total` | Most calls fail: the engine is full most of the time, or does not answer |
 | `translation_engine_refused_full_total` | Grows slowly | Grows as fast as the calls: the workers ask for many more blocks than there are slots |
-| `translation_engine_broken_total` | Close to zero | It grows: some content does not translate; look at the languages that failed with `translation_broken` |
+| `translation_engine_broken_total` | Close to zero | It grows: some pieces do not translate. They are left empty and listed in the `review` of their language; a language fails with `translation_broken` only when every text of a call is broken |
 | `/health/ready` of the API | `200` | `503`: the database does not answer |
 | `dead_lettered` of `messaging` | Zero | Above zero: orders could not be stored after `ORDER_MAX_ATTEMPTS`; they are in `ORDER_DEAD_LETTER_QUEUE` (`<ORDER_QUEUE>.dead` by default) |
 

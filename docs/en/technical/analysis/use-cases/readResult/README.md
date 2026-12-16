@@ -19,15 +19,26 @@ Requirements: [README](../../../requirements/use-cases/readResult/README.md)
 
 | Class | Stereotype | Responsibility |
 | --- | --- | --- |
-| Translations API | boundary | Returns the result. |
-| Request reader | control | Checks the language, its status and its expiry. |
-| Timed-text formats | control | Writes WebVTT, SubRip and text. |
-| Target, Result | entity | The language and its content. |
+| Requester | actor | Asks for the result of one language in a format. |
+| Translations API | boundary | Checks the credential, the scope and the query; returns the content with its content type. |
+| Request reader | control | Checks visibility, the status of the language and the expiry of its result. |
+| Request views | control | Writes the JSON result, with `review`. |
+| Timed text formats | control | Writes WebVTT, SubRip and text for segments. |
+| Request, Target, Result | entity | The request, its language with its `review`, and its stored content. |
 
 ## Collaboration
 
 ![Collaboration](./collaboration.svg)
 
+## Paths
+
+| Path of the specification | Messages |
+| --- | --- |
+| Main flow, A4 | 1 to 6 |
+| A1-A3 | 1 to 5, then 7 or the content as it is |
+| E3-E7 | 3 or 4 refused |
+| E8 | 7 refused for a document or texts |
+
 ## Notes
 
-The fingerprint of a result is computed on its canonical JSON, so every reader gets the same one whatever the order of the keys.
+The fingerprint is computed on the canonical JSON of the content, so it matches the events. `review` travels in the JSON only.

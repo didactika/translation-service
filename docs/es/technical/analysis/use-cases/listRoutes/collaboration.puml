@@ -10,9 +10,9 @@ class "Engine client" as client <<control>>
 class "Translation engine" as engine <<boundary>>
 class "Route" as route <<entity>>
 
-user --> api : 1: routes or languages
+user --> api : 1: rutas o idiomas
 api --> client : 2: routes()
 client --> engine : 3: GET /engine/v1/routes
-engine --> route : 4: every pair with its model and score
-
+engine --> route : 4: la mejor ruta de cada par
+api ..> user : 5: rutas, o idiomas con sus destinos,\no 503 engine_unavailable
 @enduml

@@ -5,24 +5,27 @@ hide empty description
 
 state "orderTranslation" as orderTranslation {
   state " " as Received
-  state " " as Stored
+  state " " as Recorded
+  state " " as Applied
+  state " " as Working
   state " " as Ignored
   state " " as Failed
   state " " as Told
 
-  [*] --> Received
-  Received --> Ignored : System acknowledges an order off its schema, with a bad signature or seen before
-  Received --> Failed : System finds content over its limits
-  Received --> Stored : Ordering service sends translate_content and the system stores it
-  Failed --> Told : System publishes translation_failed
-  Stored --> Told : System publishes started, completed per language and request_completed
+  [*] --> Received : Servicio que ordena publica translate_content
+  Received --> Ignored : A1, E1-E2: Sistema confirma una orden ya vista, mal firmada o fuera de su esquema
+  Received --> Recorded : Sistema anota la orden como ORDER_INTAKE y la confirma (E3: una copia limpia)
+  Recorded --> Recorded : E4: Sistema envía a la cola de reintentos una orden que no pudo anotar
+  Recorded --> Applied : Sistema aplica un lote, primero las cancelaciones, cada orden en un punto de guardado
+  Applied --> Applied : E6: Sistema deshace solo la orden que falla; vuelve más tarde
+  Applied --> Ignored : A2: Sistema no crea nada para un request.uuid ya conocido
+  Applied --> Failed : E3, E5, E7: Sistema hace fallar la solicitud (content_invalid, content_too_large, retries_exhausted)
+  Applied --> Working : Sistema guarda la solicitud, sus destinos y su planificación (Traducir el contenido)
+  Working --> Told : Sistema publica translation_started, translation_completed por idioma con review (A3, A4) o translation_failed, y translation_request_completed
+  Working --> Told : A5: Sistema publica translation_canceled
+  Failed --> Told : Sistema publica translation_failed (y notification_generated en E7)
+  Told --> [*] : Sistema reenvía los eventos guardados; uno que nadie escucha cuenta como publicado (A6)
   Ignored --> [*]
-  Told --> [*]
-
-  note on link
-    Ordering service: order on the bus
-    System: events on the bus
-  end note
 }
 
 @enduml

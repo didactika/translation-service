@@ -7,14 +7,15 @@ top to bottom direction
 class "Requester" as user <<actor>>
 class "Translations API" as api <<boundary>>
 class "Request intake" as intake <<control>>
+class "Content units" as units <<control>>
 class "Request" as request <<entity>>
 class "Target" as target <<entity>>
 class "Job" as job <<entity>>
 
-user --> api : 1: content, source and target languages
+user --> api : 1: POST /v1/translations
 api --> intake : 2: submit(requester, body)
-intake --> request : 3: checks the limits, stores it or finds the same uuid
-intake --> target : 4: one per target language
-intake --> job : 5: queues TRANSLATION_PLAN
-
+intake --> units : 3: pieces, characters, limits
+intake --> request : 4: QUEUED, or the same request.uuid
+intake --> target : 5: one target per language, PENDING
+intake --> job : 6: TRANSLATION_PLAN
 @enduml

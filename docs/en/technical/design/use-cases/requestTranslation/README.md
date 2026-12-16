@@ -20,8 +20,13 @@ Analysis: [README](../../../analysis/use-cases/requestTranslation/README.md)
 | Design element | Kind | Code target |
 | --- | --- | --- |
 | `TranslationsController.create` | HTTP route | `src/modules/requests/translations.controller.ts` |
-| `RequestsService.submit`, `check`, `store` | service | `src/modules/requests/requests.service.ts` |
-| `TranslationBodySchema`, `ContentSchema` | schema | `src/modules/requests/request.schemas.ts` |
+| `AuthGuard`, `RequestLimiter`, `@RequireScope("translations:write")` | security | `src/modules/auth/auth.guard.ts`, `request-limiter.ts` |
+| `TranslationBodySchema`, `ContentSchema`, `NoQuerySchema` | schema | `src/modules/requests/request.schemas.ts` |
+| `RequestsService.submit`, `check`, `store`, `insert`, `repeated` | service | `src/modules/requests/requests.service.ts` |
+| `ContentUnitsBuilder.of` | domain | `src/modules/content/content-units.ts` |
+| `QueuePriority.of` | queue order | `src/modules/requests/queue-priority.ts` |
+| `AuditService.record` | audit | `src/modules/audit/audit.service.ts` |
+| `RequestViews.translation` | view | `src/modules/requests/request.views.ts` |
 
 ## Sequence
 
@@ -31,13 +36,13 @@ Analysis: [README](../../../analysis/use-cases/requestTranslation/README.md)
 
 | Operation | Input | Output | Errors |
 | --- | --- | --- | --- |
-| `POST /v1/translations` | `request` (`uuid`, `reference`, `priority`), `source_language`, `target_languages`, `content` | `201` new or `200` repeated, with the request | `400`, `401`, `403`, `409 request_uuid_taken`, `422 content_too_large` |
+| `POST /v1/translations` | `request` (`uuid`, `reference`, `priority`), `source_language`, `target_languages`, `content` (`texts`, `segments` or `document` with `format`) | `201` new or `200` repeated, with the request and its targets | `400 invalid_request`, `401`, `403`, `409 request_uuid_taken`, `413`, `415`, `422 content_invalid`, `422 content_too_large`, `429` |
 
 ## Data touched
 
 | Table or entity | Operation |
 | --- | --- |
-| `translation.request` | insert or read |
-| `translation.target` | insert one per language |
+| `translation.request` | insert `QUEUED` with its content (`ON CONFLICT DO NOTHING`), or read |
+| `translation.target` | insert one `PENDING` per language |
 | `operations.process_queue` | insert `TRANSLATION_PLAN` |
-| `operations.audit_log` | insert |
+| `operations.audit_log` | insert `request_translation` |

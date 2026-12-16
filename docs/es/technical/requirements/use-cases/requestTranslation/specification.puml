@@ -5,21 +5,23 @@ hide empty description
 
 state "requestTranslation" as requestTranslation {
   state " " as Start
+  state " " as Valid
   state " " as Checked
   state " " as Stored
+  state " " as Repeated
   state " " as Refused
 
   [*] --> Start
-  Start --> Checked : Requester sends texts, segments or a document, its language and the target languages
-  Checked --> Refused : System refuses a body off the schema or content over its limits
-  Checked --> Stored : System stores the request with one target per language and queues its plan
+  Start --> Valid : Solicitante envía POST /v1/translations; Sistema comprueba credencial, permiso y cuerpo
+  Start --> Refused : E1-E2: Sistema responde 401, 403, 429, 400, 413 o 415
+  Valid --> Checked : Sistema descompone el contenido y comprueba sus límites
+  Valid --> Refused : E3-E4: Sistema responde 422 content_invalid o content_too_large
+  Checked --> Stored : Sistema guarda la solicitud, sus destinos y su planificación en una sola transacción
+  Checked --> Repeated : A1-A2: Sistema encuentra la solicitud del mismo solicitante
+  Checked --> Refused : E5: Sistema responde 409 request_uuid_taken
+  Stored --> [*] : Sistema responde 201; sigue Traducir el contenido
+  Repeated --> [*] : Sistema responde 200 con la solicitud guardada
   Refused --> [*]
-  Stored --> [*]
-
-  note on link
-    Requester: POST /v1/translations
-    System: 201 new, 200 repeated
-  end note
 }
 
 @enduml

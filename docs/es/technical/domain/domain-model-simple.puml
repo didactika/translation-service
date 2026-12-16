@@ -7,20 +7,20 @@ skinparam nodesep 60
 skinparam ranksep 70
 top to bottom direction
 
-package "Level 1 - Core" <<level1>> {
+package "Nivel 1 - Núcleo" <<level1>> {
   class Request
 }
-package "Level 2 - Structural" <<level2>> {
+package "Nivel 2 - Estructurales" <<level2>> {
   class Content
   class Target
   class Result
 }
-package "Level 3 - Detail" <<level3>> {
+package "Nivel 3 - Detalle" <<level3>> {
   class Unit
   class Block
   class Job
 }
-package "Level 4 - Support" <<level4>> {
+package "Nivel 4 - Apoyo" <<level4>> {
   class Route
   class Credential
   class Message

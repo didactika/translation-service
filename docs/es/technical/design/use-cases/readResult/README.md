@@ -20,7 +20,9 @@ Análisis: [README](../../../analysis/use-cases/readResult/README.md)
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
 | `TranslationsController.result` | ruta HTTP | `src/modules/requests/translations.controller.ts` |
-| `RequestsService.result` | servicio | `src/modules/requests/requests.service.ts` |
+| `ResultQuerySchema` | esquema | `src/modules/requests/request.schemas.ts` |
+| `RequestsService.result`, `liveResult`, `visible` | servicio | `src/modules/requests/requests.service.ts` |
+| `RequestViews.result` | vista | `src/modules/requests/request.views.ts` |
 | `TimedTextFormats` | formatos | `src/modules/assembly/timed-text-formats.ts` |
 
 ## Secuencia
@@ -31,10 +33,11 @@ Análisis: [README](../../../analysis/use-cases/readResult/README.md)
 
 | Operación | Entrada | Salida | Errores |
 | --- | --- | --- | --- |
-| `GET /v1/translations/{uuid}/targets/{language}/result` | `format` (`json`, `vtt`, `srt`, `text`) | `200` el contenido | `404`, `409 result_not_ready`, `410 result_expired`, `422 format_unsupported` |
+| `GET /v1/translations/{uuid}/targets/{language}/result` | `format` (`json`, `vtt`, `srt`, `text`) | `200` el contenido; en JSON `request`, `target` (`language`, `routes`, `copied`, `untranslated`, `review`, `item_count`, `sha256`, `bytes`, `content`), `metrics`, `expires_at` | `400`, `401`, `403`, `404 not_found`, `409 result_not_ready`, `410 result_canceled`, `410 result_failed`, `410 result_expired`, `422 format_unsupported`, `429` |
 
 ## Datos que toca
 
 | Tabla o entidad | Operación |
 | --- | --- |
-| `translation.target`, `result` | lee |
+| `translation.request`, `translation.target` | lee, `review` incluido |
+| `translation.result` | lee, con `expires_at > now()` según el reloj de la base de datos |

@@ -10,21 +10,36 @@ participant "EngineClient" as EC
 participant "translation engine" as E
 
 R -> C : POST /v1/translate
+alt no credential, no scope, rate, body or query not valid
+  C --> R : 401, 403, 429 or 400
+end
 C -> S : translate(body)
-alt over the limits
-  S --> C : 422 content_too_large
-else same language
-  S --> C : the texts as they are, route copy
+alt over IMMEDIATE_MAX_TEXTS or IMMEDIATE_MAX_CHARACTERS
+  S --> R : 422 content_too_large
+else same source and target language
+  S --> R : 200 the texts as they are, route copy
 else
-  S -> EC : translate(source, target, texts)
-  EC -> E : POST /engine/v1/translate
-  alt engine full
-    S --> C : 503 engine_busy
-  else
-    E --> EC : one text per item, route
-    S --> C : texts and route
+  S -> EC : translate(texts, urgent)
+  EC -> EC : wait up to ENGINE_URGENT_WAIT_MS for a slot of the process
+  EC -> E : POST /engine/v1/translate, X-Engine-Priority: urgent
+  E -> E : wait up to ENGINE_URGENT_WAIT_SECONDS for the next free slot
+  alt no slot in time
+    E --> EC : 429 engine_full
+    S --> R : 503 engine_busy
+  else engine does not answer
+    S --> R : 503 engine_unavailable
+  else no route
+    E --> EC : 422 pair_unsupported
+    S --> R : 422 pair_unsupported
+  else translated
+    E -> E : translate, translate again what looks broken
+    alt every text that is not blank is broken
+      E --> EC : 422 translation_broken
+      S --> R : 422 translation_broken
+    else
+      E --> EC : items (a broken one empty), route, broken_items
+      S --> R : 200 texts in order and route (broken_items not passed on)
+    end
   end
 end
-C --> R : 200
-
 @enduml

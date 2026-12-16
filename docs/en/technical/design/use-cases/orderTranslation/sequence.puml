@@ -7,6 +7,8 @@ actor "Ordering service" as O
 queue "RabbitMQ" as B
 participant "OrderSubscriberService" as SUB
 participant "MessageGuard" as G
+participant "OrderIntake" as I
+participant "OrderIntakeRunner" as W
 participant "RequestsService" as S
 database "PostgreSQL" as D
 participant "EventPublisherService" as P
@@ -15,15 +17,36 @@ O -> B : translate_content
 B -> SUB : deliver
 SUB -> D : inbox: seen before?
 SUB -> G : signature
-alt off schema, bad signature or seen
+alt seen, bad signature or off schema
   SUB --> B : acknowledge, no retry
 else valid
-  SUB -> S : submitOrder(order)
-  S -> D : request and targets with TRANSLATION_PLAN,\nor a failed request with translation_failed (one transaction)
-  SUB --> B : acknowledge
+  SUB -> SUB : recordOf: a cleaned copy and content_invalid\nwhen it holds NUL or broken UTF-16
+  SUB -> I : accept(order)
+  I -> D : insert the ORDER_INTAKE rows of the batch
+  alt the insert fails
+    SUB --> B : retry queue, then dead letter
+  else stored
+    SUB --> B : acknowledge
+  end
+end
+W -> D : claim the job and up to 99 more
+group one transaction, a savepoint per order
+  W -> S : cancelOrder, then submitOrder
+  alt known request.uuid
+    S -> S : keep the first request
+  else content_invalid or over the limits
+    S -> D : request FAILED, translation_failed
+  else
+    S -> D : request QUEUED, targets, TRANSLATION_PLAN
+  end
+  opt an order fails
+    W -> D : roll back that order alone; RETRYING, or FAILED and\ngiveUp: request failed retries_exhausted, notification_generated
+  end
 end
 P -> D : claim outbox rows
 P -> B : events with their routing key, signed when configured
-B -> O : translation_* events
-
+alt no queue bound to the routing key
+  P -> D : settled as published
+end
+B -> O : translation_started, translation_completed parts with\ntarget.review, translation_failed, translation_request_completed
 @enduml

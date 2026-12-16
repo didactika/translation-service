@@ -8,6 +8,7 @@ class "Translations API" as api <<boundary>>
 class "Translate API" as now <<boundary>>
 class "Routes API" as routesApi <<boundary>>
 class "Operations API" as opsApi <<boundary>>
+class "Contracts API" as contracts <<boundary>>
 class "Order consumer" as consumer <<boundary>>
 class "Event relay" as relay <<boundary>>
 class "Worker" as worker <<boundary>>
@@ -22,6 +23,9 @@ class "Message guard" as guard <<control>>
 class "Plan runner" as plan <<control>>
 class "Block runner" as block <<control>>
 class "Assembly runner" as assembly <<control>>
+class "Content units" as units <<control>>
+class "Engine outcomes" as outcomes <<control>>
+class "Broken check" as check <<control>>
 class "Event outbox" as outbox <<control>>
 class "Operations reader" as ops <<control>>
 class "Retention runner" as retention <<control>>
@@ -56,6 +60,14 @@ worker --> assembly
 worker --> retention
 plan --> engine
 block --> engine
+block --> outcomes
+plan --> outcomes
+plan --> units
+assembly --> units
+engine --> check
+assembly --> target
+block --> ledger
+assembly --> ledger
 plan --> blk
 block --> blk
 assembly --> result

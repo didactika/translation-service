@@ -21,8 +21,11 @@ Analysis: [README](../../../analysis/use-cases/operateService/README.md)
 | --- | --- | --- |
 | `OperationsController`, `OperationsService` | HTTP route, service | `src/modules/operations/` |
 | `EngineInfoController.capacity` | HTTP route | `src/modules/requests/engine-info.controller.ts` |
-| `ServiceWorker` | worker | `src/modules/worker/service.worker.ts` |
+| `ServiceWorker.saveResult`, `onIdle` | worker | `src/modules/worker/service.worker.ts` |
 | `RetentionRunner` | job runner | `src/modules/worker/runners/retention.runner.ts` |
+| `JobFailureNotice` | alerts | `src/modules/requests/job-failure-notice.ts` |
+| `OutboxAbandonment` | alerts | `src/modules/events/outbox-abandonment.ts` |
+| Counters of the engine (`Counters`, `/metrics`) | engine | `engine/translation_engine/engine.py`, `server.py` |
 
 ## Sequence
 
@@ -32,17 +35,18 @@ Analysis: [README](../../../analysis/use-cases/operateService/README.md)
 
 | Operation | Input | Output | Errors |
 | --- | --- | --- | --- |
-| `GET /health/live`, `GET /health/ready` |  | `200` or `503` |  |
-| `GET /v1/operations/queue` |  | `200` jobs by type and status | `401`, `403` |
-| `GET /v1/operations/metrics` | `Accept` | `200` JSON or Prometheus text | `401`, `403` |
-| `GET /v1/operations/engine` |  | `200` capacity of the engine | `401`, `403`, `503` |
-| `<namespace>.notification_generated` |  | `notification` (`kind`, `severity`, `details`) |  |
+| `GET /health/live`, `GET /health/ready` |  | `200`, or `503` when the database does not answer |  |
+| `GET /v1/operations/queue` |  | `200` jobs pending, processing, retrying and failed by type | `401`, `403`, `429` |
+| `GET /v1/operations/metrics` | `Accept` | `200` JSON or Prometheus text | `401`, `403`, `429` |
+| `GET /v1/operations/engine` |  | `200` capacity of the engine | `401`, `403`, `429`, `503 engine_unavailable` |
+| Engine `GET /metrics` | engine token | `translation_engine_requests_total`, `items_total`, `characters_total`, `retranslated_total`, `broken_total`, `refused_full_total`, `compute_seconds_total`, `slots`, `slots_free` | `401` |
+| `<namespace>.notification_generated` |  | `notification` (`kind`: `translation_job_failed`, `order_undeliverable`; `severity`, `details_version`, `details`) |  |
 
 ## Data touched
 
 | Table or entity | Operation |
 | --- | --- |
-| `operations.process_queue` | read, insert `RETENTION_CLEANUP`, delete |
+| `operations.process_queue` | read, insert `RETENTION_CLEANUP`, delete finished and failed jobs |
 | `operations.engine_call`, `audit_log` | read, delete |
-| `translation.request`, `result` | delete past retention |
-| `resilientmq.*` | delete past retention |
+| `translation.request`, `result` | delete past retention; languages or requests failed by a failed job |
+| `resilientmq.*` | read the metrics; delete past retention; set aside an order no queue takes |

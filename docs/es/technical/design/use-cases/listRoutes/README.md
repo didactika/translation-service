@@ -19,8 +19,9 @@ Análisis: [README](../../../analysis/use-cases/listRoutes/README.md)
 
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
-| `EngineInfoController.routes`, `languages` | ruta HTTP | `src/modules/requests/engine-info.controller.ts` |
+| `EngineInfoController.routes`, `languages`, `read` | ruta HTTP | `src/modules/requests/engine-info.controller.ts` |
 | `EngineClient.routes` | cliente | `src/modules/engine/engine.client.ts` |
+| `GET /engine/v1/routes`, `Catalogue.route`, `languages` | motor | `engine/translation_engine/server.py`, `catalogue.py` |
 
 ## Secuencia
 
@@ -30,11 +31,12 @@ Análisis: [README](../../../analysis/use-cases/listRoutes/README.md)
 
 | Operación | Entrada | Salida | Errores |
 | --- | --- | --- | --- |
-| `GET /v1/routes` |  | `200` `items`: origen, destino, modelo, puntuación | `401`, `403`, `503 engine_unavailable` |
-| `GET /v1/languages` |  | `200` `items`: idioma y sus destinos | `401`, `403`, `503 engine_unavailable` |
+| `GET /v1/routes` |  | `200` `items`, cada uno con `source`, `target`, `model` y `score` | `400`, `401`, `403`, `429`, `503 engine_unavailable` |
+| `GET /v1/languages` |  | `200` `items`, cada uno con `language` y sus `targets`, en orden alfabético | `400`, `401`, `403`, `429`, `503 engine_unavailable` |
+| `GET /engine/v1/routes` |  | `routes`, `languages` | `401` |
 
 ## Datos que toca
 
 | Tabla o entidad | Operación |
 | --- | --- |
-| `operations.engine_call` | inserta la llamada al motor |
+| ninguna | la llamada al motor para pedir sus rutas no se registra |

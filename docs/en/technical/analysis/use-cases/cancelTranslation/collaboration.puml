@@ -8,17 +8,24 @@ class "Requester" as user <<actor>>
 class "Ordering service" as orderer <<actor>>
 class "Translations API" as api <<boundary>>
 class "Order consumer" as consumer <<boundary>>
+class "Request intake" as intake <<control>>
 class "Request ledger" as ledger <<control>>
 class "Request" as request <<entity>>
 class "Target" as target <<entity>>
+class "Block" as blk <<entity>>
 class "Result" as result <<entity>>
+class "Job" as job <<entity>>
+class "Message" as message <<entity>>
 
 user --> api : 1: DELETE
-orderer --> consumer : 1: cancel_translation
-api --> ledger : 2: cancel(uuid)
-consumer --> ledger : 2: cancelOrder(order)
-ledger --> request : 3: CANCELED, content erased
-ledger --> target : 4: open languages canceled
-ledger --> result : 5: erased
-
+orderer --> consumer : 1b: cancel_translation
+api --> intake : 2: cancel(requester, uuid)
+consumer --> intake : 2b: cancelOrder, first in its batch
+intake --> ledger : 3: cancel(uuid)
+ledger --> request : 3a: CANCELED, content erased,\nonly while worked on
+ledger --> target : 4: open languages CANCELED
+ledger --> blk : 5: open blocks CANCELED, texts erased
+ledger --> job : 5a: queued jobs withdrawn
+ledger --> result : 6: deleted
+ledger --> message : 7: translation_canceled
 @enduml

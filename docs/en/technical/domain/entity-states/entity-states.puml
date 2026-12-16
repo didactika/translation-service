@@ -5,18 +5,18 @@ hide empty description
 
 state translating : waiting_for none,\nengine_capacity or\nengine_unavailable
 
-[*] --> queued : accepted
-[*] --> failed : order over the limits\nor not storable
-[*] --> canceled : canceled before it arrived
-queued --> planning : a worker takes the plan
-planning --> translating : blocks queued per language
-planning --> failed : the plan runs out of attempts
-translating --> completed : last language ends,\nevery one done
-translating --> partially_completed : last language ends,\nsome done, some failed
-translating --> failed : last language ends,\nnone done (failure summed up)
-queued --> canceled
-planning --> canceled
-translating --> canceled
+[*] --> queued : accepted (UC-002, UC-003)
+[*] --> failed : order over the limits\nor not storable (UC-003)
+[*] --> canceled : canceled before it arrived (UC-007)
+queued --> planning : a worker takes the plan (UC-004)
+planning --> translating : blocks queued per language (UC-004)
+planning --> failed : the plan runs out of attempts, or the engine\nrefuses its routes for good (UC-004, UC-009)
+translating --> completed : last language ends,\nevery one done (UC-004)
+translating --> partially_completed : last language ends,\nsome done, some failed (UC-004)
+translating --> failed : last language ends,\nnone done (failure summed up) (UC-004)
+queued --> canceled : canceled (UC-007)
+planning --> canceled : canceled (UC-007)
+translating --> canceled : canceled (UC-007)
 completed --> [*]
 partially_completed --> [*]
 failed --> [*]

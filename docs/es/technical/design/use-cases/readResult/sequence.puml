@@ -6,23 +6,36 @@ autonumber
 actor "Requester" as R
 participant "TranslationsController" as C
 participant "RequestsService" as S
+participant "RequestViews" as V
 participant "TimedTextFormats" as F
 database "PostgreSQL" as D
 
-R -> C : GET /v1/translations/{uuid}/targets/fr/result?format=vtt
+R -> C : GET /v1/translations/{uuid}/targets/{language}/result?format=
+C -> C : ResultQuerySchema.parse(query)
 C -> S : result(requester, uuid, language, query)
-S -> D : target and its result
-alt language not asked for
-  S --> C : 404
-else not done
+S -> D : solicitud y destino del idioma
+alt no visible, o idioma no pedido
+  S --> C : 404 not_found
+else cancelado
+  S --> C : 410 result_canceled
+else fallido
+  S --> C : 410 result_failed
+else no terminado
   S --> C : 409 result_not_ready
-else past its retention
-  S --> C : 410 result_expired
-else a format the content does not have
-  S --> C : 422 format_unsupported
-else ready
-  S -> F : write the segments in the format
-  C --> R : 200 text/vtt
+else terminado
+  S -> D : ¿resultado vigente según el reloj de la base de datos?
+  alt caducado
+    S --> C : 410 result_expired
+  else json
+    S -> V : result(request, target, result): contenido, review
+    C --> R : 200 application/json
+  else documento o textos como texto
+    C --> R : 200 en su propio formato, o un texto por línea
+  else segmentos como vtt, srt o texto
+    S -> F : vtt, srt o text
+    C --> R : 200 text/vtt, application/x-subrip o text/plain
+  else un formato que no encaja
+    S --> C : 422 format_unsupported
+  end
 end
-
 @enduml

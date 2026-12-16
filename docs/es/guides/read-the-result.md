@@ -39,6 +39,7 @@ curl -H "authorization: Bearer svk_ingest.…" \
     "routes": [{ "source": "es", "model": "from_romance", "score": null }],
     "copied": 1,
     "untranslated": 0,
+    "review": [],
     "item_count": 2,
     "sha256": "91aba74923a6ef5c5c6c4d173cf5ea13d4963a26624b8de4bb006a99bf7bb59e",
     "bytes": 164,
@@ -62,6 +63,7 @@ curl -H "authorization: Bearer svk_ingest.…" \
 | `target.routes` | Las rutas usadas: una por cada idioma de origen que se ha traducido, con el modelo y su puntuación |
 | `target.copied` | Fragmentos que ya estaban en el idioma de destino, copiados tal como estaban |
 | `target.untranslated` | Fragmentos en un idioma sin ruta al idioma de destino, dejados tal como estaban |
+| `target.review` | Fragmentos que quedaron sin traducir, para revisar, `[{index, reason: "broken"}]`: vacíos, o el original cuando es una sola palabra corta. Revíselos antes de publicar el resultado |
 | `target.item_count` | Elementos del contenido; 1 en un documento |
 | `target.sha256` | La huella del contenido; véase más abajo |
 | `target.bytes` | El tamaño, en bytes, de lo que cubre la huella |

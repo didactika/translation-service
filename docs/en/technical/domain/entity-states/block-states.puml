@@ -3,14 +3,14 @@
 skinparam linetype polyline
 hide empty description
 
-[*] --> pending : planned with its items
-pending --> translating : sent to the engine
-translating --> pending : the engine is full, away,\nor answered short or broken
-translating --> done : one translation per item,\nnone broken
-pending --> failed : its language failed
-translating --> failed : its language failed
-pending --> canceled : its request was canceled
-translating --> canceled : its request was canceled
+[*] --> pending : planned with its items (UC-004)
+pending --> translating : sent to the engine (UC-004)
+translating --> pending : the engine is full, away, answered short,\nor left a blank it did not report (UC-004)
+translating --> done : one translation per item; the items\nthe engine reports broken are kept empty\nand listed in broken (UC-004)
+pending --> failed : its language failed (UC-004)
+translating --> failed : its language failed (UC-004)
+pending --> canceled : its request was canceled (UC-007)
+translating --> canceled : its request was canceled (UC-007)
 done --> [*] : texts erased once\nits language ends
 failed --> [*]
 canceled --> [*]

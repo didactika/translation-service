@@ -20,8 +20,10 @@ Análisis: [README](../../../analysis/use-cases/followTranslation/README.md)
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
 | `TranslationsController.get`, `list` | ruta HTTP | `src/modules/requests/translations.controller.ts` |
-| `RequestsService.get`, `list`, `visible` | servicio | `src/modules/requests/requests.service.ts` |
-| `RequestViews` | vista | `src/modules/requests/request.views.ts` |
+| `RequestsService.get`, `list`, `visible`, `view` | servicio | `src/modules/requests/requests.service.ts` |
+| `TranslationListQuerySchema`, `TranslationListCursorSchema`, `PageQuerySchema` | esquema | `src/modules/requests/request.schemas.ts`, `src/shared/http/page-query.schema.ts` |
+| `CursorUtils`, `HalPages` | paginación | `src/shared/utils/cursor.utils.ts`, `src/shared/http/hal-pages.ts` |
+| `RequestViews.translation`, `target` | vista | `src/modules/requests/request.views.ts` |
 
 ## Secuencia
 
@@ -31,11 +33,11 @@ Análisis: [README](../../../analysis/use-cases/followTranslation/README.md)
 
 | Operación | Entrada | Salida | Errores |
 | --- | --- | --- | --- |
-| `GET /v1/translations/{uuid}` | uuid | `200` la solicitud y sus destinos | `401`, `403`, `404` |
-| `GET /v1/translations` | `status`, `reference`, `page`, `limit`, `cursor` | `200` HAL: `data`, `pagination`, `_links` | `400`, `401`, `403` |
+| `GET /v1/translations/{uuid}` | uuid | `200` la solicitud: `status`, `waiting_for`, idiomas, recuentos, `targets` (`language`, `status`, `blocks`, `copied`, `untranslated`, `review`, `routes`, `failure`, `finished_at`), `failure`, `history`, tiempos | `400`, `401`, `403`, `404 not_found`, `429` |
+| `GET /v1/translations` | `status`, `reference`, `page`, `limit`, `cursor` | `200` HAL: `data`, `pagination`, `_links` | `400 invalid_request`, `401`, `403`, `429` |
 
 ## Datos que toca
 
 | Tabla o entidad | Operación |
 | --- | --- |
-| `translation.request`, `target` | lee |
+| `translation.request`, `translation.target` | lee |

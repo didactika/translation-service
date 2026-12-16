@@ -86,8 +86,8 @@ The answer is `201 Created`, with the request in the status `queued` and one ent
   "units": 2,
   "characters": 77,
   "targets": [
-    { "language": "en", "status": "pending", "blocks": { "total": 0, "done": 0 }, "copied": 0, "untranslated": 0, "routes": [], "failure": null, "finished_at": null },
-    { "language": "fr", "status": "pending", "blocks": { "total": 0, "done": 0 }, "copied": 0, "untranslated": 0, "routes": [], "failure": null, "finished_at": null }
+    { "language": "en", "status": "pending", "blocks": { "total": 0, "done": 0 }, "copied": 0, "untranslated": 0, "review": [], "routes": [], "failure": null, "finished_at": null },
+    { "language": "fr", "status": "pending", "blocks": { "total": 0, "done": 0 }, "copied": 0, "untranslated": 0, "review": [], "routes": [], "failure": null, "finished_at": null }
   ],
   "failure": null,
   "history": [{ "status": "queued", "at": "2026-12-11T09:00:01.000Z" }],
@@ -119,8 +119,8 @@ The request goes through `queued`, `planning` and `translating`, and ends `compl
   "units": 2,
   "characters": 77,
   "targets": [
-    { "language": "en", "status": "done", "blocks": { "total": 1, "done": 1 }, "copied": 1, "untranslated": 0, "routes": [{ "source": "es", "model": "from_romance", "score": null }], "failure": null, "finished_at": "2026-12-11T09:00:04.210Z" },
-    { "language": "fr", "status": "done", "blocks": { "total": 2, "done": 2 }, "copied": 0, "untranslated": 0, "routes": [{ "source": "en", "model": "to_romance", "score": null }, { "source": "es", "model": "to_romance", "score": null }], "failure": null, "finished_at": "2026-12-11T09:00:04.980Z" }
+    { "language": "en", "status": "done", "blocks": { "total": 1, "done": 1 }, "copied": 1, "untranslated": 0, "review": [], "routes": [{ "source": "es", "model": "from_romance", "score": null }], "failure": null, "finished_at": "2026-12-11T09:00:04.210Z" },
+    { "language": "fr", "status": "done", "blocks": { "total": 2, "done": 2 }, "copied": 0, "untranslated": 0, "review": [], "routes": [{ "source": "en", "model": "to_romance", "score": null }, { "source": "es", "model": "to_romance", "score": null }], "failure": null, "finished_at": "2026-12-11T09:00:04.980Z" }
   ],
   "failure": null,
   "history": [
@@ -166,6 +166,7 @@ The segments keep their times. Without `format`, or with `format=json`, the answ
     "routes": [{ "source": "es", "model": "from_romance", "score": null }],
     "copied": 1,
     "untranslated": 0,
+    "review": [],
     "item_count": 2,
     "sha256": "91aba74923a6ef5c5c6c4d173cf5ea13d4963a26624b8de4bb006a99bf7bb59e",
     "bytes": 164,

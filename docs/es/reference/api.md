@@ -108,7 +108,7 @@ Véase [Leer el resultado](page:guides/read-the-result).
 | `200` | `source_language`, `target_language`, `texts` traducidos en el mismo orden y `route` con `model` y `score`. El modelo es `copy` cuando los dos idiomas son el mismo |
 | `422 content_too_large` | Se superan los límites |
 | `422 pair_unsupported` | No hay ruta para el par |
-| `422 translation_broken` | El motor no ha conseguido producir una traducción utilizable |
+| `422 translation_broken` | Todos los textos salieron rotos; un texto que sale roto solo vuelve vacío |
 | `503 engine_busy` | Todas las ranuras del motor están ocupadas; vuelva a intentarlo al cabo de unos segundos |
 | `503 engine_unavailable` | El motor no responde |
 

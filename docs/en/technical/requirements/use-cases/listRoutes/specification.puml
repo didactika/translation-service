@@ -5,18 +5,22 @@ hide empty description
 
 state "listRoutes" as listRoutes {
   state " " as Start
+  state " " as Allowed
   state " " as Listed
-  state " " as Unavailable
+  state " " as Refused
 
   [*] --> Start
-  Start --> Listed : Requester asks for the routes or the languages
-  Start --> Unavailable : System answers 503 when the engine does not answer
-  Listed --> [*]
-  Unavailable --> [*]
+  Start --> Allowed : Requester asks for the routes or the languages; System checks credential and scope
+  Start --> Refused : E1: System answers 401, 403 or 429
+  Allowed --> Listed : System reads the routes of the engine, each pair with its model and score
+  Allowed --> Listed : A1: System answers each language with its targets
+  Allowed --> Refused : E2: System answers 503 engine_unavailable
+  Listed --> [*] : System answers 200
+  Refused --> [*]
 
   note on link
     Requester: GET /v1/routes, GET /v1/languages
-    System: pairs with their model and score
+    System: GET /engine/v1/routes
   end note
 }
 

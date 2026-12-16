@@ -49,7 +49,7 @@ Un problema nunca lleva una traza de la pila ni datos internos.
 | 422 | `content_too_large` | Se supera `MAX_TARGETS`, `MAX_UNITS`, `MAX_CHARACTERS` o `UNIT_MAX_CHARACTERS` o, en `POST /v1/translate`, `IMMEDIATE_MAX_TEXTS` o `IMMEDIATE_MAX_CHARACTERS` | No | Dividir el contenido o usar `POST /v1/translations` |
 | 422 | `format_unsupported` | El `format` pedido no corresponde al tipo de contenido | No | Usar `json` o `text` |
 | 422 | `pair_unsupported` | `POST /v1/translate`: no hay ruta para el par | No | Consultar `GET /v1/languages` |
-| 422 | `translation_broken` | `POST /v1/translate`: el motor no ha conseguido producir una traducción utilizable | No | Revisar los textos |
+| 422 | `translation_broken` | `POST /v1/translate`: todos los textos salieron rotos, incluso tras un segundo intento. Un solo texto que sigue roto vuelve vacío en su lugar | No | Revisar los textos |
 | 422 | Otro código del motor, como `unauthorized` o `invalid_request` | `POST /v1/translate`: el motor ha rechazado la llamada; el código es el del motor, que se enumera más abajo | No | Avisar a quien opere el servicio: con `unauthorized`, la API y el motor no comparten el mismo token |
 | 429 | `rate_limited` | Más de `RATE_LIMIT_PER_MINUTE` llamadas en un minuto desde esta identidad, sumando todas las rutas, o más autenticaciones fallidas desde esta dirección, que entonces se rechaza antes de comprobar ninguna credencial. Las rutas de estado de salud no cuentan | Sí, más tarde | Reducir el ritmo |
 | 500 | `internal_error` | Un error inesperado; la API lo escribe en su registro | Sí | Avisar a quien opere el servicio si se repite |

@@ -19,14 +19,26 @@ Requirements: [README](../../../requirements/use-cases/cancelTranslation/README.
 
 | Class | Stereotype | Responsibility |
 | --- | --- | --- |
+| Requester, Ordering service | actor | Cancel over HTTP or by order. |
 | Translations API, Order consumer | boundary | Receive the cancellation. |
-| Request ledger | control | The only place that changes the status of a request or a language. |
-| Request, Target, Result | entity | What the cancellation changes or erases. |
+| Request intake | control | Checks that the caller asked for the request, or applies the cancellations of a batch first; stores a request not known yet as canceled. |
+| Request ledger | control | Locks the request, cancels it while it is worked on and closes its work. |
+| Request, Target, Block, Result, Job, Message | entity | What the cancellation changes, erases or tells. |
 
 ## Collaboration
 
 ![Collaboration](./collaboration.svg)
 
+## Paths
+
+| Path of the specification | Messages |
+| --- | --- |
+| Main flow | 1, 2, 3, 4, 5, 6, 7 |
+| A1: by order | 1b, 2b, then 3 to 7 |
+| A2, A4: already ended | 3 changes nothing |
+| A3: before its order | 2b creates the request canceled; 7 |
+| E3 | 2 finds it not owned; `404` |
+
 ## Notes
 
-Every runner checks the status in the same statement that changes it, so a block that ends while the request is canceled saves nothing.
+The request row is locked before anything else, so a cancellation and the end of a language never both win.

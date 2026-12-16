@@ -13,6 +13,6 @@ class "Route" as route <<entity>>
 user --> api : 1: routes or languages
 api --> client : 2: routes()
 client --> engine : 3: GET /engine/v1/routes
-engine --> route : 4: every pair with its model and score
-
+engine --> route : 4: the best route of each pair
+api ..> user : 5: routes, or languages with their targets,\nor 503 engine_unavailable
 @enduml

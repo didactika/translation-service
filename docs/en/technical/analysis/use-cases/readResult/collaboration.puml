@@ -7,14 +7,17 @@ top to bottom direction
 class "Requester" as user <<actor>>
 class "Translations API" as api <<boundary>>
 class "Request reader" as reader <<control>>
-class "Timed-text formats" as formats <<control>>
+class "Request views" as views <<control>>
+class "Timed text formats" as formats <<control>>
+class "Request" as request <<entity>>
 class "Target" as target <<entity>>
 class "Result" as result <<entity>>
 
-user --> api : 1: asks for one language in a format
+user --> api : 1: asks for the result of a language
 api --> reader : 2: result(uuid, language, format)
-reader --> target : 3: asked for and done?
-reader --> result : 4: content of the language
-reader --> formats : 5: WebVTT, SubRip or text for segments
-
+reader --> request : 3: visible?
+reader --> target : 4: asked for, done, not canceled or failed?
+reader --> result : 5: live content
+reader --> views : 6: JSON with review
+reader --> formats : 7: A1: WebVTT, SubRip or text
 @enduml

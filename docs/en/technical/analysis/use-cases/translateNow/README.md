@@ -19,15 +19,27 @@ Requirements: [README](../../../requirements/use-cases/translateNow/README.md)
 
 | Class | Stereotype | Responsibility |
 | --- | --- | --- |
-| Translate API | boundary | Receives the texts and answers them translated. |
-| Immediate translator | control | Checks the limits and calls the engine once. |
-| Translation engine | boundary | Translates with the route of the pair. |
-| Route | entity | The model that serves the pair, with its score. |
+| Requester | actor | Sends a few texts and waits. |
+| Translate API | boundary | Checks the credential, the scope and the body; answers the texts and the route. |
+| Immediate translator | control | Checks the limits, copies a pair of one language, and makes one urgent call to the engine. |
+| Translation engine | boundary | Translates the texts by the route of the pair. |
+| Broken check | control | Translates again what looks broken; leaves empty what stays broken; fails the call only when every text is broken. |
+| Route | entity | The model and score of the pair. |
 
 ## Collaboration
 
 ![Collaboration](./collaboration.svg)
 
+## Paths
+
+| Path of the specification | Messages |
+| --- | --- |
+| Main flow | 1 to 6 |
+| A1: same language | 2 answers at once with the route `copy` |
+| A2: one text stays broken | 4 leaves it empty; 6 gives it back empty, unlisted |
+| E1-E3 | 1 or 2 refused |
+| E4-E7: engine busy, away, no route, every text broken | 3 or 4 fail; 6 answers `503` or `422` |
+
 ## Notes
 
-This is the only use case that calls the engine from the `api` process and the only one that does not go through the queue. Larger content goes through [Ask for a translation](../requestTranslation/README.md).
+Nothing is stored: the call to the engine is the whole use case. It is urgent, so it waits a short while for a slot instead of being refused at once like a block.

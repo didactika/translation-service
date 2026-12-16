@@ -19,14 +19,26 @@ Requisitos: [README](../../../requirements/use-cases/requestTranslation/README.m
 
 | Clase | Estereotipo | Responsabilidad |
 | --- | --- | --- |
-| Translations API | boundary | Recibe la solicitud. |
-| Request intake | control | Comprueba los límites, aplica la idempotencia y guarda. |
-| Request, Target, Job | entity | La solicitud, una entrada por idioma y el trabajo de planificación. |
+| Requester | actor | Pide con un contenido y sus idiomas. |
+| Translations API | boundary | Comprueba la credencial, el permiso y el cuerpo; responde con la solicitud y sus destinos. |
+| Request intake | control | Comprueba el contenido y sus límites, aplica la idempotencia y guarda la solicitud con sus destinos y su planificación. |
+| Content units | control | Descompone el contenido en piezas, para comprobarlo y contarlas. |
+| Request, Target, Job | entity | La solicitud guardada, un destino por idioma y el trabajo que la planifica. |
 
 ## Colaboración
 
 ![Colaboración](./collaboration.svg)
 
+## Caminos
+
+| Camino de la especificación | Mensajes |
+| --- | --- |
+| Flujo principal | 1 a 6 |
+| A1-A2: `request.uuid` repetido | 4 la encuentra; `200` |
+| E1-E2 | 1 rechazado por la API |
+| E3-E4: contenido no aceptable | 3 rechaza; `422` |
+| E5: otro solicitante | 4 la encuentra; `409` |
+
 ## Notas
 
-Cada pieza del contenido puede llevar su propio `language`; la que no lo lleva está en el idioma principal. Eso es lo que permite traducir bien un texto con un pasaje en otro idioma.
+El contenido se comprueba y se cuenta antes de guardar nada, así que un contenido que supera los límites no cuesta ningún trabajo.

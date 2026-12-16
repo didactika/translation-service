@@ -125,7 +125,7 @@ El contenido de una solicitud no está en esta lista: se borra cuando la solicit
 | `oldest_pending_seconds` de `TRANSLATION_BLOCK` | De segundos a unos pocos minutos | No deja de crecer: el motor no da abasto. Añada núcleos al motor o revise `WORKER_CONCURRENCY` frente a sus ranuras |
 | `failed` de `engine_calls` | Una parte pequeña de `total` | Falla la mayoría de las llamadas: el motor está lleno casi siempre o no responde |
 | `translation_engine_refused_full_total` | Crece despacio | Crece tan rápido como las llamadas: los workers piden muchos más bloques que ranuras hay |
-| `translation_engine_broken_total` | Cerca de cero | Crece: algún contenido no se traduce; revise los idiomas que fallaron con `translation_broken` |
+| `translation_engine_broken_total` | Cerca de cero | Crece: algunos fragmentos no se traducen. Se dejan vacíos y se indican en el `review` de su idioma; un idioma falla con `translation_broken` solo cuando todos los textos de una llamada salen rotos |
 | `/health/ready` de la API | `200` | `503`: la base de datos no responde |
 | `dead_lettered` de `messaging` | Cero | Por encima de cero: hay órdenes que no se pudieron guardar tras `ORDER_MAX_ATTEMPTS`; están en `ORDER_DEAD_LETTER_QUEUE` (`<ORDER_QUEUE>.dead` por defecto) |
 

@@ -11,11 +11,14 @@ participant "translation engine" as E
 R -> C : GET /v1/routes or GET /v1/languages
 C -> EC : routes()
 EC -> E : GET /engine/v1/routes
-alt engine does not answer
+alt engine does not answer, or answers an error
   C --> R : 503 engine_unavailable
 else
-  E --> EC : pairs, models, scores
-  C --> R : 200 routes, or each language with its targets
+  E --> EC : routes, languages
+  alt routes
+    C --> R : 200 items: source, target, model, score
+  else languages
+    C --> R : 200 items: language and its targets
+  end
 end
-
 @enduml

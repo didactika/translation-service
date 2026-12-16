@@ -3,17 +3,17 @@
 skinparam linetype polyline
 hide empty description
 
-[*] --> pending : asked for
-pending --> translating : planned, blocks queued
-pending --> assembling : planned, nothing to translate
-pending --> failed : no route from the main language
-translating --> assembling : last block done
-translating --> failed : a block cannot be translated,\nthe engine refuses it for good,\nor its attempts or waits run out
-assembling --> done : result stored,\ntranslation_completed
-assembling --> failed : result too large for events,\nor attempts run out
-pending --> canceled
-translating --> canceled
-assembling --> canceled
+[*] --> pending : asked for (UC-002, UC-003)
+pending --> translating : planned, blocks queued (UC-004)
+pending --> assembling : planned, nothing to translate (UC-004)
+pending --> failed : no route from the main language,\nor its request failed (UC-004)
+translating --> assembling : last block done (UC-004)
+translating --> failed : a block cannot be translated (every text\nbroken, translation_broken), the engine refuses it for good,\nor its attempts or waits run out (UC-004, UC-009)
+assembling --> done : result stored with review,\ntranslation_completed (UC-004)
+assembling --> failed : result too large for events,\nor attempts run out (UC-004)
+pending --> canceled : request canceled (UC-007)
+translating --> canceled : request canceled (UC-007)
+assembling --> canceled : request canceled (UC-007)
 done --> [*]
 failed --> [*]
 canceled --> [*]

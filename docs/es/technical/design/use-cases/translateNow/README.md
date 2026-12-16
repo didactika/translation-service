@@ -20,8 +20,11 @@ Análisis: [README](../../../analysis/use-cases/translateNow/README.md)
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
 | `TranslationsController.translate` | ruta HTTP | `src/modules/requests/translations.controller.ts` |
-| `ImmediateTranslationService` | servicio | `src/modules/requests/immediate-translation.service.ts` |
-| `EngineClient.translate` | cliente | `src/modules/engine/engine.client.ts` |
+| `ImmediateTranslationSchema`, `NoQuerySchema` | esquema | `src/modules/requests/request.schemas.ts` |
+| `ImmediateTranslationService.translate` | servicio | `src/modules/requests/immediate-translation.service.ts` |
+| `EngineClient.translate` (urgente) | cliente | `src/modules/engine/engine.client.ts` |
+| `TranslationEngine.translate`, `_translate_checked`, `looks_broken` | motor | `engine/translation_engine/engine.py`, `text.py` |
+| `Slots.take` (urgente) | motor | `engine/translation_engine/admission.py` |
 
 ## Secuencia
 
@@ -31,10 +34,11 @@ Análisis: [README](../../../analysis/use-cases/translateNow/README.md)
 
 | Operación | Entrada | Salida | Errores |
 | --- | --- | --- | --- |
-| `POST /v1/translate` | `source_language`, `target_language`, `texts` | `200` `texts`, `route` | `400`, `401`, `403`, `422 content_too_large`, `422 pair_unsupported`, `503 engine_busy`, `503 engine_unavailable` |
+| `POST /v1/translate` | `source_language`, `target_language`, `texts` | `200` `source_language`, `target_language`, `texts` (uno por texto, en orden; un texto que sigue roto vuelve vacío), `route` (`model`, `score`) | `400`, `401`, `403`, `422 content_too_large`, `422 pair_unsupported`, `422 translation_broken` (todos los textos rotos), `429`, `503 engine_busy`, `503 engine_unavailable` |
+| `POST /engine/v1/translate` (`X-Engine-Priority: urgent`) | `source`, `target`, `kind: texts`, `items` | `items`, `route`, `broken`, `broken_items` | `400 invalid_request`, `401`, `422 pair_unsupported`, `422 translation_broken`, `429 engine_full` |
 
 ## Datos que toca
 
 | Tabla o entidad | Operación |
 | --- | --- |
-| `operations.engine_call` | inserta la llamada al motor |
+| `operations.engine_call` | una fila por la llamada (clave `immediate:`), `completed`, o `failed` cuando falla; nunca los textos |

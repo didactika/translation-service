@@ -6,19 +6,33 @@ autonumber
 actor "Operator" as O
 participant "OperationsController" as C
 participant "OperationsService" as S
+participant "EngineInfoController" as EI
 participant "ServiceWorker" as W
 participant "RetentionRunner" as RR
+participant "motor de traducción" as E
 database "PostgreSQL" as D
 
 O -> C : GET /health/ready
 C -> S : databaseReady()
-C --> O : 200 or 503
+C --> O : 200 o 503
 O -> C : GET /v1/operations/queue, /metrics
-C -> S : queue(), metrics() or prometheus()
-S -> D : jobs by type and status, last hour
-C --> O : JSON or Prometheus text
-W -> D : queue RETENTION_CLEANUP for each target
-W -> RR : run(target)
-RR -> D : delete past retention, in batches of 5000
-
+C -> S : queue(), metrics() o prometheus()
+S -> D : trabajos por tipo y estado, llamadas y mensajes de la última hora
+C --> O : JSON o texto de Prometheus
+O -> EI : GET /v1/operations/engine
+alt motor ausente
+  EI --> O : 503 engine_unavailable
+else
+  EI --> O : capacidad
+end
+O -> E : GET /metrics (token del motor)
+E --> O : contadores, entre ellos los de retraducidas y rotas
+opt cada RETENTION_INTERVAL_MS, cuando no hay trabajo
+  W -> D : encola RETENTION_CLEANUP para cada destino
+  W -> RR : run(target)
+  RR -> D : borra por lotes lo que pasó su retención
+end
+alt un trabajo termina en FAILED
+  W -> D : trabajo FAILED; su idioma, solicitud u orden fallidos;\nnotification_generated translation_job_failed (una transacción)
+end
 @enduml

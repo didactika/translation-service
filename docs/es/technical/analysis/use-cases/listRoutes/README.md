@@ -19,15 +19,24 @@ Requisitos: [README](../../../requirements/use-cases/listRoutes/README.md)
 
 | Clase | Estereotipo | Responsabilidad |
 | --- | --- | --- |
-| Routes API | boundary | Responde rutas e idiomas. |
-| Engine client | control | Llama al motor. |
-| Translation engine | boundary | Conoce su catálogo. |
-| Route | entity | Un par, su modelo y su puntuación. |
+| Requester | actor | Pide las rutas o los idiomas. |
+| Routes API | boundary | Comprueba la credencial y el permiso; responde con la lista. |
+| Engine client | control | Llama al motor y avisa cuando no responde. |
+| Translation engine | boundary | Conoce sus rutas. |
+| Route | entity | Un par con su modelo y su puntuación. |
 
 ## Colaboración
 
 ![Colaboración](./collaboration.svg)
 
+## Caminos
+
+| Camino de la especificación | Mensajes |
+| --- | --- |
+| Flujo principal, A1 | 1 a 5 |
+| E1 | 1 rechazado |
+| E2 | 3 falla; 5 responde `503` |
+
 ## Notas
 
-Cada ruta es un solo modelo: el servicio nunca traduce en dos pasos a través de un tercer idioma.
+Las listas se leen del motor en cada llamada, así que siempre coinciden con los modelos que ejecuta.

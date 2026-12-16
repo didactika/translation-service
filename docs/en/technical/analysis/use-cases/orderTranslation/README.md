@@ -19,17 +19,32 @@ Requirements: [README](../../../requirements/use-cases/orderTranslation/README.m
 
 | Class | Stereotype | Responsibility |
 | --- | --- | --- |
-| Order consumer | boundary | Takes the orders from the queue of the service. |
+| Ordering service | actor | Sends `translate_content`, receives the events. |
+| Order consumer | boundary | Takes the orders from the queue of the service and records them for the worker. |
 | Message guard | control | Checks the signature. |
-| Request intake | control | Stores the request once. |
+| Worker | boundary | Claims the recorded orders and applies them in batches. |
+| Request intake | control | Applies each order in its own savepoint; stores each request once, or a failed one with its event. |
+| Request ledger | control | Changes the status of requests and languages and saves their events. |
 | Event outbox | control | Saves every event in the transaction of its change. |
 | Event relay | boundary | Sends the saved events to the bus. |
-| Request, Message | entity | The request and the messages kept by the messaging library. |
+| Request, Job, Message | entity | The request, the jobs of the orders, the orders and events. |
 
 ## Collaboration
 
 ![Collaboration](./collaboration.svg)
 
+## Paths
+
+| Path of the specification | Messages |
+| --- | --- |
+| Main flow | 1 to 10 |
+| A1: delivered again | 2 finds the message id |
+| A2: `request.uuid` known | 7 creates nothing |
+| A3-A4: parts and review | 8 to 10 carry `target.review` in every part |
+| E1-E2 | 3 or 4 acknowledges and stops |
+| E3, E5, E7: request failed | 7 stores it failed; 8 `translation_failed` |
+| E6 | 6 rolls back one order alone |
+
 ## Notes
 
-The order is acknowledged once its effect is saved; the events are sent later by another process, so a broken bus delays them but never loses them.
+The order is acknowledged as soon as it is recorded for the worker. The events are sent later by another process, so a broken bus delays them but never loses them, and an event never announces a change that was rolled back.
