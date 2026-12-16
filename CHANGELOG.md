@@ -8,6 +8,11 @@ Every change that matters to whoever deploys or calls the service. The format fo
 
 ### Fixed
 
+- `created_at` and `updated_at` are stamped by the database clock: triggers set `created_at` on
+  every insert and `updated_at` on every insert and update, for every table of the service (the
+  tables of the bus library excepted), with `clock_timestamp()` so rows of one transaction keep
+  their order. Prisma stamped them with the clock of the host that wrote, which drifts between
+  replicas.
 - Worker: the result of a job is written only while its worker still holds the lease, in the
   same statement that checks it; a worker whose lease expired, or that handed its work back on
   shutdown, has its result and everything written with it discarded (`LeaseLostError`). Recovering
