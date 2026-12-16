@@ -1,0 +1,66 @@
+{
+  "configs": [
+    {
+      "name": "long-run",
+      "env": {
+        "LD_PRELOAD": "/shim/fakecpus.so"
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "c6-mixed-2targets",
+      "requests": [
+        {
+          "source": "es",
+          "targets": [
+            "en",
+            "pt"
+          ],
+          "units": 270
+        },
+        {
+          "source": "en",
+          "targets": [
+            "es",
+            "fr"
+          ],
+          "units": 270
+        },
+        {
+          "source": "fr",
+          "targets": [
+            "en",
+            "it"
+          ],
+          "units": 270
+        },
+        {
+          "source": "it",
+          "targets": [
+            "es",
+            "pt"
+          ],
+          "units": 270
+        },
+        {
+          "source": "pt",
+          "targets": [
+            "en",
+            "fr"
+          ],
+          "units": 270
+        },
+        {
+          "source": "es",
+          "targets": [
+            "it",
+            "fr"
+          ],
+          "units": 270
+        }
+      ],
+      "repeat": 10
+    }
+  ]
+}

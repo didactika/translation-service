@@ -1,0 +1,107 @@
+{
+  "configs": [
+    {
+      "name": "blocks-u100",
+      "blockUnits": 100,
+      "env": {
+        "LD_PRELOAD": "/shim/fakecpus.so"
+      }
+    },
+    {
+      "name": "blocks-u200",
+      "blockUnits": 200,
+      "env": {
+        "LD_PRELOAD": "/shim/fakecpus.so"
+      }
+    },
+    {
+      "name": "blocks-u400",
+      "blockUnits": 400,
+      "env": {
+        "LD_PRELOAD": "/shim/fakecpus.so"
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "c1-es-1target",
+      "requests": [
+        {
+          "source": "es",
+          "targets": [
+            "en"
+          ],
+          "units": 800
+        }
+      ]
+    },
+    {
+      "name": "c1-es-4targets",
+      "requests": [
+        {
+          "source": "es",
+          "targets": [
+            "en",
+            "pt",
+            "fr",
+            "it"
+          ],
+          "units": 800
+        }
+      ]
+    },
+    {
+      "name": "c6-mixed-2targets",
+      "requests": [
+        {
+          "source": "es",
+          "targets": [
+            "en",
+            "pt"
+          ],
+          "units": 270
+        },
+        {
+          "source": "en",
+          "targets": [
+            "es",
+            "fr"
+          ],
+          "units": 270
+        },
+        {
+          "source": "fr",
+          "targets": [
+            "en",
+            "it"
+          ],
+          "units": 270
+        },
+        {
+          "source": "it",
+          "targets": [
+            "es",
+            "pt"
+          ],
+          "units": 270
+        },
+        {
+          "source": "pt",
+          "targets": [
+            "en",
+            "fr"
+          ],
+          "units": 270
+        },
+        {
+          "source": "es",
+          "targets": [
+            "it",
+            "fr"
+          ],
+          "units": 270
+        }
+      ]
+    }
+  ]
+}

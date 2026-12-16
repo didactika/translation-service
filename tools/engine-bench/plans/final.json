@@ -1,0 +1,123 @@
+{
+  "configs": [
+    {
+      "name": "slots4",
+      "env": {
+        "ENGINE_SLOTS": "4",
+        "LD_PRELOAD": "/shim/fakecpus.so"
+      }
+    },
+    {
+      "name": "slots2",
+      "env": {
+        "ENGINE_SLOTS": "2",
+        "LD_PRELOAD": "/shim/fakecpus.so"
+      }
+    },
+    {
+      "name": "slots8",
+      "env": {
+        "ENGINE_SLOTS": "8",
+        "LD_PRELOAD": "/shim/fakecpus.so"
+      }
+    },
+    {
+      "name": "slots1",
+      "env": {
+        "ENGINE_SLOTS": "1",
+        "LD_PRELOAD": "/shim/fakecpus.so"
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "c1-es-4targets",
+      "requests": [
+        {
+          "source": "es",
+          "targets": [
+            "en",
+            "pt",
+            "fr",
+            "it"
+          ],
+          "units": 800
+        }
+      ]
+    },
+    {
+      "name": "c2-en+fr-2targets",
+      "requests": [
+        {
+          "source": "en",
+          "targets": [
+            "es",
+            "pt"
+          ],
+          "units": 800
+        },
+        {
+          "source": "fr",
+          "targets": [
+            "es",
+            "en"
+          ],
+          "units": 800
+        }
+      ]
+    },
+    {
+      "name": "c6-mixed-2targets",
+      "requests": [
+        {
+          "source": "es",
+          "targets": [
+            "en",
+            "pt"
+          ],
+          "units": 270
+        },
+        {
+          "source": "en",
+          "targets": [
+            "es",
+            "fr"
+          ],
+          "units": 270
+        },
+        {
+          "source": "fr",
+          "targets": [
+            "en",
+            "it"
+          ],
+          "units": 270
+        },
+        {
+          "source": "it",
+          "targets": [
+            "es",
+            "pt"
+          ],
+          "units": 270
+        },
+        {
+          "source": "pt",
+          "targets": [
+            "en",
+            "fr"
+          ],
+          "units": 270
+        },
+        {
+          "source": "es",
+          "targets": [
+            "it",
+            "fr"
+          ],
+          "units": 270
+        }
+      ]
+    }
+  ]
+}
