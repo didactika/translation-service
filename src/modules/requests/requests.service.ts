@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { Prisma, ProcessType, RequestSource, RequestStatus, TargetStatus, type Request } from "@prisma/client";
+import { Prisma, ProcessType, RequestSource, RequestStatus, TargetStatus, type Request, type Result } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { PrismaService } from "../../database/prisma.service";
 import { activeClient, runTransaction } from "../../database/transaction-context";
@@ -14,6 +14,7 @@ import { ProcessQueueService } from "../queue/process-queue.service";
 import QueuePriority from "./queue-priority";
 import { RequestLedger } from "./request-ledger";
 import RequestViews from "./request.views";
+import { TranslationListCursorSchema } from "./request.schemas";
 import type { CheckedOrderIntakeDetails } from "../../types/orders/order-intake.types";
 import type { FirstStep, NewRequestColumns } from "../../types/requests/requests.types";
 import type { CancelTranslationOrder, RenderedResult, Requester, ResultQuery, Submission, TranslateContentOrder, TranslationBody, TranslationListQuery, TranslationView } from "../../types/requests/requests.types";
@@ -180,7 +181,7 @@ export class RequestsService {
             ...(query.reference !== undefined ? { reference: query.reference } : {}),
         };
         const cursorMode = query.cursor !== undefined;
-        const after = query.cursor ? CursorUtils.decode(query.cursor, ["created_at", "uuid"]) : null;
+        const after = query.cursor ? CursorUtils.decode(query.cursor, TranslationListCursorSchema) : null;
         const page = query.page ?? 1;
         const read = this.prisma.request.findMany({
             where: after ? { AND: [where, { OR: [{ createdAt: { lt: new Date(after.created_at) } }, { createdAt: new Date(after.created_at), uuid: { lt: after.uuid } }] }] } : where,
@@ -229,7 +230,7 @@ export class RequestsService {
             throw ProblemError.conflict("result_not_ready", `The translation into ${language} is ${target.status.toLowerCase()}; a result exists only once it is done.`);
         }
 
-        const result = await this.prisma.result.findUnique({ where: { requestUuid_language: { requestUuid: uuid, language } } });
+        const result = await this.liveResult(uuid, language);
 
         if (!result) throw new ProblemError(410, "result_expired", "The result has passed its retention and was deleted.");
 
@@ -336,8 +337,20 @@ export class RequestsService {
         });
     }
 
+    /**
+     * Answers a `request.uuid` that already exists. Through the API it is a
+     * repetition only for the requester that used it first: seeing the
+     * requests of everyone (`translations:read_all`) does not make the
+     * request of another one this request, whose content may be another.
+     * An order answers to every order, whoever sent it.
+     *
+     * @param requester - Who asks.
+     * @param existing - The request that already has the uuid.
+     * @returns The request, not new.
+     * @throws ProblemError 409 when another requester used the uuid.
+     */
     private repeated(requester: Requester, existing: Request): Submission {
-        if (!requester.seesAll && existing.owner !== requester.subject) {
+        if (requester.source === RequestSource.api && existing.owner !== requester.subject) {
             throw ProblemError.conflict("request_uuid_taken", "Another requester already used this request.uuid.");
         }
 
@@ -420,6 +433,27 @@ export class RequestsService {
             unitCount: 0,
             characters: 0,
         };
+    }
+
+    /**
+     * The result of a target language while it is within its retention. A
+     * result past its `expires_at` is gone for the requester at once, even
+     * while it waits for the retention job to delete it.
+     *
+     * Raw SQL because "now" is the clock of the database, the one the
+     * retention job deletes by, and Prisma compares with the clock of this host.
+     *
+     * @param uuid - The request.
+     * @param language - The target language.
+     * @returns The result, or null when there is none or it has expired.
+     */
+    private async liveResult(uuid: string, language: string): Promise<Result | null> {
+        const [live] = await this.prisma.$queryRaw<{ live: boolean }[]>(Prisma.sql`
+            SELECT "expires_at" > now() AS "live" FROM "translation"."result" WHERE "request_uuid" = ${uuid}::uuid AND "language" = ${language}`);
+
+        if (!live?.live) return null;
+
+        return await this.prisma.result.findUnique({ where: { requestUuid_language: { requestUuid: uuid, language } } });
     }
 
     private async visible(requester: Requester, uuid: string): Promise<Request> {

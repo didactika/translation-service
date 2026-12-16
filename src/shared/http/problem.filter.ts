@@ -90,6 +90,7 @@ export class ProblemFilter implements ExceptionFilter {
             410: "Gone",
             412: "Precondition failed",
             413: "Payload too large",
+            415: "Unsupported media type",
             422: "Unprocessable request",
             429: "Too many requests",
             501: "Not supported",

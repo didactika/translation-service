@@ -47,10 +47,10 @@ export class RequestLedger {
      * What an event says of a request.
      *
      * @param request - The request.
-     * @returns Its `uuid` and, when it has one, its `reference`.
+     * @returns Its `uuid` and, when it has one, its `reference`, given back unchanged, even when empty.
      */
     public static referenceOf(request: Pick<Request, "uuid" | "reference">): RequestReferenceBody {
-        return { uuid: request.uuid, ...(request.reference ? { reference: request.reference } : {}) };
+        return { uuid: request.uuid, ...(request.reference !== null ? { reference: request.reference } : {}) };
     }
 
     /**
@@ -222,7 +222,7 @@ export class RequestLedger {
     /**
      * Cancels a request that is still being worked on, and erases what is left
      * of it: its content, the texts of its blocks, the results of the languages
-     * already done; its queued jobs are withdrawn. A request that has already
+     * already done; its queued jobs, its plan included, are withdrawn. A request that has already
      * ended (completed, partially completed, failed or canceled) stays exactly
      * as it is, results included.
      *
@@ -243,6 +243,7 @@ export class RequestLedger {
 
             await this.endTargets(uuid, null, OPEN_TARGET_STATUSES, TargetStatus.CANCELED, null);
             await this.close(uuid, languages, BlockStatus.CANCELED, "the request was canceled");
+            await this.queue.withdraw(ProcessType.TRANSLATION_PLAN, [{ requestUuid: uuid }], "the request was canceled");
             await activeClient().result.deleteMany({ where: { requestUuid: uuid } });
             await this.outbox.record([{ name: "translation_canceled", body: { request: RequestLedger.referenceOf(canceled) } }]);
 

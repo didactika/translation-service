@@ -80,6 +80,15 @@ export const TranslationListQuerySchema = PageQuerySchema.extend({
     reference: z.string().max(200).optional(),
 }).strict();
 
+/** The position a cursor of `GET /v1/translations` carries: the last request of the page before. */
+export const TranslationListCursorSchema = z.object({
+    created_at: z.iso.datetime(),
+    uuid: z.uuid(),
+}).strict();
+
+/** The query of a route that takes none: any parameter is refused, as any field outside a body is. */
+export const NoQuerySchema = z.object({}).strict();
+
 /** The shape of `GET /v1/translations/{uuid}/targets/{language}/result`. */
 export const ResultQuerySchema = z.object({
     format: z.enum(["json", "vtt", "srt", "text"]).default("json"),

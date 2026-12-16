@@ -3,7 +3,7 @@ import { RequestSource } from "@prisma/client";
 import { HalPages } from "../../shared/http/hal-pages";
 import { CurrentIdentity, RequireScope } from "../auth/auth.decorators";
 import { AuditService } from "../audit/audit.service";
-import { ImmediateTranslationSchema, LanguageCodeSchema, ResultQuerySchema, TranslationBodySchema, TranslationListQuerySchema } from "./request.schemas";
+import { ImmediateTranslationSchema, LanguageCodeSchema, NoQuerySchema, ResultQuerySchema, TranslationBodySchema, TranslationListQuerySchema } from "./request.schemas";
 import type { Requester, TranslationView } from "../../types/requests/requests.types";
 import { ImmediateTranslationService } from "./immediate-translation.service";
 import type { ImmediateResult } from "../../types/requests/immediate-translation.types";
@@ -33,11 +33,14 @@ export class TranslationsController {
      *
      * @param identity - Who asks.
      * @param body - The request, as in the order `translate_content`.
+     * @param query - Nothing: the route takes no parameter.
      * @param reply - The reply, to set 201 or 200.
      */
     @Post("translations")
     @RequireScope("translations:write")
-    public async create(@CurrentIdentity() identity: Identity, @Body() body: unknown, @Res() reply: ReplyLike): Promise<void> {
+    public async create(@CurrentIdentity() identity: Identity, @Body() body: unknown, @Query() query: unknown, @Res() reply: ReplyLike): Promise<void> {
+        NoQuerySchema.parse(query);
+
         const submission = await this.requests.submit(TranslationsController.requester(identity), TranslationBodySchema.parse(body));
 
         if (submission.created) {
@@ -66,11 +69,14 @@ export class TranslationsController {
      *
      * @param identity - Who asks.
      * @param uuid - The `request.uuid`.
+     * @param query - Nothing: the route takes no parameter.
      * @returns The translation.
      */
     @Get("translations/:uuid")
     @RequireScope("translations:read")
-    public async get(@CurrentIdentity() identity: Identity, @Param("uuid", ParseUUIDPipe) uuid: string): Promise<TranslationView> {
+    public async get(@CurrentIdentity() identity: Identity, @Param("uuid", ParseUUIDPipe) uuid: string, @Query() query: unknown): Promise<TranslationView> {
+        NoQuerySchema.parse(query);
+
         return await this.requests.get(TranslationsController.requester(identity), uuid);
     }
 
@@ -96,12 +102,15 @@ export class TranslationsController {
      *
      * @param identity - Who asks.
      * @param uuid - The `request.uuid`.
+     * @param query - Nothing: the route takes no parameter.
      * @returns The translation after the cancellation.
      */
     @Delete("translations/:uuid")
     @HttpCode(202)
     @RequireScope("translations:write")
-    public async cancel(@CurrentIdentity() identity: Identity, @Param("uuid", ParseUUIDPipe) uuid: string): Promise<TranslationView> {
+    public async cancel(@CurrentIdentity() identity: Identity, @Param("uuid", ParseUUIDPipe) uuid: string, @Query() query: unknown): Promise<TranslationView> {
+        NoQuerySchema.parse(query);
+
         const view = await this.requests.cancel(TranslationsController.requester(identity), uuid);
 
         this.audit.record({ subject: identity.subject, action: "cancel_translation", target: "translation", targetUuid: uuid, result: "ok" });
@@ -113,12 +122,15 @@ export class TranslationsController {
      * Translates short loose texts at once, without storing anything.
      *
      * @param body - The texts and the pair.
+     * @param query - Nothing: the route takes no parameter.
      * @returns The translated texts and the route used.
      */
     @Post("translate")
     @HttpCode(200)
     @RequireScope("translations:write")
-    public async translate(@Body() body: unknown): Promise<ImmediateResult> {
+    public async translate(@Body() body: unknown, @Query() query: unknown): Promise<ImmediateResult> {
+        NoQuerySchema.parse(query);
+
         return await this.immediate.translate(ImmediateTranslationSchema.parse(body));
     }
 
