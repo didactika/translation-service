@@ -8,6 +8,10 @@ Every change that matters to whoever deploys or calls the service. The format fo
 
 ### Fixed
 
+- Worker: a kind of work may have a maximum runtime (`maxRuntimeMsFor`); a run past it has its
+  signal aborted, so work that can stop does, and counts as a failed attempt, so a stuck call never
+  holds a slot for ever. Runners receive the signal. Queueing takes a delay measured by the database
+  clock (`delayMs`). A kind with no runner fails instead of being reported as canceled.
 - Engine threads: slots × threads per slot stay within the cores of the container. The threads
   per slot are planned as the cores divided by the slots, at most 8 (with `ENGINE_SLOTS=2` on 8
   cores, 2 × 4), and `ENGINE_THREADS_PER_SLOT` set by hand is cut when it does not fit. A call
