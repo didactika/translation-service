@@ -107,9 +107,9 @@ def test_a_many_to_many_model_is_told_both_languages(tmp_path: Path, monkeypatch
     translated = nllb.translate(["hola mundo", "adiós"], "es", "en", avoid_repetition=True)
     assert seen["loaded"] == ("nllb-200-600m", "int8", 2, 4) and seen["tokenizer"] == "tokenizer"
     assert fetched == [("JustFrederik/nllb-200-distilled-600M-ct2-int8", None), ("facebook/nllb-200-distilled-600M", ["*.json", "*.model", "*.txt"])]
-    assert seen["tokens"][0] == ["spa_Latn", "hola", "mundo", "</s>"]
+    assert seen["tokens"] == [["spa_Latn", "adiós", "</s>"], ["spa_Latn", "hola", "mundo", "</s>"]]
     assert seen["options"]["target_prefix"] == [["eng_Latn"], ["eng_Latn"]]
-    assert seen["options"]["max_batch_size"] == 1024 and seen["options"]["batch_type"] == "tokens" and seen["options"]["no_repeat_ngram_size"] == 3
+    assert seen["options"]["max_batch_size"] == 0 and seen["options"]["no_repeat_ngram_size"] == 3
     assert [one.text for one in translated] == ["HOLA MUNDO", "ADIÓS"] and translated[0].reads is None
     with pytest.raises(ValueError, match="has no code for xx"):
         nllb.translate(["hola"], "es", "xx", avoid_repetition=False)

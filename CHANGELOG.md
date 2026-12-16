@@ -8,6 +8,14 @@ Every change that matters to whoever deploys or calls the service. The format fo
 
 ### Fixed
 
+- Engine threads: slots × threads per slot stay within the cores of the container. The threads
+  per slot are planned as the cores divided by the slots, at most 8 (with `ENGINE_SLOTS=2` on 8
+  cores, 2 × 4), and `ENGINE_THREADS_PER_SLOT` set by hand is cut when it does not fit. A call
+  now cuts its sentences into batches of similar length itself and hands them to its CTranslate2
+  model one at a time, so it uses one of the model's teams of threads: two calls on two models no
+  longer take every team of both. The tokenizers, NumPy and OpenMP run on one thread unless the
+  environment says otherwise. The first line of the log and `GET /engine/v1/capacity` (and so
+  `GET /v1/operations/engine`) give `thread_budget`.
 - `created_at` and `updated_at` are stamped by the database clock: triggers set `created_at` on
   every insert and `updated_at` on every insert and update, for every table of the service (the
   tables of the bus library excepted), with `clock_timestamp()` so rows of one transaction keep

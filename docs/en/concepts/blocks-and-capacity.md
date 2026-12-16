@@ -49,10 +49,11 @@ When it starts, the engine measures the processor cores and the memory its conta
 | Cores | The processor limit of the container (its CPU quota), or every core of the machine when it has none |
 | Memory | The memory limit of the container, or all the memory of the machine when it has none |
 | Memory budget | Memory × `ENGINE_MEMORY_SHARE` (0.8 by default) |
-| Threads per slot | 4, or the number of cores when there are fewer than 4 |
-| Slots by cores | Cores divided by the threads per slot |
+| Threads to plan the slots with | 4, or the number of cores when there are fewer than 4 |
+| Slots by cores | Cores divided by the threads to plan with |
 | Slots by memory | (Budget − memory of the weights of every model) divided by the memory of one translation, taking the model that needs the most |
 | Slots | The smaller of the two, and at least 1 |
+| Threads per slot | The cores divided by the slots, at most 8: the slots share every core, also when `ENGINE_SLOTS` fixes them |
 | Batch | The batch of tokens of each model, unless `ENGINE_BATCH_TOKENS` is set |
 
 The memory figures of each model come from the library of the engine:
@@ -78,6 +79,25 @@ slots            = the smaller of 2 and 9        = 2
 batch            = 2048 tokens (OPUS-MT)
 ```
 
+### Where the threads go
+
+Every thread the engine computes with is counted against the cores: `slots × threads per slot` stays within them. Each model keeps one team of the threads of a slot for every slot (`inter_threads` and `intra_threads` of CTranslate2). A call cuts its sentences into batches of similar length itself and hands them to its model one after another, so it uses one team at a time: however many models the calls use, the engine never computes with more teams than it has slots. The tokenizers, the arithmetic of NumPy and OpenMP left to itself run on one thread.
+
+An example in a container limited to 8 cores and 3.5 GiB with `ENGINE_SLOTS=2`, the production setting:
+
+```text
+budget           = 3584 MiB × 0.8                = 2867 MiB
+slots            = ENGINE_SLOTS                  = 2
+threads per slot = 8 / 2                         = 4
+threads          = 2 × 4                         = 8 of 8 cores
+```
+
+Each model then has 2 teams of 4 threads, and at most 2 calls, one team each, compute at once. The first line of the log of the engine says the same:
+
+```text
+[engine] 8 cores, 3.5 GiB: 2 slots x 4 threads; 8 threads for 8 cores, batches of up to 2048 tokens
+```
+
 `GET /v1/operations/engine` shows the plan in use. With 16 cores and a budget of 12 GiB:
 
 ```json
@@ -87,6 +107,7 @@ batch            = 2048 tokens (OPUS-MT)
   "slots": 4,
   "slots_free": 4,
   "threads_per_slot": 4,
+  "thread_budget": { "slots": 16, "total": 16, "cores": 16 },
   "batch_size": 2048,
   "memory_budget_bytes": 12884901888,
   "model": "opus-mt",
@@ -95,7 +116,7 @@ batch            = 2048 tokens (OPUS-MT)
 }
 ```
 
-`batch_size` is the batch in tokens; `model` is the value of `ENGINE_MODEL`, or `null` when a routes file names the models.
+`batch_size` is the batch in tokens; `thread_budget` gives the threads of the slots and their total against the cores; `model` is the value of `ENGINE_MODEL`, or `null` when a routes file names the models.
 
 ### Setting the plan by hand
 
@@ -104,7 +125,7 @@ Three variables of the engine replace the planned values. `0`, the default, mean
 | Variable | Replaces |
 |---|---|
 | `ENGINE_SLOTS` | The number of slots |
-| `ENGINE_THREADS_PER_SLOT` | The threads of each slot |
+| `ENGINE_THREADS_PER_SLOT` | The threads of each slot, cut to the cores divided by the slots when they do not fit; the log says so |
 | `ENGINE_BATCH_TOKENS` | The batch of tokens of every model |
 
 A value set by hand is used as it is: the engine does not check that it fits in the memory. [Deployment and sizing](page:guides/deployment-and-sizing) explains when to set them and gives the values the study measured.

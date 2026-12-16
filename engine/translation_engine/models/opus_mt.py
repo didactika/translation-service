@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from ..text import Translation
+from .batches import translate_in_turn
 
 WORD_START = "▁"
 ALIGNMENT_LAYER = 4
@@ -31,8 +32,9 @@ class OpusMtModel:
         :param revision: Exact revision.
         :param tags: Target language code to the tag the model expects (`es` to `spa`); empty for a model of one target.
         :param model_dir: Where converted models are kept.
-        :param slots: Translations that may run at once.
-        :param threads: Threads per translation.
+        :param slots: Translations that may run at once, each with a team of `threads` of its own
+            (`inter_threads` of CTranslate2); a call uses one team at a time (see `batches.py`).
+        :param threads: Threads per translation (`intra_threads` of CTranslate2).
         :param batch_tokens: Tokens per batch.
         """
         self.name = name
@@ -90,9 +92,9 @@ class OpusMtModel:
         translator, tokenizer = self._bundle
         prefix = f">>{self.tags[target]}<< " if self.tags else ""
         tokens = [tokenizer.convert_ids_to_tokens(tokenizer.encode(prefix + text)) for text in texts]
-        results = translator.translate_batch(tokens, beam_size=BEAM_SIZE, max_batch_size=self.batch_tokens, batch_type="tokens",
-                                             max_decoding_length=MAX_DECODING_LENGTH,
-                                             no_repeat_ngram_size=NO_REPEAT_NGRAM_SIZE if avoid_repetition else 0, return_attention=True)
+        results = translate_in_turn(translator, tokens, self.batch_tokens, beam_size=BEAM_SIZE,
+                                    max_decoding_length=MAX_DECODING_LENGTH,
+                                    no_repeat_ngram_size=NO_REPEAT_NGRAM_SIZE if avoid_repetition else 0, return_attention=True)
         translations = []
         for text, source_tokens, result in zip(texts, tokens, results):
             target_tokens = result.hypotheses[0]
