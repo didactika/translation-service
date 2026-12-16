@@ -10,6 +10,7 @@ import { PrismaService } from "../../src/database/prisma.service";
 import { CancelTranslationOrderSchema, TranslateContentOrderSchema } from "../../src/modules/requests/request.schemas";
 import { RequestsService } from "../../src/modules/requests/requests.service";
 import { ServiceWorker } from "../../src/modules/worker/service.worker";
+import ClosedSchemas from "../support/closed-schemas";
 import { FakeEngine } from "../support/fake-engine";
 import { drainQueue } from "../support/queue-drain";
 import { createTestApplication, outboxEvents, resetDatabase, writeKeys } from "../support/test-application";
@@ -26,7 +27,7 @@ describe("the AsyncAPI contract", () => {
     let admin: TestKey;
 
     addFormats(ajv);
-    ajv.addSchema({ $id: "contract", components });
+    ajv.addSchema({ $id: "contract", components: ClosedSchemas.of(components) });
 
     const rewrite = (node: unknown): unknown => {
         if (Array.isArray(node)) return node.map(rewrite);
@@ -39,7 +40,7 @@ describe("the AsyncAPI contract", () => {
 
         if (!message) throw new Error(`${name} is not in the contract`);
 
-        return ajv.compile(rewrite(message.payload) as Json);
+        return ajv.compile(rewrite(ClosedSchemas.of(message.payload)) as Json);
     };
     const isEvent = (message: { tags: { $ref: string }[] }): boolean => message.tags.some((tag) => tag.$ref.endsWith("/event"));
 
@@ -66,6 +67,45 @@ describe("the AsyncAPI contract", () => {
     it("takes every order example as the subscriber reads it", () => {
         for (const example of messages.TranslateContent!.examples ?? []) expect(TranslateContentOrderSchema.safeParse(example.payload).success).toBe(true);
         for (const example of messages.CancelTranslation!.examples ?? []) expect(CancelTranslationOrderSchema.safeParse(example.payload).success).toBe(true);
+    });
+
+    it("takes and refuses the same orders as the subscriber, field by field", () => {
+        const base = { uuid: "834247f9-d5d8-483b-91c1-190e8b100840", fired_at: "2026-12-11T09:00:01.000Z", request: { uuid: "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11" }, source_language: "es", target_languages: ["en"], content: { type: "texts", items: ["Hola"] } };
+        const translations: Json[] = [
+            base,
+            { ...base, extra: 1 },
+            { ...base, request: { ...base.request, reference: "", priority: "low" } },
+            { ...base, request: { ...base.request, extra: 1 } },
+            { ...base, request: {} },
+            { ...base, request: { uuid: "not-a-uuid" } },
+            { ...base, request: { ...base.request, reference: "x".repeat(201) } },
+            { ...base, request: { ...base.request, priority: "urgent" } },
+            { ...base, content: { ...base.content, extra: 1 } },
+            { ...base, content: { type: "texts", items: [{ text: "Hola", extra: 1 }] } },
+            { ...base, content: { type: "texts", items: [{ text: "Hola", language: "Spanish" }] } },
+            { ...base, content: { type: "texts", items: [] } },
+            { ...base, content: { type: "segments", items: [{ start_ms: 0, end_ms: 900, text: "Hola", extra: 1 }] } },
+            { ...base, content: { type: "segments", items: [{ start_ms: -1, end_ms: 900, text: "Hola" }] } },
+            { ...base, content: { type: "document", format: "html", text: "<p>Hola</p>", extra: 1 } },
+            { ...base, content: { type: "document", format: "pdf", text: "Hola" } },
+            { ...base, content: { type: "document", format: "plain", text: "" } },
+            { ...base, source_language: "english" },
+            { ...base, target_languages: [] },
+            { ...base, target_languages: ["e"] },
+            { ...base, fired_at: "yesterday" },
+            { ...base, uuid: "not-a-uuid" },
+        ];
+        const cancellations: Json[] = [
+            { uuid: base.uuid, fired_at: base.fired_at, request: { uuid: base.request.uuid } },
+            { uuid: base.uuid, fired_at: base.fired_at, request: { uuid: base.request.uuid, extra: 1 }, extra: 1 },
+            { uuid: base.uuid, fired_at: base.fired_at, request: {} },
+            { uuid: base.uuid, fired_at: base.fired_at },
+        ];
+        const translate = ajv.compile(rewrite(messages.TranslateContent!.payload) as Json);
+        const cancel = ajv.compile(rewrite(messages.CancelTranslation!.payload) as Json);
+
+        for (const payload of translations) expect(TranslateContentOrderSchema.safeParse(payload).success, JSON.stringify(payload)).toBe(translate(payload));
+        for (const payload of cancellations) expect(CancelTranslationOrderSchema.safeParse(payload).success, JSON.stringify(payload)).toBe(cancel(payload));
     });
 
     it("describes every event the service publishes, as it publishes it", async () => {
