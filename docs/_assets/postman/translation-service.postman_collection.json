@@ -2433,7 +2433,7 @@
                 "translate"
               ]
             },
-            "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+            "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`. A text whose translation comes out broken, even on a second try, is answered as the model wrote it and named in `errors`; ask again to try once more.\n\nScope: translations:write.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
@@ -2465,7 +2465,7 @@
                     "translate"
                   ]
                 },
-                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`. A text whose translation comes out broken, even on a second try, is answered as the model wrote it and named in `errors`; ask again to try once more.\n\nScope: translations:write.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
@@ -2485,7 +2485,49 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Save\",\n    \"Cancel\"\n  ],\n  \"route\": {\n    \"model\": \"from_romance\",\n    \"score\": null\n  }\n}"
+              "body": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Save\",\n    \"Cancel\"\n  ],\n  \"route\": {\n    \"model\": \"from_romance\",\n    \"score\": null\n  },\n  \"errors\": []\n}"
+            },
+            {
+              "name": "200 broken",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translate",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translate"
+                  ]
+                },
+                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`. A text whose translation comes out broken, even on a second try, is answered as the model wrote it and named in `errors`; ask again to try once more.\n\nScope: translations:write.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Save\",\n    \"the the the the the the\"\n  ],\n  \"route\": {\n    \"model\": \"from_romance\",\n    \"score\": null\n  },\n  \"errors\": [\n    {\n      \"index\": 1,\n      \"code\": \"translation_broken\"\n    }\n  ]\n}"
             },
             {
               "name": "400 invalid",
@@ -2507,7 +2549,7 @@
                     "translate"
                   ]
                 },
-                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`. A text whose translation comes out broken, even on a second try, is answered as the model wrote it and named in `errors`; ask again to try once more.\n\nScope: translations:write.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
@@ -2549,7 +2591,7 @@
                     "translate"
                   ]
                 },
-                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`. A text whose translation comes out broken, even on a second try, is answered as the model wrote it and named in `errors`; ask again to try once more.\n\nScope: translations:write.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
@@ -2591,7 +2633,7 @@
                     "translate"
                   ]
                 },
-                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`. A text whose translation comes out broken, even on a second try, is answered as the model wrote it and named in `errors`; ask again to try once more.\n\nScope: translations:write.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
@@ -2633,7 +2675,7 @@
                     "translate"
                   ]
                 },
-                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`. A text whose translation comes out broken, even on a second try, is answered as the model wrote it and named in `errors`; ask again to try once more.\n\nScope: translations:write.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
@@ -2675,7 +2717,7 @@
                     "translate"
                   ]
                 },
-                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`. A text whose translation comes out broken, even on a second try, is answered as the model wrote it and named in `errors`; ask again to try once more.\n\nScope: translations:write.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
@@ -2717,7 +2759,7 @@
                     "translate"
                   ]
                 },
-                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`. A text whose translation comes out broken, even on a second try, is answered as the model wrote it and named in `errors`; ask again to try once more.\n\nScope: translations:write.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
@@ -2759,7 +2801,7 @@
                     "translate"
                   ]
                 },
-                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`. A text whose translation comes out broken, even on a second try, is answered as the model wrote it and named in `errors`; ask again to try once more.\n\nScope: translations:write.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
@@ -2801,7 +2843,7 @@
                     "translate"
                   ]
                 },
-                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`. A text whose translation comes out broken, even on a second try, is answered as the model wrote it and named in `errors`; ask again to try once more.\n\nScope: translations:write.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
@@ -2843,7 +2885,7 @@
                     "translate"
                   ]
                 },
-                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`. A text whose translation comes out broken, even on a second try, is answered as the model wrote it and named in `errors`; ask again to try once more.\n\nScope: translations:write.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",

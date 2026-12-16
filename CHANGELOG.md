@@ -8,6 +8,12 @@ Every change that matters to whoever deploys or calls the service. The format fo
 
 ### Changed
 
+- `POST /v1/translate` answers a text whose translation comes out broken, even on a second try, as
+  the model wrote it, and names it in the new `errors` (`[{index, code: "translation_broken"}]`,
+  empty when every text came out well). It no longer answers `422 translation_broken`, not even
+  when every text is broken: being instant, nothing is held back, and whoever wants another try asks
+  again. The engine takes `keep_broken: true` for this; without it, requests behave as before.
+
 - A few pieces that the engine cannot translate no longer fail their whole language. A piece whose
   two translations come out broken is left empty (or as it was, when it is a single short word),
   the engine returns its position in `broken_items`, and the language ends `done` with the piece

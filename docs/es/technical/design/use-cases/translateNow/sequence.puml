@@ -33,13 +33,8 @@ else
     S --> R : 422 pair_unsupported
   else traducido
     E -> E : traduce, vuelve a traducir lo que parece roto
-    alt todos los textos que no están en blanco están rotos
-      E --> EC : 422 translation_broken
-      S --> R : 422 translation_broken
-    else
-      E --> EC : items (uno roto, vacío), route, broken_items
-      S --> R : 200 textos en orden y ruta (broken_items no se transmite)
-    end
+    E --> EC : items (uno roto, tal como lo escribió el modelo,\nkeep_broken), route, broken_items
+    S --> R : 200 textos en orden, ruta y\nerrors [{index, code: translation_broken}]
   end
 end
 @enduml

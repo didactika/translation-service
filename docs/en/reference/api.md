@@ -108,7 +108,6 @@ See [Read the result](page:guides/read-the-result).
 | `200` | `source_language`, `target_language`, `texts` translated in the same order, and `route` with `model` and `score`. The model is `copy` when both languages are the same |
 | `422 content_too_large` | Over the limits |
 | `422 pair_unsupported` | No route for the pair |
-| `422 translation_broken` | Every text came out broken; a text that alone stays broken comes back empty |
 | `503 engine_busy` | Every slot of the engine is busy; try again in a few seconds |
 | `503 engine_unavailable` | The engine does not answer |
 

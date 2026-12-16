@@ -124,3 +124,20 @@ def test_a_call_whose_every_text_is_broken_fails(engine_url):
     base, _engine = engine_url
     status, body = call("POST", f"{base}/engine/v1/translate", {"source": "en", "target": "es", "kind": "texts", "items": [{"text": "STUCK one"}, {"text": ""}, {"text": "STUCK two"}]})
     assert status == 422 and body["code"] == "translation_broken"
+
+
+def test_a_caller_that_keeps_broken_texts_gets_what_the_model_wrote_and_their_positions(engine_url):
+    base, _engine = engine_url
+    items = [{"text": "first sentence"}, {"text": "it is STUCK here"}, {"text": "last one"}]
+    status, body = call("POST", f"{base}/engine/v1/translate", {"source": "en", "target": "es", "kind": "texts", "items": items, "keep_broken": True})
+    assert status == 200
+    assert body["items"] == ["es:first es:sentence", " ".join(["again"] * 12), "es:last es:one"]
+    assert (body["broken"], body["broken_items"]) == (1, [1])
+
+
+def test_a_caller_that_keeps_broken_texts_gets_them_even_when_every_one_is_broken(engine_url):
+    base, _engine = engine_url
+    status, body = call("POST", f"{base}/engine/v1/translate", {"source": "en", "target": "es", "kind": "texts", "items": [{"text": "STUCK one"}, {"text": ""}, {"text": "STUCK two"}], "keep_broken": True})
+    assert status == 200
+    assert body["items"][1] == "" and body["items"][0] and body["items"][2]
+    assert body["broken_items"] == [0, 2]

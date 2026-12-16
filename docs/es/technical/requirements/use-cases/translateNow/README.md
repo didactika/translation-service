@@ -62,14 +62,15 @@ Una aplicación necesita una etiqueta, una frase o una lista corta en otro idiom
 | 2 |  | Comprueba el número de textos y de caracteres. |
 | 3 |  | Envía los textos al motor en una sola llamada urgente: espera hasta `ENGINE_URGENT_WAIT_MS` un hueco de su proceso, y el motor hasta `ENGINE_URGENT_WAIT_SECONDS` su siguiente hueco libre, por delante de los bloques de las solicitudes. |
 | 4 |  | El motor traduce cada texto; una traducción que parece rota se traduce una vez más prohibiendo la repetición. |
-| 5 | Recibe `200` con `texts` traducidos, en orden, y `route`. |  |
+| 5 | Recibe `200` con `texts` traducidos, en orden, `route` y `errors`, que nombra cada texto que salió roto (vacío si ninguno). |  |
 
 ## Flujos alternativos
 
 | ID | Empieza en el paso | Condición | Comportamiento | Termina |
 | --- | --- | --- | --- | --- |
 | A1 | 3 | El idioma de origen y el de destino coinciden. | Devuelve los textos tal cual, con la ruta `copy`; no se llama al motor. | Paso 5 |
-| A2 | 4 | Un texto sigue pareciendo roto tras el segundo intento, y otros textos no. | Ese texto vuelve vacío (o como estaba, cuando es una sola palabra corta), sin marca y sin `review`. | Paso 5 |
+| A2 | 4 | Un texto sigue pareciendo roto tras el segundo intento. | Ese texto vuelve tal como lo escribió el modelo, y `errors` lo nombra: `{index, code: "translation_broken"}`. No se retiene nada; quien quiera otro intento vuelve a pedirlo. | Paso 5 |
+| A3 | 4 | Todos los textos que no están en blanco salen rotos. | Responde `200` igualmente, cada texto tal como lo escribió el modelo y nombrado en `errors`. | Paso 5 |
 
 ## Flujos de excepción
 
@@ -81,7 +82,6 @@ Una aplicación necesita una etiqueta, una frase o una lista corta en otro idiom
 | E4 | 3 | No se libera ningún hueco dentro de `ENGINE_URGENT_WAIT_MS` o `ENGINE_URGENT_WAIT_SECONDS`. | Responde `503 engine_busy`. | Fin |
 | E5 | 3 | El motor no responde. | Responde `503 engine_unavailable`. | Fin |
 | E6 | 3 | El par no tiene ruta. | Responde `422 pair_unsupported`. | Fin |
-| E7 | 4 | Todos los textos que no están en blanco salen rotos. | Responde `422 translation_broken`. | Fin |
 
 ## Reglas de negocio
 
@@ -90,7 +90,7 @@ Una aplicación necesita una etiqueta, una frase o una lista corta en otro idiom
 | RN-014 | Una traducción inmediata está limitada por `IMMEDIATE_MAX_TEXTS` e `IMMEDIATE_MAX_CHARACTERS` y no guarda nada. |
 | RN-016 | La ruta del par es la de mejor puntuación. |
 | RN-024 | Una repetición que ya está en el original no es una rotura. |
-| RN-025 | Un texto que sigue roto vuelve vacío, sin enumerarse; `422 translation_broken` solo cuando todos los textos están rotos. |
+| RN-025 | Un texto que sigue roto vuelve tal como lo escribió el modelo y se nombra en `errors` con su código; la traducción inmediata nunca falla por textos rotos. |
 
 ## Requisitos especiales
 
@@ -113,17 +113,11 @@ Ninguno.
 | S3 | E2 | Cuerpos fuera del esquema y parámetros de consulta rechazados con `400` | `tests/integration/api-edges.spec.ts:60`, `tests/integration/api-edges.spec.ts:128` |
 | S4 | Paso 3 | Las llamadas de la API son urgentes y nunca se reparten entre las réplicas del worker | `tests/integration/engine-answers.spec.ts:239` |
 | S5 | Paso 3 | Una llamada urgente espera al siguiente hueco libre antes que nadie; desiste cuando no se libera ninguno a tiempo | `engine/tests/test_admission.py:19`, `engine/tests/test_admission.py:50` |
-| S6 | A2 | Un texto que sigue roto se deja vacío y el motor devuelve su posición | `engine/tests/test_server.py:100` |
-| S7 | E7 | Una llamada con todos sus textos rotos falla | `engine/tests/test_server.py:123` |
+| S6 | A2 | Un texto que sigue roto vuelve tal como lo escribió el modelo, nombrado en `errors` | `tests/integration/translations.spec.ts:186`, `engine/tests/test_server.py:129` |
+| S7 | A3 | Todos los textos rotos: `200`, cada uno nombrado en `errors` | `tests/integration/translations.spec.ts:186`, `engine/tests/test_server.py:138` |
 
 ## Especificación
 
 Fuente de verdad del comportamiento: [specification.puml](./specification.puml)
 
 ![Especificación](./specification.svg)
-
-## Pendiente
-
-| Pregunta | Bloquea |
-| --- | --- |
-| La respuesta inmediata descarta en silencio un texto roto (un texto vacío, sin `review`), mientras que una solicitud lo enumera en `target.review`. ¿Debería `POST /v1/translate` indicar también qué textos quedaron vacíos? | Un cambio del contrato de `POST /v1/translate` |

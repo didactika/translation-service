@@ -175,12 +175,24 @@ describe("translations", () => {
 
         const unsupported = await call("POST", "/v1/translate", keys.writer!, { source_language: "es", target_language: "it", texts: ["Hola"] });
 
-        expect(answer.json).toEqual({ source_language: "es", target_language: "en", texts: ["en: Hola", "en: Adiós"], route: { model: "opus-mt-es-en", score: 0.9 } });
+        expect(answer.json).toEqual({ source_language: "es", target_language: "en", texts: ["en: Hola", "en: Adiós"], route: { model: "opus-mt-es-en", score: 0.9 }, errors: [] });
         expect(same.json.texts).toEqual(["Hola"]);
         expect([big.status, big.json.code]).toEqual([422, "content_too_large"]);
         expect([busy.status, busy.json.code]).toEqual([503, "engine_busy"]);
         expect([unsupported.status, unsupported.json.code]).toEqual([422, "pair_unsupported"]);
         expect(await app.get(PrismaService).request.count()).toBe(0);
+    });
+
+    it("answers a text translated broken as the model wrote it, named in errors, even when every text is broken", async () => {
+        const some = await call("POST", "/v1/translate", keys.writer!, { source_language: "es", target_language: "en", texts: ["Hola", "texto BROKEN aquí"] });
+        const all = await call("POST", "/v1/translate", keys.writer!, { source_language: "es", target_language: "en", texts: ["BROKEN uno", "BROKEN dos"] });
+
+        expect(some.status).toBe(200);
+        expect(some.json.texts).toEqual(["en: Hola", "again again again again"]);
+        expect(some.json.errors).toEqual([{ index: 1, code: "translation_broken" }]);
+        expect(all.status).toBe(200);
+        expect(all.json.errors).toEqual([{ index: 0, code: "translation_broken" }, { index: 1, code: "translation_broken" }]);
+        expect(engine.calls.at(-1)?.body).toMatchObject({ keep_broken: true });
     });
 
     it("waits without spending an attempt while the engine is full, and tries again when it fails", async () => {

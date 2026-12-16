@@ -39,13 +39,14 @@ The body accepts nothing else: a field that is not in this table is refused with
   "source_language": "es",
   "target_language": "en",
   "texts": ["Save", "Cancel"],
-  "route": { "model": "from_romance", "score": null }
+  "route": { "model": "from_romance", "score": null },
+  "errors": []
 }
 ```
 
 `route` names the model that translated the texts and the score of its route; see [Routes and models](page:concepts/routes-and-models). When `source_language` and `target_language` are the same, the texts come back as they were and the route is `{ "model": "copy", "score": null }`.
 
-Each text is translated on its own, without the context of the others. A text longer than 220 characters is cut into pieces at the end of a sentence, translated and joined again. A translation that comes out broken is translated once more. If it is still broken, that text comes back empty (or as it was, when it is one short word), and the answer does not list it: the immediate answer has no `review`. Ask with `POST /v1/translations` when you need to know which pieces were left; see [Segments and alignment](page:concepts/segments-and-alignment).
+Each text is translated on its own, without the context of the others. A text longer than 220 characters is cut into pieces at the end of a sentence, translated and joined again. A translation that comes out broken is translated once more. If it is still broken, that text comes back as the model wrote it, and `errors` names it: `{"index": 1, "code": "translation_broken"}`. Nothing is held back, and the call never fails because of it: ask again to try once more. See [Segments and alignment](page:concepts/segments-and-alignment).
 
 ## Limits
 
@@ -75,7 +76,6 @@ The call uses one slot of the engine, the same slots the blocks of stored transl
 | `400 invalid_request` | The body does not match: a missing field, an empty list, a language code that is not one, or an extra field | Correct the body; `detail` names the field |
 | `422 content_too_large` | Over the limits | Send fewer texts, or use `POST /v1/translations` |
 | `422 pair_unsupported` | No route translates the source language into the target language | Check the pairs with `GET /v1/languages` |
-| `422 translation_broken` | Every text came out broken, even after a second try | Check the texts; try them one by one |
 | `503 engine_busy` | Every slot of the engine is busy | Try again in a few seconds |
 | `503 engine_unavailable` | The engine does not answer | Try again later; operators see it in the metrics of the calls to the engine |
 | `429 rate_limited` | More than `RATE_LIMIT_PER_MINUTE` calls in a minute | Slow down |

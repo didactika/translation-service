@@ -71,7 +71,7 @@ The vertical position of an entity expresses its importance to the project objec
 | RN-022 | Every change to a request, its languages or its blocks locks the request first. | Request, Target, Block | `RequestLedger.lock` |
 | RN-023 | When a language is assembled, the positions its blocks left broken become its `review`: `[{index, reason: "broken"}]`, `index` being the position of the piece in the content sent (the segment, for timed segments). It is shown in the target of the API, in its result and in every part of `translation_completed`; it is empty when nothing was left, and a client older than it reads its absence as nothing to review. | Target, Result, Message | `AssemblyRunner`, `request.views.ts` |
 | RN-024 | A translation that repeats the same word as its source does ("bla bla bla") is not broken: repetition counts as broken only when the source does not repeat itself. | Block | `engine/translation_engine/text.py` (`looks_broken`, `repeats_itself`) |
-| RN-025 | An immediate translation keeps the order of its texts: a text whose translation stays broken comes back empty, without being listed, and the call answers `422 translation_broken` only when every text that is not blank is broken. | Route | `ImmediateTranslationService.translate`, `engine/translation_engine/engine.py` (`_translate_checked`) |
+| RN-025 | An immediate translation keeps the order of its texts: a text whose translation stays broken comes back as the model wrote it (the engine is asked with `keep_broken`) and is named in `errors` with the code `translation_broken`; the call never fails for broken texts. | Route | `ImmediateTranslationService.translate`, `engine/translation_engine/engine.py` (`_translate_checked`) |
 
 ## Lifecycles
 

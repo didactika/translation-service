@@ -81,7 +81,8 @@ def make_handler(engine: TranslationEngine, config: EngineConfig, ready: threadi
                 if not 0 < len(items) <= config.max_items or not all(_valid_item(item, kind, config.max_item_chars) for item in items):
                     raise EngineError(400, "invalid_request", f"items must be 1 to {config.max_items} valid {kind}")
                 urgent = self.headers.get("X-Engine-Priority", "").strip().lower() == "urgent"
-                self._send(200, engine.translate(source, target, kind, items, urgent))
+                keep_broken = body.get("keep_broken") is True
+                self._send(200, engine.translate(source, target, kind, items, urgent, keep_broken))
             except EngineError as error:
                 self._send(error.status, {"code": error.code, "message": error.message, "retryable": error.retryable}, {"Retry-After": "2"} if error.status == 429 else None)
             except Exception:

@@ -106,13 +106,14 @@ export class EngineClient {
      * @param items - The items.
      * @param callKey - The key of the call in `engine_call`: {@link EngineCallKeys}.
      * @param urgent - Someone waits for it through the API: it goes ahead of everything else, and waits at most `ENGINE_URGENT_WAIT_MS` for a slot.
+     * @param keepBroken - Keep what the model wrote for an item that came out broken, instead of leaving it empty, and never fail the call for broken items.
      * @returns One translated text per item, the route used and how many came out broken.
      */
-    public async translate(source: string, target: string, kind: "texts" | "segments", items: readonly EngineItem[], callKey: string, urgent = false): Promise<EngineTranslation> {
+    public async translate(source: string, target: string, kind: "texts" | "segments", items: readonly EngineItem[], callKey: string, urgent = false, keepBroken = false): Promise<EngineTranslation> {
         await this.refreshCapacity();
 
         return await this.gate.run(
-            async () => await this.call<EngineTranslation>("translate", "POST", "/engine/v1/translate", { source, target, kind, items }, callKey, urgent),
+            async () => await this.call<EngineTranslation>("translate", "POST", "/engine/v1/translate", { source, target, kind, items, ...(keepBroken ? { keep_broken: true } : {}) }, callKey, urgent),
             urgent,
             urgent ? this.urgentWaitMs : undefined,
         );

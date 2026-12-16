@@ -34,8 +34,8 @@ Análisis: [README](../../../analysis/use-cases/translateNow/README.md)
 
 | Operación | Entrada | Salida | Errores |
 | --- | --- | --- | --- |
-| `POST /v1/translate` | `source_language`, `target_language`, `texts` | `200` `source_language`, `target_language`, `texts` (uno por texto, en orden; un texto que sigue roto vuelve vacío), `route` (`model`, `score`) | `400`, `401`, `403`, `422 content_too_large`, `422 pair_unsupported`, `422 translation_broken` (todos los textos rotos), `429`, `503 engine_busy`, `503 engine_unavailable` |
-| `POST /engine/v1/translate` (`X-Engine-Priority: urgent`) | `source`, `target`, `kind: texts`, `items` | `items`, `route`, `broken`, `broken_items` | `400 invalid_request`, `401`, `422 pair_unsupported`, `422 translation_broken`, `429 engine_full` |
+| `POST /v1/translate` | `source_language`, `target_language`, `texts` | `200` `source_language`, `target_language`, `texts` (uno por texto, en orden; un texto que sigue roto, tal como lo escribió el modelo), `route` (`model`, `score`), `errors` (`[{index, code}]`) | `400`, `401`, `403`, `422 content_too_large`, `422 pair_unsupported`, `422 translation_broken` (todos los textos rotos), `429`, `503 engine_busy`, `503 engine_unavailable` |
+| `POST /engine/v1/translate` (`X-Engine-Priority: urgent`) | `source`, `target`, `kind: texts`, `items`, `keep_broken: true` | `items`, `route`, `broken`, `broken_items` | `400 invalid_request`, `401`, `422 pair_unsupported`, `422 translation_broken`, `429 engine_full` |
 
 ## Datos que toca
 
