@@ -1,0 +1,147 @@
+{
+  "configs": [
+    {
+      "name": "C-4x2-b1024-base",
+      "env": {
+        "ENGINE_SLOTS": "4",
+        "ENGINE_THREADS_PER_SLOT": "2",
+        "ENGINE_BATCH_TOKENS": "1024"
+      }
+    },
+    {
+      "name": "C-4x2-b1024-nofastmm",
+      "env": {
+        "ENGINE_SLOTS": "4",
+        "ENGINE_THREADS_PER_SLOT": "2",
+        "ENGINE_BATCH_TOKENS": "1024",
+        "MKL_DISABLE_FAST_MM": "1"
+      }
+    },
+    {
+      "name": "C-4x2-b1024-arena2",
+      "env": {
+        "ENGINE_SLOTS": "4",
+        "ENGINE_THREADS_PER_SLOT": "2",
+        "ENGINE_BATCH_TOKENS": "1024",
+        "MALLOC_ARENA_MAX": "2"
+      }
+    },
+    {
+      "name": "C-4x2-b1024-nofastmm-arena2",
+      "env": {
+        "ENGINE_SLOTS": "4",
+        "ENGINE_THREADS_PER_SLOT": "2",
+        "ENGINE_BATCH_TOKENS": "1024",
+        "MKL_DISABLE_FAST_MM": "1",
+        "MALLOC_ARENA_MAX": "2"
+      }
+    },
+    {
+      "name": "C-4x2-b1024-passive",
+      "env": {
+        "ENGINE_SLOTS": "4",
+        "ENGINE_THREADS_PER_SLOT": "2",
+        "ENGINE_BATCH_TOKENS": "1024",
+        "OMP_WAIT_POLICY": "PASSIVE"
+      }
+    },
+    {
+      "name": "C-2x4-b2048-nofastmm",
+      "env": {
+        "ENGINE_SLOTS": "2",
+        "ENGINE_THREADS_PER_SLOT": "4",
+        "ENGINE_BATCH_TOKENS": "2048",
+        "MKL_DISABLE_FAST_MM": "1"
+      }
+    },
+    {
+      "name": "C-8x1-b512-nofastmm",
+      "env": {
+        "ENGINE_SLOTS": "8",
+        "ENGINE_THREADS_PER_SLOT": "1",
+        "ENGINE_BATCH_TOKENS": "512",
+        "MKL_DISABLE_FAST_MM": "1"
+      }
+    },
+    {
+      "name": "C-8x1-b512-nofastmm-arena2",
+      "env": {
+        "ENGINE_SLOTS": "8",
+        "ENGINE_THREADS_PER_SLOT": "1",
+        "ENGINE_BATCH_TOKENS": "512",
+        "MKL_DISABLE_FAST_MM": "1",
+        "MALLOC_ARENA_MAX": "2"
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "c1-es-4targets",
+      "requests": [
+        {
+          "source": "es",
+          "targets": [
+            "en",
+            "pt",
+            "fr",
+            "it"
+          ],
+          "units": 800
+        }
+      ]
+    },
+    {
+      "name": "c6-mixed-2targets",
+      "requests": [
+        {
+          "source": "es",
+          "targets": [
+            "en",
+            "pt"
+          ],
+          "units": 270
+        },
+        {
+          "source": "en",
+          "targets": [
+            "es",
+            "fr"
+          ],
+          "units": 270
+        },
+        {
+          "source": "fr",
+          "targets": [
+            "en",
+            "it"
+          ],
+          "units": 270
+        },
+        {
+          "source": "it",
+          "targets": [
+            "es",
+            "pt"
+          ],
+          "units": 270
+        },
+        {
+          "source": "pt",
+          "targets": [
+            "en",
+            "fr"
+          ],
+          "units": 270
+        },
+        {
+          "source": "es",
+          "targets": [
+            "it",
+            "fr"
+          ],
+          "units": 270
+        }
+      ]
+    }
+  ]
+}

@@ -41,7 +41,7 @@ The default. Two OPUS-MT models of the "tc-bible-big" series, published on Huggi
 | Adapter | `opus-mt` |
 | Runtime | CTranslate2 on the processor, int8 weights, converted when the image is built, with the attention of decoder layer 4 averaged over its heads |
 | Alignment of segments | By attention |
-| Planned memory | 768 MiB of weights per model, 1536 MiB for the two; 512 MiB per translation at once |
+| Planned memory | 384 MiB per model loaded, 768 MiB for the two; 400 KiB per token of a batch in flight |
 | Batch | 2048 tokens |
 | Scores of the built-in routes | None (`null`) |
 | Licence | Apache-2.0 |
@@ -70,7 +70,7 @@ NLLB-200 distilled 600M, a many-to-many model of 200 languages. The weights come
 | Runtime | CTranslate2 on the processor, int8 weights |
 | Languages | Every pair of `ENGINE_LANGUAGES`. The engine knows the NLLB code of 38 languages; others need `tags` in a routes file |
 | Alignment of segments | By length |
-| Planned memory | 768 MiB of weights; 640 MiB per translation at once |
+| Planned memory | 896 MiB loaded; 1024 KiB per token of a batch in flight |
 | Batch | 1024 tokens |
 | Licence | CC BY-NC 4.0: not for commercial use |
 
@@ -98,7 +98,7 @@ NLLB-200 distilled 1.3B, the larger version of the same model.
 | Runtime | CTranslate2 on the processor, int8 weights |
 | Languages | Every pair of `ENGINE_LANGUAGES`, as for NLLB-200 600M |
 | Alignment of segments | By length |
-| Planned memory | 1536 MiB of weights; 768 MiB per translation at once |
+| Planned memory | 1664 MiB loaded; 1536 KiB per token of a batch in flight |
 | Batch | 512 tokens |
 | Licence | CC BY-NC 4.0: not for commercial use |
 
@@ -126,7 +126,7 @@ M2M100 418M, a many-to-many model of 100 languages.
 | Runtime | CTranslate2 on the processor, int8 weights |
 | Languages | Every pair of `ENGINE_LANGUAGES`, among the 100 codes of M2M100 listed in [Choose a model](page:guides/choose-a-model) |
 | Alignment of segments | By length |
-| Planned memory | 640 MiB of weights; 640 MiB per translation at once |
+| Planned memory | 640 MiB loaded; 800 KiB per token of a batch in flight |
 | Batch | 1024 tokens |
 | Licence | MIT |
 
@@ -154,7 +154,7 @@ M2M100 1.2B, the larger version of the same model.
 | Runtime | CTranslate2 on the processor, int8 weights |
 | Languages | Every pair of `ENGINE_LANGUAGES`, among the 100 codes of M2M100 |
 | Alignment of segments | By length |
-| Planned memory | 1408 MiB of weights; 768 MiB per translation at once |
+| Planned memory | 1408 MiB loaded; 1536 KiB per token of a batch in flight |
 | Batch | 512 tokens |
 | Licence | MIT |
 

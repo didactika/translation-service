@@ -8,6 +8,27 @@ Every change that matters to whoever deploys or calls the service. The format fo
 
 ### Fixed
 
+- Engine: two slots with batches of 2048 tokens, the production setting, ran out of the 3.5 GiB
+  of the production container in 3 of 4 measured runs (3.4 to 3.5 GiB before it was killed). The
+  allocators kept what the threads of CTranslate2 freed: glibc gave every thread an arena of its own
+  and Intel MKL kept freed buffers per thread. The engine now sets `MALLOC_ARENA_MAX=2` (with
+  `mallopt`) and `MKL_DISABLE_FAST_MM=1` before it loads any model, unless the environment
+  already sets them; the same work peaks at 2.0 to 2.6 GiB at the same speed
+  (`translation_engine/runtime.py`).
+- Engine: the tokens per batch are planned from the memory: the memory left after the models is
+  shared among the slots at the measured memory per token of the hungriest model, at most its own
+  batch, in steps of 64; a slot is dropped while it would get fewer than 256 tokens. The library
+  gives each built-in model `token_memory_kb` and the memory it takes once loaded, both measured;
+  `slot_memory_mb`, which ignored the batch, is read from older routes files as memory spread over
+  their batch. The log gives the memory the plan expects at its peak, and says when slots and
+  batches fixed by hand need more than the budget.
+- Engine: in a container pinned to a set of cores, the teams of threads of the models (two models ×
+  slots × threads) outnumbered the processors OpenMP sees, so OpenMP stopped spinning between the
+  steps of a batch and the engine used 4.8 of its 8 cores; the engine now warns at start when that
+  happens, with what to change. A CPU quota, as in production, does not have the problem.
+- Worker: when the slots of the engine are not a multiple of `ENGINE_WORKER_REPLICAS`, the worker
+  warns that slots stay idle (4 slots and 3 replicas: one) or that calls will be refused (2 slots and
+  3 replicas); each replica sends the slots divided by the replicas, rounded down.
 - Publisher: the messaging library closed and opened its AMQP connection again for every message
   the broker returned for having no queue bound, which is every event nobody listens to: hundreds of
   reconnections and heartbeat errors in a bulk of 2 000, and publications in flight failed with the
@@ -136,6 +157,15 @@ Every change that matters to whoever deploys or calls the service. The format fo
   `OUTBOX_ORDER_MAX_AGE_MS` (new, one day) and `notification_generated` (`order_undeliverable`) is
   raised; the error of the library is matched by its whole sentence (it offers no error class).
 ### Changed
+- `BLOCK_UNITS` defaults to 200 instead of 400. Measured in the engine, blocks of 100, 200 and 400
+  segments translated as many words per second (566, 579 and 562 by median), and a block of 200 took
+  half the time of one of 400 (6 to 7 s against 13 s) with a little less memory, so a slot frees up
+  for another request twice as often and less is repeated after a crash.
+- Documentation: a study of the efficiency of the engine (`studies/engine-efficiency`, in English
+  and Spanish) with every measurement in a container like the production one, 8 cores and 3.5 GiB:
+  slots × threads, tokens per batch, allocators, OpenMP waiting, memory per model, blocks, a long
+  run, and the worker; the configuration pages give the values it supports. The benchmark is in
+  `tools/engine-bench/`, with invented texts in five languages.
 - The service assumes nothing about who calls it. Timed segments are described as what they
   are, pieces of text each tied to a span of time, and WebVTT and SubRip as the two common
   timed-text file formats of the result, not as subtitles of a medium; the guide "Translate

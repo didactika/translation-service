@@ -8,7 +8,7 @@ Two things decide how fast the service translates: how the work is cut, and how 
 
 ## Blocks
 
-A *block* is a group of pieces of one request, for one target language, all in the same source language, that the engine translates in one call. The plan of a request cuts the pieces to translate into blocks of at most `BLOCK_UNITS` pieces (400 by default, from 1 to 5000).
+A *block* is a group of pieces of one request, for one target language, all in the same source language, that the engine translates in one call. The plan of a request cuts the pieces to translate into blocks of at most `BLOCK_UNITS` pieces (200 by default, from 1 to 5000).
 
 | Kind of content | How blocks are made |
 |---|---|
@@ -21,7 +21,7 @@ A *block* is a group of pieces of one request, for one target language, all in t
 | Every block is saved on its own | A crash repeats only the blocks that were running |
 | A block has one source language and one target language | The engine needs one route to translate it |
 
-A smaller `BLOCK_UNITS` gives more, smaller jobs: less work is repeated after a crash and the work spreads over more slots, at the price of more calls to the engine. A larger one does the opposite. For segments, a block of a few hundred segments gives the engine room to join them into whole sentences.
+A smaller `BLOCK_UNITS` gives more, smaller jobs: less work is repeated after a crash and the work spreads over more slots, at the price of more calls to the engine. A larger one does the opposite. For segments, a block of a few hundred segments gives the engine room to join them into whole sentences. Inside the engine, blocks of 100, 200 and 400 segments translated as many words per second; a smaller block took less time and memory, and a new request got a slot sooner, since slots free up at the end of every block.
 
 The progress of a target language is counted in blocks: `blocks.done` of `blocks.total`.
 
@@ -36,9 +36,9 @@ Each slot needs processor cores and memory:
 
 ## Batches
 
-Inside a call, the engine does not give the texts to the model one by one. It groups them in *batches*, which go through the model together. The size of a batch is counted in *tokens*, the pieces of words a model reads: 2048 tokens for OPUS-MT, 1024 for NLLB-200 600M and M2M100 418M, and 512 for NLLB-200 1.3B and M2M100 1.2B. `ENGINE_BATCH_TOKENS` sets one value for every model.
+Inside a call, the engine does not give the texts to the model one by one. It groups them in *batches*, which go through the model together. The size of a batch is counted in *tokens*, the pieces of words a model reads: at most 2048 tokens for OPUS-MT, 1024 for NLLB-200 600M and M2M100 418M, and 512 for NLLB-200 1.3B and M2M100 1.2B, and less when the memory of the container does not hold every slot with a batch that large. `ENGINE_BATCH_TOKENS` sets one value for every model.
 
-Larger batches are faster and take more memory. In the [study on workers and batches](page:studies/workers-and-batches), a Spanish test set of 791 timed segments spanning one hour (9,163 words) translated into four languages on 8 cores of the test machine, with one translation of 8 threads, took 108.4 seconds with batches of 2048 tokens and 216.9 seconds with batches of 512, and the peak memory went from 2.23 GB to 1.06 GB.
+Larger batches are faster and take more memory: every token of a batch in flight holds memory until the batch ends, because the model keeps four hypotheses of every sentence with their caches. In the [study on workers and batches](page:studies/workers-and-batches), a Spanish test set of 791 timed segments spanning one hour (9,163 words) translated into four languages on 8 cores of the test machine, with one translation of 8 threads, took 108.4 seconds with batches of 2048 tokens and 216.9 seconds with batches of 512, and the peak memory went from 2.23 GB to 1.06 GB. [Efficiency of the engine](page:studies/engine-efficiency) measured the memory per token of every model inside the engine.
 
 ## How the engine plans its capacity
 
@@ -50,53 +50,51 @@ When it starts, the engine measures the processor cores and the memory its conta
 | Memory | The memory limit of the container, or all the memory of the machine when it has none |
 | Memory budget | Memory × `ENGINE_MEMORY_SHARE` (0.8 by default) |
 | Threads to plan the slots with | 4, or the number of cores when there are fewer than 4 |
-| Slots by cores | Cores divided by the threads to plan with |
-| Slots by memory | (Budget − memory of the weights of every model) divided by the memory of one translation, taking the model that needs the most |
-| Slots | The smaller of the two, and at least 1 |
+| Slots | Cores divided by the threads to plan with, one less while each slot would get fewer than 256 tokens per batch, and at least 1 |
+| Tokens per batch | (Budget − memory of every model once loaded) divided by the slots and by the memory per token of the model that needs the most, in steps of 64, at most the batch of each model |
 | Threads per slot | The cores divided by the slots, at most 8: the slots share every core, also when `ENGINE_SLOTS` fixes them |
-| Batch | The batch of tokens of each model, unless `ENGINE_BATCH_TOKENS` is set |
 
-The memory figures of each model come from the library of the engine:
+The memory figures of each model come from the library of the engine, measured inside it (see [Efficiency of the engine](page:studies/engine-efficiency)) with a margin:
 
-| Model | Weights, loaded once | Each translation at once |
-|---|---|---|
-| OPUS-MT, two models | 768 MiB each, 1536 MiB in all | 512 MiB |
-| NLLB-200 600M | 768 MiB | 640 MiB |
-| NLLB-200 1.3B | 1536 MiB | 768 MiB |
-| M2M100 418M | 640 MiB | 640 MiB |
-| M2M100 1.2B | 1408 MiB | 768 MiB |
+| Model | Loaded once | Per token of a batch in flight | Largest batch |
+|---|---|---|---|
+| OPUS-MT, two models | 384 MiB each, 768 MiB in all | 400 KiB | 2048 tokens |
+| NLLB-200 600M | 896 MiB | 1024 KiB | 1024 tokens |
+| NLLB-200 1.3B | 1664 MiB | 1536 KiB | 512 tokens |
+| M2M100 418M | 640 MiB | 800 KiB | 1024 tokens |
+| M2M100 1.2B | 1408 MiB | 1536 KiB | 512 tokens |
 
-These are planning figures, not measurements. A check inside the engine with the real weights, on 4 cores, found less memory in use once the models were loaded and had translated: see [Reference: models](page:reference/models).
-
-An example with the default model in the engine container of the Compose file, limited to 8 GiB (8192 MiB), on a machine with 8 cores:
+An example with the default model in a container limited to 8 cores and 3.5 GiB (3584 MiB), the production container:
 
 ```text
-budget           = 8192 MiB × 0.8                = 6553 MiB
-threads per slot = 4
-slots by cores   = 8 / 4                         = 2
-slots by memory  = (6553 − 1536) / 512           = 9
-slots            = the smaller of 2 and 9        = 2
-batch            = 2048 tokens (OPUS-MT)
+budget           = 3584 MiB × 0.8                      = 2867 MiB
+slots            = 8 cores / 4 threads                 = 2
+tokens per batch = (2867 − 768) MiB / (2 × 400 KiB)    = 2687, at most the 2048 of OPUS-MT = 2048
+threads per slot = 8 / 2                               = 4
+planned peak     = 768 MiB + 2 × 2048 × 400 KiB        = 2368 MiB
 ```
+
+With `ENGINE_SLOTS=4` in the same container, each slot gets 2 threads and 1280 tokens per batch (planned peak 2768 MiB); with `ENGINE_SLOTS=8`, 1 thread and 640 tokens.
 
 ### Where the threads go
 
 Every thread the engine computes with is counted against the cores: `slots × threads per slot` stays within them. Each model keeps one team of the threads of a slot for every slot (`inter_threads` and `intra_threads` of CTranslate2). A call cuts its sentences into batches of similar length itself and hands them to its model one after another, so it uses one team at a time: however many models the calls use, the engine never computes with more teams than it has slots. The tokenizers, the arithmetic of NumPy and OpenMP left to itself run on one thread.
 
-An example in a container limited to 8 cores and 3.5 GiB with `ENGINE_SLOTS=2`, the production setting:
+In the same container of 8 cores and 3.5 GiB, the engine plans:
 
 ```text
-budget           = 3584 MiB × 0.8                = 2867 MiB
-slots            = ENGINE_SLOTS                  = 2
+slots            = 2
 threads per slot = 8 / 2                         = 4
 threads          = 2 × 4                         = 8 of 8 cores
 ```
 
-Each model then has 2 teams of 4 threads, and at most 2 calls, one team each, compute at once. The first line of the log of the engine says the same:
+Each model then has 2 teams of 4 threads, and at most 2 calls, one team each, compute at once. The first line of the log of the engine says the same, with the memory it plans for at its peak and the allocators it set:
 
 ```text
-[engine] 8 cores, 3.5 GiB: 2 slots x 4 threads; 8 threads for 8 cores, batches of up to 2048 tokens
+[engine] 8 cores, 3.5 GiB: 2 slots x 4 threads; 8 threads for 8 cores; up to 2.3 GiB, batches of up to 2048 tokens; allocators: MALLOC_ARENA_MAX=2, MKL_DISABLE_FAST_MM=1
 ```
+
+Every model keeps its teams for every slot, so with two models the engine holds twice as many threads as it computes with. They wait without spinning once a batch ends (the measured idle engine used 0.02 to 0.05 cores), but OpenMP counts them: in a container restricted to a set of cores (`--cpuset-cpus`, or the static CPU manager of Kubernetes), more threads than those cores make OpenMP stop spinning between the steps of a batch, and the engine used 4.8 of its 8 cores instead of 7.7. A container limited by a CPU quota, as in production, does not have this problem. The engine warns at start when its models hold more threads than the processors it sees. See [Efficiency of the engine](page:studies/engine-efficiency).
 
 `GET /v1/operations/engine` shows the plan in use. With 16 cores and a budget of 12 GiB:
 
@@ -128,7 +126,7 @@ Three variables of the engine replace the planned values. `0`, the default, mean
 | `ENGINE_THREADS_PER_SLOT` | The threads of each slot, cut to the cores divided by the slots when they do not fit; the log says so |
 | `ENGINE_BATCH_TOKENS` | The batch of tokens of every model |
 
-A value set by hand is used as it is: the engine does not check that it fits in the memory. [Deployment and sizing](page:guides/deployment-and-sizing) explains when to set them and gives the values the study measured.
+A value set by hand is used as it is. When the slots and the batch fixed by hand need more than the memory budget, the log says so (`more than the budget … lower ENGINE_SLOTS or ENGINE_BATCH_TOKENS`). With `ENGINE_SLOTS` alone, the tokens per batch are still planned from the memory. [Deployment and sizing](page:guides/deployment-and-sizing) explains when to set them and gives the values the study measured.
 
 ## When the engine is full
 
@@ -152,7 +150,7 @@ A worker runs up to `WORKER_CONCURRENCY` blocks at once (8 by default) and up to
 | About as many blocks as there are slots | The engine is fully used and little work is refused |
 | Many more blocks than there are slots | Nothing breaks, but the engine refuses many calls and blocks spend their time waiting and asking again |
 
-The rule is: leave `WORKER_CONCURRENCY=0` and set `ENGINE_WORKER_REPLICAS` to the number of workers. Each worker then sends the engine at most its slots divided by the workers, and runs twice that many blocks, so that a slot never waits while a block reads or writes the database. The calls of `POST /v1/translate` use the same slots, ahead of every block.
+The rule is: leave `WORKER_CONCURRENCY=0` and set `ENGINE_WORKER_REPLICAS` to the number of workers. Each worker then sends the engine at most its slots divided by the workers, rounded down, and runs twice that many blocks, so that a slot never waits while a block reads or writes the database. Keep the slots a multiple of the workers: with 4 slots and 3 workers each sends 1 and a slot stays idle, and with 2 slots and 3 workers one call too many is refused; the worker writes either in its log. The calls of `POST /v1/translate` use the same slots, ahead of every block.
 
 ## Sharing the slots between requests
 

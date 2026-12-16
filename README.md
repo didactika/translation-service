@@ -129,13 +129,13 @@ every problem, and never asks for what it does not use. `.env.example` lists the
 | `ENGINE_NOT_RESIDENT_LIMIT` | `30` | Answers in a row that a model is not loaded before its language fails |
 | `MAX_UNITS`, `MAX_CHARACTERS`, `UNIT_MAX_CHARACTERS` | `50000`, `5000000`, `20000` | Largest request: pieces of text, characters, characters of one piece |
 | `MAX_TARGETS` | `20` | Most target languages in one request |
-| `BLOCK_UNITS` | `400` | Pieces of text in a block sent to the engine at once |
+| `BLOCK_UNITS` | `200` | Pieces of text in a block sent to the engine at once |
 | `IMMEDIATE_MAX_TEXTS`, `IMMEDIATE_MAX_CHARACTERS` | `100`, `10000` | Largest call to `POST /v1/translate` |
 | `RESULT_RETENTION_HOURS` | `168` | How long a result is kept |
 | `WORKER_CONCURRENCY`, `WORKER_PLAN_CONCURRENCY` | `0`, `2` | Blocks and plans at once per worker; `0` runs twice the slots of the engine, read from it, so that a slot never waits for the database |
 | `ENGINE_CAPACITY_REFRESH_MS`, `ENGINE_UNAVAILABLE_GRACE_MS` | `60000`, `300000` | How often the slots of the engine are read again; how long, from its own first unanswered call, a job asks every 5 seconds for an engine that does not answer (then every 30 seconds; no attempt is spent) |
 | `BLOCK_BROKEN_RETRIES` | `2` | Times a block is asked again after a short or broken answer before its language fails |
-| `ENGINE_WORKER_REPLICAS` | `1` | Worker replicas; each worker sends at most the slots of the engine divided by this. The API is not counted: its calls are urgent |
+| `ENGINE_WORKER_REPLICAS` | `1` | Worker replicas; each worker sends at most the slots of the engine divided by this, rounded down, so keep the slots a multiple of it. The API is not counted: its calls are urgent |
 | `WORKER_BLOCKS_PER_REQUEST` | `0` | Blocks of one request at once; `0` shares the slots of the engine fairly between the requests with blocks |
 | `WORKER_MAX_ATTEMPTS` | `10` | Attempts of a job before it fails its language or request |
 | `RETENTION_*` | | How long each kind of record is kept; `RETENTION_REQUEST_DAYS` for finished requests |
@@ -232,7 +232,7 @@ nothing is downloaded while it works.
 | `ENGINE_LANGUAGES` | `en,es,fr,it,pt` | The languages a many-to-many model translates between; `opus-mt` has its own fixed pairs |
 | `ROUTES_FILE`, `MODEL_DIR` | built-in, `/models` | A catalogue of your own models and routes, and where the models live |
 | `ENGINE_MEMORY_SHARE` | `0.8` | Part of the memory of the container used as budget |
-| `ENGINE_SLOTS`, `ENGINE_THREADS_PER_SLOT`, `ENGINE_BATCH_TOKENS` | measured | Set by hand what the engine otherwise plans from its cores, its memory and its models; slots × threads stay within the cores, and threads per slot that do not fit are cut |
+| `ENGINE_SLOTS`, `ENGINE_THREADS_PER_SLOT`, `ENGINE_BATCH_TOKENS` | measured | Set by hand what the engine otherwise plans from its cores, its memory and its models; slots × threads stay within the cores, threads per slot that do not fit are cut, and the tokens per batch are cut so that every slot fits in the memory |
 | `ENGINE_MAX_ITEMS`, `ENGINE_MAX_ITEM_CHARS` | `5000`, `20000` | Largest call it takes |
 
 ### Models

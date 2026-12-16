@@ -18,6 +18,7 @@ El servicio tiene que traducir en máquinas sin tarjeta gráfica y con una canti
 | Si traducir en dos pasos a través de un tercer idioma supera a traducir de forma directa | [Rutas](page:studies/routes) |
 | Cómo repartir una frase traducida entre los segmentos con tiempos de los que procede | [Alineación de segmentos](page:studies/segment-alignment) |
 | Cuántas traducciones ejecutar a la vez, con cuántos hilos y con qué tamaño de lote, y cómo se comporta la traducción junto a otra carga | [Workers y lotes](page:studies/workers-and-batches) |
+| Cómo usa el motor del servicio 8 núcleos y 3.5 GiB: ranuras e hilos, lotes, memoria, hilos en reposo y el worker | [Eficiencia del motor](page:studies/engine-efficiency) |
 | Qué configuración se deriva de todo ello y cómo se corresponde con este servicio | [Configuración recomendada](page:studies/recommended-configuration) |
 
 En estas páginas, un *motor* es un modelo ejecutado de una forma determinada: el mismo modelo con otro entorno de ejecución u otros ajustes es otro motor.

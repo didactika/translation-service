@@ -96,7 +96,7 @@ Every process writes to its standard output. `SERVICE_LOG_LEVEL` sets how much (
 | `worker` | One line per job that ends, such as `TRANSLATION_BLOCK #812 — succeeded in 3.4s · 4 running · 20 left`; one line with the error for each job that fails or is tried again; a warning when it takes back jobs whose lease expired |
 | `api` | Every error `500`, with its cause; changes of the keys file |
 | `subscriber` | Each order ignored because it does not follow its schema, with the reason |
-| Engine | At start, the cores, memory, slots and threads it planned and the largest batch of its models in tokens, such as `[engine] 8 cores, 8.0 GiB: 2 slots x 4 threads, batches of up to 2048 tokens`; the port it listens on; and the number of models and routes once they are loaded. It does not log each call; its counters say what happened |
+| Engine | At start, the cores, memory, slots and threads it planned and the largest batch of its models in tokens, such as `[engine] 8 cores, 8.0 GiB: 2 slots x 4 threads; 8 threads for 8 cores; up to 2.3 GiB, batches of up to 2048 tokens; allocators: MALLOC_ARENA_MAX=2, MKL_DISABLE_FAST_MM=1`; the port it listens on; and the number of models and routes once they are loaded. It does not log each call; its counters say what happened |
 
 ## What is kept and for how long
 

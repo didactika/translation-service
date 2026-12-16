@@ -1,0 +1,2 @@
+{"models":[{"name":"to_romance","adapter":"opus-mt","repository":"Helsinki-NLP/opus-mt-tc-bible-big-deu_eng_fra_por_spa-itc","revision":"1159ef376d48fd8d4a11b88917e7a8a1022beb6f","tags":{"es":"spa","pt":"por","fr":"fra","it":"ita","en":"eng","de":"deu"},"memory_mb":768,"slot_memory_mb":512}],
+ "routes":[{"source":"es","target":"pt","model":"to_romance","score":null},{"source":"es","target":"fr","model":"to_romance","score":null},{"source":"en","target":"es","model":"to_romance","score":null},{"source":"en","target":"pt","model":"to_romance","score":null}]}

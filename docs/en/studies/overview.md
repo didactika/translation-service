@@ -18,6 +18,7 @@ The service has to translate on machines without a graphics card and with a fixe
 | Whether translating in two steps through a third language beats translating straight | [Routes](page:studies/routes) |
 | How to share a translated sentence among the timed segments it came from | [Segment alignment](page:studies/segment-alignment) |
 | How many translations to run at once, with how many threads and how large a batch, and how translation behaves next to another workload | [Workers and batches](page:studies/workers-and-batches) |
+| How the engine of the service uses 8 cores and 3.5 GiB: slots and threads, batches, memory, idle threads and the worker | [Efficiency of the engine](page:studies/engine-efficiency) |
 | What configuration follows from all of it, and how it maps to this service | [Recommended configuration](page:studies/recommended-configuration) |
 
 An *engine*, on these pages, is a model run in a given way: the same model with another runtime or other settings is another engine.

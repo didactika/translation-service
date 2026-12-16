@@ -26,8 +26,8 @@ Un archivo de rutas es un JSON con dos listas, `models` y `routes`:
       "repository": "Helsinki-NLP/opus-mt-tc-bible-big-deu_eng_fra_por_spa-itc",
       "revision": "1159ef376d48fd8d4a11b88917e7a8a1022beb6f",
       "tags": { "es": "spa", "pt": "por", "fr": "fra", "it": "ita", "en": "eng", "de": "deu" },
-      "memory_mb": 768,
-      "slot_memory_mb": 512
+      "memory_mb": 384,
+      "token_memory_kb": 400
     },
     {
       "name": "from_romance",
@@ -35,8 +35,8 @@ Un archivo de rutas es un JSON con dos listas, `models` y `routes`:
       "repository": "Helsinki-NLP/opus-mt-tc-bible-big-itc-deu_eng_fra_por_spa",
       "revision": "4bcdcc2580bef62cae46ec574655c22219f3aaf3",
       "tags": { "es": "spa", "pt": "por", "fr": "fra", "it": "ita", "en": "eng", "de": "deu" },
-      "memory_mb": 768,
-      "slot_memory_mb": 512
+      "memory_mb": 384,
+      "token_memory_kb": 400
     },
     {
       "name": "m2m100-418m",
@@ -46,7 +46,7 @@ Un archivo de rutas es un JSON con dos listas, `models` y `routes`:
       "revision": "7c1b2620a4e58dacecbd8bf89cfd6da7eb9eb7b0",
       "tokenizer": { "repository": "facebook/m2m100_418M", "revision": "55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636" },
       "memory_mb": 640,
-      "slot_memory_mb": 640,
+      "token_memory_kb": 800,
       "batch_tokens": 1024
     }
   ],
@@ -75,9 +75,9 @@ Un archivo de rutas sustituye por completo el catálogo incorporado: enumere tod
 | `tags` | `opus-mt`, `multilingual` | No | Para `opus-mt`: cada idioma de destino y la etiqueta que el modelo espera delante del texto (`es` → `spa`); se omite en un modelo con un solo idioma de destino. Para `multilingual`: cada idioma y el código que usa el modelo, para los idiomas que el motor no conoce |
 | `scheme` | `multilingual` | Sí | `nllb` o `m2m100`: cómo se indican los idiomas al modelo |
 | `tokenizer` | `multilingual` | Sí | `repository` y `revision` del modelo original, del que se toma el tokenizador |
-| `memory_mb` | Todos | No | Memoria de los pesos, en MiB, que se usa para planificar las ranuras. 768 si se omite |
-| `slot_memory_mb` | Todos | No | Memoria de una traducción simultánea, en MiB. 512 si se omite |
-| `batch_tokens` | Todos | No | Tokens por lote. 2048 si se omite; `ENGINE_BATCH_TOKENS` lo sustituye |
+| `memory_mb` | Todos | No | Memoria del modelo una vez cargado, en MiB, que se usa para planificar las ranuras. 768 si se omite |
+| `token_memory_kb` | Todos | No | Memoria que añade cada token de un lote en curso mientras se traduce, en KiB, que se usa para planificar los tokens por lote. 512 si se omite. Un archivo que aún indique `slot_memory_mb` se lee como esa memoria repartida entre `batch_tokens` |
+| `batch_tokens` | Todos | No | Máximo de tokens por lote. 2048 si se omite; el motor da menos cuando su memoria no admite todas las ranuras con ese lote, y `ENGINE_BATCH_TOKENS` lo sustituye |
 
 Los adaptadores:
 
@@ -135,7 +135,7 @@ curl -H "authorization: Bearer svk_admin.…" http://localhost:3000/v1/operation
 
 `GET /v1/routes` enumera una ruta por par, la ganadora, con su modelo y su puntuación. En `GET /v1/operations/engine`, `model` es `null` con un archivo de rutas, y `models` enumera todos los modelos cargados.
 
-El motor planifica sus ranuras con la suma de `memory_mb` de todos los modelos y el mayor `slot_memory_mb`. Indique cifras reales para sus modelos, o el motor podría planificar más ranuras de las que caben en su memoria; véase [Bloques y capacidad](page:concepts/blocks-and-capacity).
+El motor planifica sus ranuras y sus tokens por lote con la suma de `memory_mb` de todos los modelos y el mayor `token_memory_kb`. Indique cifras reales para sus modelos, medidas como explica [Eficiencia del motor](page:studies/engine-efficiency), o el motor podría planificar lotes que no caben en su memoria; véase [Bloques y capacidad](page:concepts/blocks-and-capacity).
 
 > [!WARNING]
 > Compruebe la licencia de cada modelo que añada. Los modelos NLLB-200 tienen licencia CC BY-NC 4.0 y no pueden usarse con fines comerciales.

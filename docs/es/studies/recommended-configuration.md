@@ -18,7 +18,7 @@ Todas las cifras del estudio se midieron como describe la [Visión general del e
 | Contenedor | 4 GB, sin intercambio; pico medido de 2.7 GB | [Workers y lotes](page:studies/workers-and-batches) |
 | Rutas | Directas; una ruta en dos pasos lideró en 4 de 20 direcciones por menos de un punto de chrF++, una diferencia que no es concluyente | [Rutas](page:studies/routes) |
 | Segmentos con tiempos | Repartidos por la atención del modelo, que redujo las palabras colocadas fuera de su segmento del 3.88 % al 1.43 % en un conjunto real | [Alineación de segmentos](page:studies/segment-alignment) |
-| Traducciones a la vez | Varias, con pocos hilos cada una: 4 × 2 hilos con lotes de 512 tokens tradujeron una hora de segmentos con tiempos a cuatro idiomas en 50.6 segundos con 1.94 GB | [Workers y lotes](page:studies/workers-and-batches) |
+| Traducciones a la vez | 2 ranuras de 4 hilos en 8 núcleos, con lotes de hasta 2048 tokens limitados por la memoria. Medido en el motor, tan rápido como 4 × 2 u 8 × 1 dentro del ruido, con los bloques más cortos y un pico de 2.0 a 2.6 GiB en 3.5 GiB | [Eficiencia del motor](page:studies/engine-efficiency), [Workers y lotes](page:studies/workers-and-batches) |
 
 ## Lo que aporta
 
@@ -113,7 +113,7 @@ El servicio ejecuta la configuración predeterminada con estas diferencias. El e
 
 | Tema | Estudio | Servicio |
 |---|---|---|
-| Traducciones a la vez, hilos y lote | 4 traducciones de 2 hilos con lotes de 512 tokens en 8 núcleos | Por defecto, el motor planifica a partir de los núcleos y la memoria de su contenedor: como máximo 4 hilos por ranura, y el lote de cada modelo, 2048 tokens para OPUS-MT. En 8 núcleos, eso da 2 ranuras de 4 hilos. Fije `ENGINE_SLOTS=4`, `ENGINE_THREADS_PER_SLOT=2` y `ENGINE_BATCH_TOKENS=512` para usar el punto del estudio |
+| Traducciones a la vez, hilos y lote | 4 traducciones de 2 hilos con lotes de 512 tokens en 8 núcleos | Por defecto, el motor planifica a partir de los núcleos y la memoria de su contenedor: 4 hilos por ranura, y el lote de cada modelo, 2048 tokens para OPUS-MT, recortado para que todas las ranuras quepan en la memoria. En 8 núcleos, eso da 2 ranuras de 4 hilos; el motor lo midió en [Eficiencia del motor](page:studies/engine-efficiency). Fije `ENGINE_SLOTS=4`, `ENGINE_THREADS_PER_SLOT=2` y `ENGINE_BATCH_TOKENS=512` para usar el punto del estudio |
 | Rutas | Medidas de forma directa y en dos pasos | Solo directas, un modelo fijo por dirección para `opus-mt`; coincide con la mejor ruta directa del estudio en 19 de 20 direcciones |
 | Reparto de las frases entre los segmentos | Atención de la capa 4 del decodificador, con el ajuste de cabezas 16 y los ajustes `s`, `p` y `b` del estudio | Atención de la capa 4 del decodificador promediada sobre sus cabezas, con preferencia por cortar después de un signo de puntuación; por longitud en NLLB-200 y M2M100 |
 | Lo que se ejecuta a la vez | Una hora de segmentos con tiempos y frases de prueba | Bloques de como máximo `BLOCK_UNITS` fragmentos de una solicitud y un idioma |

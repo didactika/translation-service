@@ -1,0 +1,119 @@
+{
+  "configs": [
+    {
+      "name": "M-opus-mt-2x4-b512",
+      "env": {
+        "ENGINE_MODEL": "opus-mt",
+        "ENGINE_SLOTS": "2",
+        "ENGINE_THREADS_PER_SLOT": "4",
+        "ENGINE_BATCH_TOKENS": "512"
+      }
+    },
+    {
+      "name": "M-opus-mt-2x4-b1024",
+      "env": {
+        "ENGINE_MODEL": "opus-mt",
+        "ENGINE_SLOTS": "2",
+        "ENGINE_THREADS_PER_SLOT": "4",
+        "ENGINE_BATCH_TOKENS": "1024"
+      }
+    },
+    {
+      "name": "M-nllb-200-600m-2x4-b512",
+      "env": {
+        "ENGINE_MODEL": "nllb-200-600m",
+        "ENGINE_SLOTS": "2",
+        "ENGINE_THREADS_PER_SLOT": "4",
+        "ENGINE_BATCH_TOKENS": "512"
+      }
+    },
+    {
+      "name": "M-nllb-200-600m-2x4-b1024",
+      "env": {
+        "ENGINE_MODEL": "nllb-200-600m",
+        "ENGINE_SLOTS": "2",
+        "ENGINE_THREADS_PER_SLOT": "4",
+        "ENGINE_BATCH_TOKENS": "1024"
+      }
+    },
+    {
+      "name": "M-m2m100-418m-2x4-b512",
+      "env": {
+        "ENGINE_MODEL": "m2m100-418m",
+        "ENGINE_SLOTS": "2",
+        "ENGINE_THREADS_PER_SLOT": "4",
+        "ENGINE_BATCH_TOKENS": "512"
+      }
+    },
+    {
+      "name": "M-m2m100-418m-2x4-b1024",
+      "env": {
+        "ENGINE_MODEL": "m2m100-418m",
+        "ENGINE_SLOTS": "2",
+        "ENGINE_THREADS_PER_SLOT": "4",
+        "ENGINE_BATCH_TOKENS": "1024"
+      }
+    },
+    {
+      "name": "M-nllb-200-1.3b-2x4-b512",
+      "env": {
+        "ENGINE_MODEL": "nllb-200-1.3b",
+        "ENGINE_SLOTS": "2",
+        "ENGINE_THREADS_PER_SLOT": "4",
+        "ENGINE_BATCH_TOKENS": "512"
+      }
+    },
+    {
+      "name": "M-nllb-200-1.3b-2x4-b1024",
+      "env": {
+        "ENGINE_MODEL": "nllb-200-1.3b",
+        "ENGINE_SLOTS": "2",
+        "ENGINE_THREADS_PER_SLOT": "4",
+        "ENGINE_BATCH_TOKENS": "1024"
+      }
+    },
+    {
+      "name": "M-m2m100-1.2b-2x4-b512",
+      "env": {
+        "ENGINE_MODEL": "m2m100-1.2b",
+        "ENGINE_SLOTS": "2",
+        "ENGINE_THREADS_PER_SLOT": "4",
+        "ENGINE_BATCH_TOKENS": "512"
+      }
+    },
+    {
+      "name": "M-m2m100-1.2b-2x4-b1024",
+      "env": {
+        "ENGINE_MODEL": "m2m100-1.2b",
+        "ENGINE_SLOTS": "2",
+        "ENGINE_THREADS_PER_SLOT": "4",
+        "ENGINE_BATCH_TOKENS": "1024"
+      }
+    },
+    {
+      "name": "M-one-opus-model-2x4-b1024",
+      "env": {
+        "ROUTES_FILE": "/bench/one-model.json",
+        "ENGINE_SLOTS": "2",
+        "ENGINE_THREADS_PER_SLOT": "4",
+        "ENGINE_BATCH_TOKENS": "1024"
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "m-es-2targets",
+      "blockUnits": 400,
+      "requests": [
+        {
+          "source": "es",
+          "targets": [
+            "pt",
+            "fr"
+          ],
+          "units": 800
+        }
+      ]
+    }
+  ]
+}
