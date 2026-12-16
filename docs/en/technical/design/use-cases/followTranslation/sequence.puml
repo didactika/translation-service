@@ -6,19 +6,31 @@ autonumber
 actor "Requester" as R
 participant "TranslationsController" as C
 participant "RequestsService" as S
+participant "RequestViews" as V
 database "PostgreSQL" as D
 
 R -> C : GET /v1/translations/{uuid}
 C -> S : get(requester, uuid)
-S -> D : request and its targets
-alt not found or of another requester
-  S --> C : 404
+S -> D : request by uuid
+alt not found or of another requester (without read_all)
+  S --> C : 404 not_found
 else visible
-  C --> R : 200 status, history, each target language
+  S -> D : its targets, in alphabetical order
+  S -> V : translation(request, targets): each target with review
+  C --> R : 200
 end
 R -> C : GET /v1/translations?status=&reference=&page= or &cursor=
+C -> C : TranslationListQuerySchema.parse(query)
+alt query not valid
+  C --> R : 400 invalid_request
+end
 C -> S : list(requester, query)
-S -> D : count, and newest first one page (by offset or past the cursor)
+alt both page and cursor, or a cursor not written by the service
+  S --> C : 400 invalid_request
+else by page
+  S -> D : count, and one page newest first by offset, with targets
+else by cursor
+  S -> D : one page past the cursor, with targets; no count
+end
 C --> R : 200 HAL: data, pagination, _links
-
 @enduml

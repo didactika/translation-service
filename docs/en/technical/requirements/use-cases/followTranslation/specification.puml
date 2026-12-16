@@ -5,23 +5,22 @@ hide empty description
 
 state "followTranslation" as followTranslation {
   state " " as Start
+  state " " as Allowed
   state " " as Shown
   state " " as Listed
-  state " " as Hidden
+  state " " as Refused
 
   [*] --> Start
-  Start --> Shown : Requester reads one request with each of its languages
-  Start --> Listed : Requester lists its requests by status or reference
-  Shown --> Hidden : System answers 404 for a request of another requester
-  Listed --> Listed : Requester asks for the next page with the cursor
-  Shown --> [*]
+  Start --> Allowed : Requester reads a request or lists; System checks credential and translations:read
+  Start --> Refused : E1: System answers 401, 403 or 429
+  Allowed --> Shown : System finds the request among those the requester may see (A1: read_all sees every one)
+  Allowed --> Refused : E2-E3: System answers 400, or 404 for a request of another requester
+  Allowed --> Listed : System answers the first page in HAL, newest first
+  Allowed --> Refused : E4: System answers 400 for a query or a cursor that is not valid
+  Listed --> Listed : Requester asks for the next page with the cursor; System reads past it without counting
+  Shown --> [*] : System answers the status, waiting_for, history and each target with its review (A2)
   Listed --> [*]
-  Hidden --> [*]
-
-  note on link
-    Requester: GET /v1/translations
-    System: own requests only
-  end note
+  Refused --> [*]
 }
 
 @enduml

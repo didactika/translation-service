@@ -16,8 +16,8 @@ The control plane is one image that runs as separate processes. Each one loads o
 | Process | Entry point | What it does |
 | --- | --- | --- |
 | `api` | `src/main.api.ts` | Serves the HTTP API: asks for, follows, reads and cancels translations; translates short texts at once; routes, languages and operations routes. |
-| `subscriber` | `src/main.subscriber.ts` | Consumes the orders of the bus and turns them into requests. |
-| `worker` | `src/main.worker.ts` | Runs the jobs of the queue: plans, blocks, assemblies and retention. |
+| `subscriber` | `src/main.subscriber.ts` | Consumes the orders of the bus and records them for the worker as `ORDER_INTAKE` jobs. |
+| `worker` | `src/main.worker.ts` | Runs the jobs of the queue: orders, plans, blocks, assemblies and retention. |
 | `publisher` | `src/main.publisher.ts` | Sends the events saved in the outbox to the bus. |
 | `keys` | `src/main.keys.ts` | Creates keys, prints them and exits. |
 
@@ -28,15 +28,16 @@ The code is organised by feature under `src/modules`, and every `interface` and 
 | Module | Responsibility |
 | --- | --- |
 | `auth`, `audit` | Service keys and tokens with scopes; who did what, and every refusal. |
-| `requests` | Asking for, canceling and reading translations; `RequestLedger` moves a request or a language between statuses; `ImmediateTranslationService` translates short texts at once. |
-| `orders` | The subscriber of the orders. |
+| `requests` | Asking for, canceling and reading translations; `RequestLedger` moves a request or a language between statuses; `ImmediateTranslationService` translates short texts at once; `RequestViews` writes what the API shows, `review` included; `OrderIntakeRunner` applies the recorded orders. |
+| `orders` | The subscriber of the orders and `OrderIntake`, which records them for the worker. |
 | `content` | `ContentUnitsBuilder` turns any content into pieces in their language and back; `DocumentCodec` takes plain text, Markdown and HTML apart and puts them back, finding their markup with hand-written scanners that run in linear time whatever the document holds; `BlockPlanner` cuts pieces into blocks of one source language. |
 | `assembly` | `ContentParts` fingerprints results and cuts them into parts; `TimedTextFormats` writes WebVTT, SubRip and text. |
 | `engine` | `EngineClient`, the client of `engine/v1`; every call logged. |
-| `translation` | The runners of the jobs of a request; `EngineOutcomes` decides whether a failed call means wait, retry or fail. |
+| `translation` | The runners of the jobs of a request; `BlockRunner` keeps an answer of the engine only with one translation per item and writes the positions the engine reports broken; `AssemblyRunner` turns them into the `review` of the language; `EngineOutcomes` decides whether a failed call means wait, retry or fail. |
 | `events` | Outbox, publisher and signatures. |
 | `queue`, `worker` | The job queue in PostgreSQL and the worker that routes each type to its runner. |
 | `operations` | Health, queue and metrics. |
+| `contracts` | Serves the OpenAPI and AsyncAPI documents of the deployment. |
 | `extensions` | API modules a deployment adds and names in `EXTENSION_MODULES`. The service ships none. |
 
 The engine, in `engine/translation_engine`, has these parts:
@@ -46,9 +47,9 @@ The engine, in `engine/translation_engine`, has these parts:
 | `config` | Reads the variables of the engine once and checks them. |
 | `library`, `catalogue` | The built-in models (OPUS-MT, NLLB-200 600M and 1.3B, M2M100 418M and 1.2B, and a model without weights for tests) and, for each pair, the route with the best score, from the library or from `ROUTES_FILE`. |
 | `models` | One adapter per family: `opus_mt` (CTranslate2 int8), `multilingual` (NLLB-200 and M2M100), `fake`; `weights` fetches weights at an exact revision. |
-| `sentences`, `text` | Join segments into sentences, cut long texts, share each translation back among its segments, and spot broken translations. |
+| `sentences`, `text` | Join segments into sentences, cut long texts, share each translation back among its segments, and spot broken translations (`looks_broken`, `repeats_itself`), a repetition the source already has excepted. |
 | `capacity`, `admission` | Plan slots, threads and batch within `ENGINE_MEMORY_SHARE`, and refuse work when full. |
-| `engine`, `server` | Translate a call in one batch, translating again what looks broken; the routes of `engine/v1`. |
+| `engine`, `server` | Translate a call in one batch, translating again what looks broken and leaving empty, with its position in `broken_items`, what stays broken; fail the call only when every text is broken; the routes of `engine/v1` and the counters of `/metrics`. |
 
 ## Design classes
 
@@ -70,16 +71,16 @@ The same images run with Docker Compose (`etc/compose/docker-compose.yaml`) and 
 
 | Schema | Table | Keeps | Until |
 | --- | --- | --- | --- |
-| `translation` | `request` | Each request: who asked, how it arrived, its `reference` and priority, the main language, the kind and the content, counts, the status and history, and the failure. | `RETENTION_REQUEST_DAYS` after it ended; its content is erased as soon as it ends |
-| `translation` | `target` | Each target language: status, routes used, blocks in all and done, what was copied or left, failure. | With its request |
-| `translation` | `block` | Each block being translated: its source language, the positions of its pieces and, once done, its translations and route. | The assembly of its language, a failure or a cancellation |
+| `translation` | `request` | Each request: who asked, how it arrived, its `reference` and priority, the main language, the kind and the content, counts, the status, what it waits for (`waiting_for`), the history, and the failure. | `RETENTION_REQUEST_DAYS` after it ended; its content is erased as soon as it ends |
+| `translation` | `target` | Each target language: status, routes used, blocks in all and done, what was copied or left, `review` (the pieces left broken, written when it is assembled), failure. | With its request |
+| `translation` | `block` | Each block: its source language, the positions of its pieces, the items it sends, its status and, once done, its translations, the positions left `broken` and its route. | With its request; its items and translations are erased when its language ends |
 | `translation` | `result` | The content in one language, with its fingerprint, size, routes and compute time. | `RESULT_RETENTION_HOURS` after it was done, or a cancellation |
-| `operations` | `process_queue` | The jobs `TRANSLATION_PLAN`, `TRANSLATION_BLOCK`, `TRANSLATION_ASSEMBLY` and `RETENTION_CLEANUP` with their status, attempts, availability and lease. | `RETENTION_FINISHED_JOB_DAYS` or `RETENTION_FAILED_JOB_DAYS` |
+| `operations` | `process_queue` | The jobs `ORDER_INTAKE`, `TRANSLATION_PLAN`, `TRANSLATION_BLOCK`, `TRANSLATION_ASSEMBLY` and `RETENTION_CLEANUP` with their status, attempts, availability and lease. | `RETENTION_FINISHED_JOB_DAYS` or `RETENTION_FAILED_JOB_DAYS` |
 | `operations` | `engine_call` | Every call to the engine: route, result and `durationMs`, never the content. | `RETENTION_ENGINE_CALL_DAYS` |
 | `operations` | `audit_log` | Who asked for or canceled what, and every refusal. Never content, never a credential. | `RETENTION_AUDIT_DAYS` |
 | `resilientmq` | `inbox_events`, `outbox_events`, `metric_events` | Orders received, events to publish and metrics of the messaging library. | `RETENTION_MESSAGE_DAYS`, `RETENTION_METRIC_DAYS` |
 
-Only the table of applied migrations, `_prisma_migrations`, lives in `public`. Targets, blocks and results reference their request with `ON DELETE CASCADE`. Every move of status is a conditional `UPDATE` that appends to the history in the same statement. The fingerprint of a result is computed on its canonical JSON, because PostgreSQL reorders the keys of a `jsonb`.
+Only the table of applied migrations, `_prisma_migrations`, lives in `public`. Targets, blocks and results reference their request with `ON DELETE CASCADE`. The columns `block.broken` and `target.review` (`jsonb`, `NOT NULL`, default `[]`) were added by the migration `20261217100000_review_of_broken_units`, which only adds columns. Every move of status is a conditional `UPDATE` that appends to the history in the same statement. The fingerprint of a result is computed on its canonical JSON, because PostgreSQL reorders the keys of a `jsonb`.
 
 ## Use-case realizations
 
@@ -95,3 +96,4 @@ Only the table of applied migrations, `_prisma_migrations`, lives in `public`. T
 | UC-008 | [List the routes and languages](./use-cases/listRoutes/README.md) | [sequence](./use-cases/listRoutes/sequence.svg) |
 | UC-009 | [Operate the service](./use-cases/operateService/README.md) | [sequence](./use-cases/operateService/sequence.svg) |
 | UC-010 | [Create keys](./use-cases/createKeys/README.md) | [sequence](./use-cases/createKeys/sequence.svg) |
+| UC-011 | [Read the contracts](./use-cases/readContracts/README.md) | [sequence](./use-cases/readContracts/sequence.svg) |

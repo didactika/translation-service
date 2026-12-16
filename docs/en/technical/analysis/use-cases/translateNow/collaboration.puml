@@ -6,13 +6,15 @@ top to bottom direction
 
 class "Requester" as user <<actor>>
 class "Translate API" as api <<boundary>>
-class "Immediate translator" as now <<control>>
+class "Immediate translator" as immediate <<control>>
 class "Translation engine" as engine <<boundary>>
+class "Broken check" as check <<control>>
 class "Route" as route <<entity>>
 
-user --> api : 1: texts, source, target
-api --> now : 2: translate(body)
-now --> engine : 3: one call, kind texts
-engine --> route : 4: the best route of the pair
-
+user --> api : 1: POST /v1/translate
+api --> immediate : 2: translate(texts), limits, same language
+immediate --> engine : 3: one urgent call
+engine --> check : 4: translate again what looks broken
+engine --> route : 5: model and score of the pair
+api ..> user : 6: texts in order and route,\nor 422 / 503
 @enduml

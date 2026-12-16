@@ -20,14 +20,25 @@ Diseño: [README](../../../design/use-cases/translateNow/README.md)
 | Elemento | Tipo | Ubicación | Verificado |
 | --- | --- | --- | --- |
 | `TranslationsController.translate` | controlador | `src/modules/requests/translations.controller.ts:131` | sí |
-| `ImmediateTranslationService.translate` | servicio | `src/modules/requests/immediate-translation.service.ts:35` | sí |
 | `ImmediateTranslationSchema` | esquema | `src/modules/requests/request.schemas.ts:96` | sí |
-| `EngineClient` | cliente | `src/modules/engine/engine.client.ts` | sí |
+| `ImmediateTranslationService.translate` | servicio | `src/modules/requests/immediate-translation.service.ts:37` | sí |
+| `EngineClient.translate` | cliente | `src/modules/engine/engine.client.ts:111` | sí |
+| `EngineCallKeys.immediate` | cliente | `src/modules/engine/engine-call-keys.ts:28` | sí |
+| `TranslationEngine.translate` | motor | `engine/translation_engine/engine.py:54` | sí |
+| `TranslationEngine._translate_checked` | motor | `engine/translation_engine/engine.py:99` | sí |
+| `looks_broken` | motor | `engine/translation_engine/text.py:55` | sí |
+| `Slots.take` (urgent) | motor | `engine/translation_engine/admission.py:36` | sí |
 
 ## Pruebas
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
-| translates loose texts at once, without storing anything | flujo principal, RN-014 | `tests/integration/translations.spec.ts:165` |
-| answers every operation as the contract describes | contrato | `tests/contract/openapi.spec.ts:51` |
-| texts are translated one by one | flujo principal | `engine/tests/test_server.py:57` |
+| translates loose texts at once, without storing anything | S1, flujo principal, A1, E3, E4, E6 | `tests/integration/translations.spec.ts:165` |
+| answers 401 without a valid credential and 403 without the scope of the route | S2, E1 | `tests/integration/api-edges.spec.ts:194` |
+| refuses with 400 every body that does not follow the schema, and stores nothing | S3, E2 | `tests/integration/api-edges.spec.ts:60` |
+| refuses with 400 a query parameter the route does not take | S3, E2 | `tests/integration/api-edges.spec.ts:128` |
+| divides the slots among the worker replicas, and never in the API, whose calls are urgent | S4, paso 3 | `tests/integration/engine-answers.spec.ts:239` |
+| an urgent request waits and gets the next free slot before anyone else | S5, paso 3 | `engine/tests/test_admission.py:19` |
+| an urgent request gives up when no slot frees in time | S5, E4 | `engine/tests/test_admission.py:50` |
+| a text that stays broken is left empty and its position returned | S6, A2, RN-025 | `engine/tests/test_server.py:100` |
+| a call whose every text is broken fails | S7, E7, RN-025 | `engine/tests/test_server.py:123` |

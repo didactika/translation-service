@@ -19,15 +19,25 @@ Design: [README](../../../design/use-cases/followTranslation/README.md)
 
 | Element | Kind | Location | Verified |
 | --- | --- | --- | --- |
-| `TranslationsController.get`, `list` | controller | `src/modules/requests/translations.controller.ts:77`, `:63` | yes |
+| `TranslationsController.get` | controller | `src/modules/requests/translations.controller.ts:77` | yes |
+| `TranslationsController.list` | controller | `src/modules/requests/translations.controller.ts:63` | yes |
 | `RequestsService.get` | service | `src/modules/requests/requests.service.ts:162` | yes |
 | `RequestsService.list` | service | `src/modules/requests/requests.service.ts:177` | yes |
-| `RequestsService.visible` | rule | `src/modules/requests/requests.service.ts:461` | yes |
-| `RequestViews` | view | `src/modules/requests/request.views.ts` | yes |
+| `RequestsService.visible` | service | `src/modules/requests/requests.service.ts:461` | yes |
+| `TranslationListQuerySchema` | schema | `src/modules/requests/request.schemas.ts:103` | yes |
+| `RequestViews.translation` | view | `src/modules/requests/request.views.ts:17` | yes |
+| `RequestViews.target` (gives `review`) | view | `src/modules/requests/request.views.ts:44` | yes |
 
 ## Tests
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| lists by status and by reference, page by page, and shows each requester only its own | main flow, RN-008 | `tests/integration/translations.spec.ts:258` |
-| writes and reads cursors and refuses foreign ones | A2 | `tests/unit/shared.spec.ts:35` |
+| says what an open request waits for, and reads a list by cursor without counting it | S1, main flow | `tests/integration/request-lifecycle.spec.ts:118` |
+| lists by status and by reference, page by page, and shows each requester only its own | S2, E3, RN-008 | `tests/integration/translations.spec.ts:258` |
+| keeps an answer whose broken items the engine names, leaves them empty and lists them for review instead of failing the language | S3, A2, RN-023 | `tests/integration/engine-answers.spec.ts:93` |
+| refuses with 400 a page, a limit, a filter or a cursor outside the contract, and a cursor it did not write | S4, E4 | `tests/integration/api-edges.spec.ts:145` |
+| keeps the HAL shape on every page, past the end and read by cursor | S5 | `tests/integration/api-edges.spec.ts:168` |
+| writes and reads cursors and refuses foreign ones | S6, E4 | `tests/unit/shared.spec.ts:35` |
+| refuses with 400 a query parameter the route does not take | S7, E2 | `tests/integration/api-edges.spec.ts:128` |
+| answers every operation as the contract describes | S8 | `tests/contract/openapi.spec.ts:51` |
+| gives an empty request.reference back unchanged, in the API and in every event | step 3 | `tests/integration/api-edges.spec.ts:354` |

@@ -7,24 +7,39 @@ actor "Requester" as R
 participant "TranslationsController" as C
 participant "ImmediateTranslationService" as S
 participant "EngineClient" as EC
-participant "translation engine" as E
+participant "motor de traducción" as E
 
 R -> C : POST /v1/translate
+alt sin credencial, sin permiso, límite de frecuencia, cuerpo o consulta no válidos
+  C --> R : 401, 403, 429 o 400
+end
 C -> S : translate(body)
-alt over the limits
-  S --> C : 422 content_too_large
-else same language
-  S --> C : the texts as they are, route copy
+alt supera IMMEDIATE_MAX_TEXTS o IMMEDIATE_MAX_CHARACTERS
+  S --> R : 422 content_too_large
+else mismo idioma de origen y de destino
+  S --> R : 200 los textos tal cual, ruta copy
 else
-  S -> EC : translate(source, target, texts)
-  EC -> E : POST /engine/v1/translate
-  alt engine full
-    S --> C : 503 engine_busy
-  else
-    E --> EC : one text per item, route
-    S --> C : texts and route
+  S -> EC : translate(texts, urgent)
+  EC -> EC : espera hasta ENGINE_URGENT_WAIT_MS un hueco del proceso
+  EC -> E : POST /engine/v1/translate, X-Engine-Priority: urgent
+  E -> E : espera hasta ENGINE_URGENT_WAIT_SECONDS el siguiente hueco libre
+  alt ningún hueco a tiempo
+    E --> EC : 429 engine_full
+    S --> R : 503 engine_busy
+  else el motor no responde
+    S --> R : 503 engine_unavailable
+  else sin ruta
+    E --> EC : 422 pair_unsupported
+    S --> R : 422 pair_unsupported
+  else traducido
+    E -> E : traduce, vuelve a traducir lo que parece roto
+    alt todos los textos que no están en blanco están rotos
+      E --> EC : 422 translation_broken
+      S --> R : 422 translation_broken
+    else
+      E --> EC : items (uno roto, vacío), route, broken_items
+      S --> R : 200 textos en orden y ruta (broken_items no se transmite)
+    end
   end
 end
-C --> R : 200
-
 @enduml

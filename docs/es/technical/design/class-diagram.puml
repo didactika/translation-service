@@ -4,93 +4,213 @@ hide empty members
 skinparam linetype polyline
 left to right direction
 
-class TranslationsController {
-  translate()
-  create()
-  list()
-  get()
-  result()
-  cancel()
+package "requests, contracts, operations (HTTP)" {
+  class TranslationsController {
+    translate()
+    create()
+    list()
+    get()
+    result()
+    cancel()
+  }
+  class EngineInfoController {
+    routes()
+    languages()
+    capacity()
+  }
+  class OperationsController {
+    queue()
+    metrics()
+    live()
+    ready()
+  }
+  class ContractsController {
+    openapiJson()
+    openapiYaml()
+    asyncapiJson()
+    asyncapiYaml()
+  }
+  class OperationsService
+  class ContractDocuments {
+    document()
+    yaml()
+  }
 }
-class EngineInfoController {
-  routes()
-  languages()
-  capacity()
+
+package "orders" {
+  class OrderSubscriberService {
+    start()
+    handlers()
+    recordOf()
+  }
+  class OrderIntake {
+    accept()
+  }
 }
-class OperationsController {
-  queue()
-  metrics()
-  live()
-  ready()
+
+package "requests" {
+  class ImmediateTranslationService {
+    translate()
+  }
+  class RequestsService {
+    submit()
+    submitOrder()
+    failOrder()
+    cancel()
+    cancelOrder()
+    get()
+    list()
+    result()
+  }
+  class OrderIntakeRunner {
+    run()
+    giveUp()
+  }
+  class JobFailureNotice {
+    record()
+  }
+  class RequestLedger {
+    lock()
+    move()
+    waiting()
+    fail()
+    failTarget()
+    closeIfDone()
+    cancel()
+    endTargets()
+  }
+  class RequestViews {
+    translation()
+    target()
+    result()
+  }
 }
-class OrderSubscriberService {
-  start()
-  handlers()
+
+package "translation, content, assembly" {
+  class PlanRunner {
+    run()
+  }
+  class BlockRunner {
+    run()
+    problemOf()
+    brokenOf()
+  }
+  class AssemblyRunner {
+    run()
+  }
+  class EngineOutcomes {
+    judge()
+  }
+  class ContentUnitsBuilder {
+    of()
+    assemble()
+  }
+  class DocumentCodec {
+    parse()
+    render()
+  }
+  class BlockPlanner {
+    plan()
+  }
+  class ContentParts {
+    fingerprint()
+    split()
+  }
+  class TimedTextFormats {
+    vtt()
+    srt()
+    text()
+  }
 }
-class ImmediateTranslationService {
-  translate()
+
+package "worker, queue, engine client" {
+  class ServiceWorker
+  class BlockFairShare {
+    condition()
+  }
+  class RetentionRunner {
+    run()
+  }
+  class ProcessQueueService
+  class EngineClient {
+    translate()
+    routes()
+    capacity()
+  }
 }
-class RequestsService {
-  submit()
-  submitOrder()
-  cancel()
-  cancelOrder()
-  get()
-  list()
-  result()
+
+package "events" {
+  class EventOutbox {
+    record()
+  }
+  class EventPublisherService
+  class MessageGuard
+  class MessageSigner
 }
-class RequestLedger {
-  move()
-  fail()
-  failTarget()
-  closeIfDone()
-  cancel()
+
+package "translation_engine (Python)" {
+  class TranslationEngine {
+    translate()
+    _translate_checked()
+  }
+  class "text" as text <<module>> {
+    looks_broken()
+    repeats_itself()
+    split_long()
+    distribute()
+  }
+  class Catalogue {
+    route()
+    languages()
+  }
 }
-class RequestViews
-class ServiceWorker
-class PlanRunner
-class BlockRunner
-class AssemblyRunner
-class RetentionRunner
-class EngineOutcomes
-class ContentUnitsBuilder
-class DocumentCodec
-class BlockPlanner
-class ContentParts
-class TimedTextFormats
-class EngineClient
-class EventOutbox {
-  record()
-}
-class EventPublisherService
-class MessageGuard
-class MessageSigner
-class ProcessQueueService
 
 TranslationsController --> ImmediateTranslationService
 TranslationsController --> RequestsService
 ImmediateTranslationService --> EngineClient
-OrderSubscriberService --> RequestsService
+EngineInfoController --> EngineClient
+OperationsController --> OperationsService
+ContractsController --> ContractDocuments
 OrderSubscriberService --> MessageGuard
+OrderSubscriberService --> OrderIntake
+OrderIntakeRunner --> RequestsService
+OrderIntakeRunner --> JobFailureNotice
+OrderIntakeRunner --> ProcessQueueService
 RequestsService --> RequestLedger
 RequestsService --> RequestViews
+RequestsService --> ContentUnitsBuilder
 RequestsService --> TimedTextFormats
+RequestsService --> EventOutbox
 RequestsService --> ProcessQueueService
 RequestLedger --> EventOutbox
-EngineInfoController --> EngineClient
+RequestLedger --> ProcessQueueService
+JobFailureNotice --> EventOutbox
+ServiceWorker --> OrderIntakeRunner
 ServiceWorker --> PlanRunner
 ServiceWorker --> BlockRunner
 ServiceWorker --> AssemblyRunner
 ServiceWorker --> RetentionRunner
+ServiceWorker --> BlockFairShare
+ServiceWorker --> RequestLedger
+ServiceWorker --> JobFailureNotice
 PlanRunner --> EngineClient
 PlanRunner --> ContentUnitsBuilder
 PlanRunner --> BlockPlanner
+PlanRunner --> EngineOutcomes
+PlanRunner --> RequestLedger
 ContentUnitsBuilder --> DocumentCodec
 BlockRunner --> EngineClient
 BlockRunner --> EngineOutcomes
-AssemblyRunner --> DocumentCodec
+BlockRunner --> RequestLedger
+BlockRunner --> EventOutbox
+BlockRunner --> ProcessQueueService
+AssemblyRunner --> ContentUnitsBuilder
 AssemblyRunner --> ContentParts
 AssemblyRunner --> RequestLedger
+AssemblyRunner --> EventOutbox
 EventOutbox --> MessageSigner
-EventPublisherService ..> EventOutbox : sends what it saved
+EventPublisherService ..> EventOutbox : envía lo que guardó
+EngineClient ..> TranslationEngine : engine/v1, token
+TranslationEngine --> Catalogue
+TranslationEngine --> text
 @enduml

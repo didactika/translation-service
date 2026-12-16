@@ -21,13 +21,13 @@ Design: [README](../../../design/use-cases/listRoutes/README.md)
 | --- | --- | --- | --- |
 | `EngineInfoController.routes` | controller | `src/modules/requests/engine-info.controller.ts:20` | yes |
 | `EngineInfoController.languages` | controller | `src/modules/requests/engine-info.controller.ts:33` | yes |
-| `EngineClient` | client | `src/modules/engine/engine.client.ts` | yes |
-| Routes of the engine | engine | `engine/translation_engine/server.py:56` | yes |
+| `EngineClient.routes` | client | `src/modules/engine/engine.client.ts:150` | yes |
+| Routes of the engine (`do_GET`) | engine | `engine/translation_engine/server.py:42` | yes |
+| `Catalogue.route`, `languages` | engine | `engine/translation_engine/catalogue.py:154`, `engine/translation_engine/catalogue.py:163` | yes |
 
 ## Tests
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| tells its routes, its languages and the capacity of the engine | main flow | `tests/integration/translations.spec.ts:318` |
-| the default engine translates between five languages with two opus mt models | RN-016 | `engine/tests/test_catalogue.py:14` |
-| a many to many model translates between every pair of its languages | RN-016 | `engine/tests/test_catalogue.py:24` |
+| tells its routes, its languages and the capacity of the engine, and runs twice as many blocks as slots | S1, main flow, A1 | `tests/integration/translations.spec.ts:318` |
+| a routes file mixes models and the best score wins | S2, RN-016 | `engine/tests/test_catalogue.py:42` |

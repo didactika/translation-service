@@ -197,6 +197,8 @@ All the variables of this part are read by the engine only.
 | `ENGINE_BATCH_TOKENS` | `0` | Whole number; `0` means planned | Tokens per batch, for every model. Planned as the memory left after the weights shared among the slots, at most the batch of each model: 2048 for OPUS-MT, 1024 for NLLB-200 600M and M2M100 418M, 512 for the two larger ones (on 8 cores and 3.5 GiB with OPUS-MT, 2048; with `ENGINE_SLOTS=4`, 1280). A value set by hand is used as it is; when the slots with it need more than the memory budget, the log says so |
 | `ENGINE_MAX_ITEMS` | `5000` | Whole number, at least 1 | Most texts or segments in one call. Keep it at least `BLOCK_UNITS` and `IMMEDIATE_MAX_TEXTS` of the control plane |
 | `ENGINE_MAX_ITEM_CHARS` | `20000` | Whole number, at least 100 | Most characters in one text or segment. Keep it at least `UNIT_MAX_CHARACTERS` of the control plane |
+| `ENGINE_URGENT_WAIT_SECONDS` | `30` | Whole number, at least 0 | Longest an urgent call (`X-Engine-Priority: urgent`, an immediate translation of the API) waits in the engine for its next free slot before it is refused with `429`; while one waits, no other call takes a slot that frees |
+| `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `RAYON_NUM_THREADS`, `TOKENIZERS_PARALLELISM` | `1` (`false` for `TOKENIZERS_PARALLELISM`), set by the engine when the variable is not set | As each library takes it | The libraries the plan gives no threads to run on one thread; the models get theirs from the plan |
 
 The planned values come from the measurements of [Efficiency of the engine](page:studies/engine-efficiency). On 8 cores and 3.5 GiB with OPUS-MT the engine plans 2 slots of 4 threads with batches of 2048 tokens; see [Deployment and sizing](page:guides/deployment-and-sizing).
 

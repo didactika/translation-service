@@ -17,6 +17,7 @@ package "translation" {
     unit_count : int
     characters : int
     status : RequestStatus
+    waiting_for : none | engine_capacity | engine_unavailable
     history : jsonb
     failure : jsonb
     started_at : timestamptz
@@ -34,6 +35,7 @@ package "translation" {
     blocks_done : int
     copied : int
     untranslated : int
+    review : jsonb
     failure : jsonb
     finished_at : timestamptz
   }
@@ -44,8 +46,10 @@ package "translation" {
     --
     source : varchar
     units : jsonb
-    status : PENDING | DONE
+    items : jsonb
+    status : BlockStatus
     translations : jsonb
+    broken : jsonb
     route : jsonb
     compute_ms : int
     done_at : timestamptz

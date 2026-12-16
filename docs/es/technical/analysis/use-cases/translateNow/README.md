@@ -19,15 +19,27 @@ Requisitos: [README](../../../requirements/use-cases/translateNow/README.md)
 
 | Clase | Estereotipo | Responsabilidad |
 | --- | --- | --- |
-| Translate API | boundary | Recibe los textos y los devuelve traducidos. |
-| Immediate translator | control | Comprueba los límites y llama una vez al motor. |
-| Translation engine | boundary | Traduce con la ruta del par. |
-| Route | entity | El modelo que atiende el par, con su puntuación. |
+| Requester | actor | Envía unos pocos textos y espera. |
+| Translate API | boundary | Comprueba la credencial, el permiso y el cuerpo; responde con los textos y la ruta. |
+| Immediate translator | control | Comprueba los límites, copia un par de un mismo idioma y hace una sola llamada urgente al motor. |
+| Translation engine | boundary | Traduce los textos con la ruta del par. |
+| Broken check | control | Vuelve a traducir lo que parece roto; deja vacío lo que sigue roto; solo hace fallar la llamada cuando todos los textos están rotos. |
+| Route | entity | El modelo y la puntuación del par. |
 
 ## Colaboración
 
 ![Colaboración](./collaboration.svg)
 
+## Caminos
+
+| Camino de la especificación | Mensajes |
+| --- | --- |
+| Flujo principal | 1 a 6 |
+| A1: mismo idioma | 2 responde de inmediato con la ruta `copy` |
+| A2: un texto sigue roto | 4 lo deja vacío; 6 lo devuelve vacío, sin enumerarlo |
+| E1-E3 | 1 o 2 rechazan |
+| E4-E7: motor ocupado, ausente, sin ruta, todos los textos rotos | 3 o 4 fallan; 6 responde `503` o `422` |
+
 ## Notas
 
-Es el único caso de uso que llama al motor desde el proceso `api` y el único que no pasa por la cola. El contenido más grande va por [Pedir una traducción](../requestTranslation/README.md).
+No se guarda nada: la llamada al motor es todo el caso de uso. Es urgente, así que espera un momento a que haya un hueco en lugar de rechazarse de inmediato como un bloque.

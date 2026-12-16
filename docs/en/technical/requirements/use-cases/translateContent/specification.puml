@@ -5,25 +5,38 @@ hide empty description
 
 state "translateContent" as translateContent {
   state " " as Queued
-  state " " as Planned
+  state " " as Planning
   state " " as Blocks
-  state " " as Assembled
+  state " " as Answered
+  state " " as Assembling
+  state " " as Done
+  state " " as LanguageFailed
   state " " as Closed
 
   [*] --> Queued
-  Queued --> Planned : System sets aside what to copy and leave and cuts the rest into blocks per language
-  Planned --> Closed : System fails a target without a route from the main language
-  Planned --> Blocks : System queues one job per block
-  Blocks --> Blocks : System waits while the engine is full, retries when it fails
-  Blocks --> Closed : System fails a language whose text breaks or whose attempts run out
-  Blocks --> Assembled : System rebuilds the content of a language and publishes translation_completed
-  Assembled --> Closed : System closes the request when its last language ends
-  Closed --> [*]
-
   note on link
-    Worker: TRANSLATION_PLAN, BLOCK, ASSEMBLY
+    Worker: TRANSLATION_PLAN, TRANSLATION_BLOCK,
+    TRANSLATION_ASSEMBLY
     Engine: routes, translate
   end note
+  Queued --> Planning : System moves the request to planning and asks the engine for its routes
+  Planning --> Planning : A5-A6: System waits for a full, loading or absent engine
+  Planning --> Closed : E1: System fails the request and every language
+  Planning --> LanguageFailed : A1: System fails a target without route (pair_unsupported)
+  Planning --> Assembling : A2: System queues the assembly of a target with nothing to translate
+  Planning --> Blocks : System cuts the pieces into blocks and queues one job per block
+  Blocks --> Blocks : A5-A7: System waits or tries again
+  Blocks --> Answered : System sends a block to the engine; the engine checks and translates again what looks broken
+  Answered --> Blocks : A8: System asks again for an answer it cannot keep
+  Answered --> LanguageFailed : E2-E4: System fails the language (translation_broken, model_not_resident, engine_unavailable)
+  Answered --> Blocks : System keeps the translations; A3: the broken items are kept empty and written on the block
+  Blocks --> Assembling : System moves the language to assembling when its last block is done
+  Assembling --> Done : System stores the result with its review (A4) and publishes translation_completed
+  Assembling --> LanguageFailed : E5-E6: System fails the language (content_too_large, translation_broken)
+  Done --> Closed : System closes the request when its last language ends
+  LanguageFailed --> Closed : System publishes translation_failed and closes the request when its last language ends
+  Blocks --> [*] : A9: System skips the job of a request canceled or a language ended
+  Closed --> [*] : System publishes translation_request_completed (completed, partially_completed or failed)
 }
 
 @enduml

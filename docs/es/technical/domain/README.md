@@ -34,10 +34,10 @@ La posición vertical de una entidad expresa su importancia para el objetivo del
 | --- | --- | --- | --- | --- |
 | Request | 1 | Una petición de traducción de un contenido a uno o varios idiomas, por la API o por una orden. | `uuid`, `reference`, `priority`, `source_language`, `status`, `history`, `failure` | Los contadores y los tiempos están en el [modelo de datos](../design/data-model/data-model.svg). |
 | Content | 2 | Lo que se traduce: `texts` sueltos, `segments` con tiempos o un `document` en `plain`, `markdown` o `html`. Cada pieza puede llevar su propio idioma. | `kind`, las piezas, el formato | Se guarda dentro de su solicitud y se borra cuando la solicitud termina. |
-| Target | 2 | Un idioma pedido, que avanza por su cuenta. | `language`, `status`, `routes`, `copied`, `untranslated`, `failure` | Los contadores de bloques están en el modelo de datos. |
+| Target | 2 | Un idioma pedido, que avanza por su cuenta. | `language`, `status`, `routes`, `copied`, `untranslated`, `review`, `failure` | Los contadores de bloques están en el modelo de datos. `review` enumera las piezas que quedaron sin traducción, `{index, reason}`. |
 | Result | 2 | Todo el contenido en un idioma una vez terminado. | `content`, `item_count`, `sha256`, `bytes`, `routes`, `expires_at` | |
 | Unit | 3 | Una pieza del contenido en su idioma: un texto, un segmento o un pasaje de un documento. | posición, `language`, texto | Las piezas se calculan a partir del contenido; nunca se guardan como filas. |
-| Block | 3 | Un grupo de hasta `BLOCK_UNITS` piezas de un mismo idioma de origen, traducido en una llamada al motor. | `language`, `index`, `source`, `units` | Guarda las posiciones de sus piezas, no su texto, y se borra al montarse su idioma. |
+| Block | 3 | Un grupo de hasta `BLOCK_UNITS` piezas de un mismo idioma de origen, traducido en una llamada al motor. | `language`, `index`, `source`, `units`, `broken` | Guarda las posiciones de sus piezas, no su texto, y las posiciones cuya traducción salió rota; se borra al montarse su idioma. |
 | Job | 3 | Una unidad de trabajo de la cola: planificación, bloque, montaje o retención. | `type`, `status`, `attempts`, `available_at` | |
 | Route | 4 | El modelo que traduce un par de idiomas, con su puntuación. | `source`, `target`, `model`, `score` | Las rutas son configuración del motor, no una tabla. |
 | Credential | 4 | Una clave de servicio o un token que identifica a un solicitante y lleva permisos. | id, permisos, caducidad | De una clave de servicio solo se guarda el hash, en un fichero. |
@@ -56,7 +56,7 @@ La posición vertical de una entidad expresa su importancia para el objetivo del
 | RN-007 | Una solicitud termina `completed` si todos los idiomas están hechos, `partially_completed` si unos están hechos y otros han fallado, y `failed`, siempre con un fallo, si no está hecho ninguno. | Request, Target | `RequestLedger.closeIfDone` |
 | RN-008 | Un solicitante solo ve sus propias solicitudes, salvo que tenga `translations:read_all`; cualquier otra responde `404`. | Request, Credential | `RequestsService.visible` |
 | RN-009 | Un resultado existe desde que su idioma termina hasta `RESULT_RETENTION_HOURS` después. | Result | `AssemblyRunner`, `RetentionRunner` |
-| RN-010 | Una cancelación que llega antes que su solicitud deja la solicitud cancelada, y la solicitud no crea trabajo cuando llega. | Request, Message | `RequestsService.cancelOrder` |
+| RN-010 | Una cancelación que llega antes que su solicitud deja la solicitud cancelada, con `translation_canceled`, y la solicitud no crea trabajo cuando llega. | Request, Message | `RequestsService.cancelOrder` |
 | RN-011 | Cada `translation_completed` lleva todo el contenido de un idioma, en partes ordenadas cuando no cabe en `EVENT_MAX_BYTES`, cada una con la huella del conjunto. | Message, Result | `ContentParts` |
 | RN-012 | Un evento se publica si y solo si se guardó su cambio. | Message | `EventOutbox` |
 | RN-013 | Un trabajo que agota sus intentos hace fallar su idioma, o su solicitud si es una planificación, y lanza `notification_generated`. | Job, Target, Request | `ServiceWorker`, `RequestLedger` |
@@ -66,13 +66,16 @@ La posición vertical de una entidad expresa su importancia para el objetivo del
 | RN-017 | Con la comprobación de firmas activa, se rechaza una orden sin firma, alterada o ajena. | Message | `MessageGuard` |
 | RN-018 | Dos idiomas que terminan a la vez cierran su solicitud exactamente una vez: la fila de la solicitud se bloquea antes de cerrarla. | Request | `RequestLedger.closeIfDone` |
 | RN-019 | Una clave de servicio quitada de `AUTH_KEYS_FILE` deja de aceptarse sin reiniciar. | Credential | `ServiceKeyStore` |
-| RN-020 | Una respuesta del motor solo se guarda con una traducción por elemento y ninguna rota; nunca se entrega como traducción un texto en blanco o sin traducir. | Block, Target | `BlockRunner.problemOf`, `AssemblyRunner` |
+| RN-020 | Una respuesta del motor se guarda cuando trae una traducción por elemento. Los elementos que el motor señala como rotos, después de volver a probar cada uno, se guardan como los dejó (vacíos, o el original cuando es una sola palabra corta) y sus posiciones se anotan en el bloque, en lugar de hacer fallar el idioma. Una respuesta corta, una traducción en blanco que el motor no ha señalado o un motor que señala elementos rotos sin decir cuáles se vuelven a pedir, gastando un intento, hasta `BLOCK_BROKEN_RETRIES` veces; después el idioma falla con `translation_broken`. El motor hace fallar una llamada con `translation_broken` solo cuando todos sus textos están rotos. | Block, Target | `BlockRunner.problemOf`, `BlockRunner.brokenOf`, `engine/translation_engine/engine.py` |
 | RN-021 | Solo se puede cancelar una solicitud que aún está en curso; una que ha terminado conserva sus resultados. | Request, Result | `RequestLedger.cancel` |
 | RN-022 | Todo cambio en una solicitud, sus idiomas o sus bloques bloquea primero la solicitud. | Request, Target, Block | `RequestLedger.lock` |
+| RN-023 | Cuando se monta un idioma, las posiciones que sus bloques dejaron rotas pasan a ser su `review`: `[{index, reason: "broken"}]`, donde `index` es la posición de la pieza en el contenido enviado (el segmento, si son segmentos con tiempos). Aparece en el destino de la API, en su resultado y en cada parte de `translation_completed`; está vacío cuando no quedó nada, y un cliente anterior a él interpreta su ausencia como que no hay nada que revisar. | Target, Result, Message | `AssemblyRunner`, `request.views.ts` |
+| RN-024 | Una traducción que repite la misma palabra igual que su original ("bla bla bla") no está rota: la repetición solo cuenta como rotura cuando el original no se repite. | Block | `engine/translation_engine/text.py` (`looks_broken`, `repeats_itself`) |
+| RN-025 | Una traducción inmediata conserva el orden de sus textos: un texto cuya traducción sigue rota vuelve vacío, sin enumerarse, y la llamada responde `422 translation_broken` solo cuando están rotos todos los textos que no están en blanco. | Route | `ImmediateTranslationService.translate`, `engine/translation_engine/engine.py` (`_translate_checked`) |
 
 ## Ciclos de vida
 
-Diagrama de estados de una solicitud. `completed`, `partially_completed`, `failed` y `canceled` son finales.
+Diagrama de estados de una solicitud. `completed`, `partially_completed`, `failed` y `canceled` son finales. Cada transición nombra el caso de uso que la provoca.
 
 ![Ciclo de vida de una solicitud](./entity-states/entity-states.svg)
 

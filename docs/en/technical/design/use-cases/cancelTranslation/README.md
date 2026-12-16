@@ -20,8 +20,11 @@ Analysis: [README](../../../analysis/use-cases/cancelTranslation/README.md)
 | Design element | Kind | Code target |
 | --- | --- | --- |
 | `TranslationsController.cancel` | HTTP route | `src/modules/requests/translations.controller.ts` |
-| `RequestsService.cancel`, `cancelOrder` | service | `src/modules/requests/requests.service.ts` |
-| `RequestLedger.cancel` | ledger | `src/modules/requests/request-ledger.ts` |
+| `RequestsService.cancel`, `cancelOrder`, `visible` | service | `src/modules/requests/requests.service.ts` |
+| `OrderIntakeRunner` | job runner | `src/modules/requests/order-intake.runner.ts` |
+| `RequestLedger.cancel`, `lock`, `endTargets` | ledger | `src/modules/requests/request-ledger.ts` |
+| `ProcessQueueService.withdraw` | queue | `src/modules/queue/process-queue.service.ts` |
+| `CancelTranslationOrderSchema` | schema | `src/modules/requests/request.schemas.ts` |
 
 ## Sequence
 
@@ -31,14 +34,18 @@ Analysis: [README](../../../analysis/use-cases/cancelTranslation/README.md)
 
 | Operation | Input | Output | Errors |
 | --- | --- | --- | --- |
-| `DELETE /v1/translations/{uuid}` | uuid | `202` the request | `401`, `403`, `404` |
-| `<namespace>.cancel_translation` | `uuid`, `fired_at`, `request.uuid` | `translation_canceled` | acknowledged without effect: off schema, repeated |
+| `DELETE /v1/translations/{uuid}` | uuid | `202` the request, canceled or as it ended | `400`, `401`, `403`, `404 not_found` (also a request of another requester with `translations:read_all`), `429` |
+| `<namespace>.cancel_translation` | `uuid`, `fired_at`, `request.uuid` | `translation_canceled`, for a request canceled now or not known yet | acknowledged without effect: off schema, bad signature, repeated, request already ended |
 
 ## Data touched
 
 | Table or entity | Operation |
 | --- | --- |
-| `translation.request` | update to `CANCELED`, content erased |
-| `translation.target` | update open ones to `CANCELED` |
-| `translation.block`, `result` | delete |
+| `translation.request` | lock; update to `CANCELED` while being worked on, content erased; or insert `CANCELED` |
+| `translation.target` | update the open ones to `CANCELED` |
+| `translation.block` | update the open ones to `CANCELED`; items and translations erased |
+| `translation.result` | delete |
+| `operations.engine_call` | update the calls still open to `failed` |
+| `operations.process_queue` | withdraw (`CANCELED`) the queued plan, blocks and assemblies |
+| `operations.audit_log` | insert `cancel_translation` (HTTP) |
 | `resilientmq.outbox_events` | insert `translation_canceled` |

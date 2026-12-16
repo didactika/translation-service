@@ -5,24 +5,27 @@ hide empty description
 
 state "orderTranslation" as orderTranslation {
   state " " as Received
-  state " " as Stored
+  state " " as Recorded
+  state " " as Applied
+  state " " as Working
   state " " as Ignored
   state " " as Failed
   state " " as Told
 
-  [*] --> Received
-  Received --> Ignored : System acknowledges an order off its schema, with a bad signature or seen before
-  Received --> Failed : System finds content over its limits
-  Received --> Stored : Ordering service sends translate_content and the system stores it
-  Failed --> Told : System publishes translation_failed
-  Stored --> Told : System publishes started, completed per language and request_completed
+  [*] --> Received : Ordering service publishes translate_content
+  Received --> Ignored : A1, E1-E2: System acknowledges an order seen before, badly signed or off its schema
+  Received --> Recorded : System records the order as ORDER_INTAKE and acknowledges it (E3: a cleaned copy)
+  Recorded --> Recorded : E4: System sends an order it could not record to the retry queue
+  Recorded --> Applied : System applies a batch, cancellations first, each order in a savepoint
+  Applied --> Applied : E6: System rolls back a failing order alone; it comes back later
+  Applied --> Ignored : A2: System creates nothing for a request.uuid already known
+  Applied --> Failed : E3, E5, E7: System fails the request (content_invalid, content_too_large, retries_exhausted)
+  Applied --> Working : System stores the request, its targets and its plan (Translate content)
+  Working --> Told : System publishes translation_started, translation_completed per language with review (A3, A4) or translation_failed, and translation_request_completed
+  Working --> Told : A5: System publishes translation_canceled
+  Failed --> Told : System publishes translation_failed (and notification_generated for E7)
+  Told --> [*] : System relays the saved events; one nobody listens to counts as published (A6)
   Ignored --> [*]
-  Told --> [*]
-
-  note on link
-    Ordering service: order on the bus
-    System: events on the bus
-  end note
 }
 
 @enduml

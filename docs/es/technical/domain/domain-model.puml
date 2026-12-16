@@ -7,7 +7,7 @@ skinparam nodesep 60
 skinparam ranksep 70
 top to bottom direction
 
-package "Level 1 - Core" <<level1>> {
+package "Nivel 1 - Núcleo" <<level1>> {
   class Request {
     uuid
     reference
@@ -18,17 +18,18 @@ package "Level 1 - Core" <<level1>> {
   }
 }
 
-package "Level 2 - Structural" <<level2>> {
+package "Nivel 2 - Estructurales" <<level2>> {
   class Content {
     kind
     texts, segments
-    or document
+    o document
   }
   class Target {
     language
     status
     copied
     untranslated
+    review
   }
   class Result {
     content
@@ -37,16 +38,17 @@ package "Level 2 - Structural" <<level2>> {
   }
 }
 
-package "Level 3 - Detail" <<level3>> {
+package "Nivel 3 - Detalle" <<level3>> {
   class Unit {
-    position
+    posición
     language
-    text
+    texto
   }
   class Block {
     language
     index
     source
+    broken
   }
   class Job {
     type
@@ -55,7 +57,7 @@ package "Level 3 - Detail" <<level3>> {
   }
 }
 
-package "Level 4 - Support" <<level4>> {
+package "Nivel 4 - Apoyo" <<level4>> {
   class Route {
     source, target
     model
@@ -63,22 +65,22 @@ package "Level 4 - Support" <<level4>> {
   }
   class Credential {
     id
-    scopes
+    permisos
   }
   class Message {
-    type
+    tipo
     fired_at
   }
 }
 
-Credential "1" -down- "0..*" Request : owns
-Request "1" *-down- "0..1" Content : carries
-Request "1" *-down- "1..*" Target : asks for
-Target "1" *-down- "0..1" Result : produces
-Content "1" *-down- "1..*" Unit : is cut into
-Target "1" *-down- "0..*" Block : is split into
-Block "1" o-down- "1..*" Unit : groups
-Request "1" o-down- "0..*" Job : is worked by
-Block "0..*" -down- "1" Route : is translated by
-Request "1" .down. "0..*" Message : is announced by
+Credential "1" -down- "0..*" Request : posee
+Request "1" *-down- "0..1" Content : lleva
+Request "1" *-down- "1..*" Target : pide
+Target "1" *-down- "0..1" Result : produce
+Content "1" *-down- "1..*" Unit : se corta en
+Target "1" *-down- "0..*" Block : se reparte en
+Block "1" o-down- "1..*" Unit : agrupa
+Request "1" o-down- "0..*" Job : se procesa con
+Block "0..*" -down- "1" Route : se traduce con
+Request "1" .down. "0..*" Message : se anuncia con
 @enduml

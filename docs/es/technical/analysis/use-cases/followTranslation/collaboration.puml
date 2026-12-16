@@ -11,10 +11,9 @@ class "Request views" as views <<control>>
 class "Request" as request <<entity>>
 class "Target" as target <<entity>>
 
-user --> api : 1: reads or lists
-api --> reader : 2: get(uuid) or list(filters, cursor)
-reader --> request : 3: only those of the requester, unless read_all
-reader --> target : 4: status of each language
-reader --> views : 5: status, history, languages, failure
-
+user --> api : 1: lee una por uuid, o lista
+api --> reader : 2: get(uuid) o list(filtros, página o cursor)
+reader --> request : 3: solo las del solicitante,\nsalvo read_all; las más recientes primero
+reader --> target : 4: destinos en orden alfabético
+reader --> views : 5: estado, waiting_for, historial y cada destino\ncon sus recuentos, review, rutas y fallo
 @enduml

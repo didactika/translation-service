@@ -7,26 +7,32 @@ top to bottom direction
 class "Worker" as worker <<boundary>>
 class "Plan runner" as plan <<control>>
 class "Content units" as units <<control>>
-class "Block planner" as planner <<control>>
 class "Block runner" as block <<control>>
+class "Engine outcomes" as outcomes <<control>>
+class "Translation engine" as engine <<boundary>>
+class "Broken check" as check <<control>>
 class "Assembly runner" as assembly <<control>>
 class "Request ledger" as ledger <<control>>
-class "Translation engine" as engine <<boundary>>
+class "Request" as request <<entity>>
 class "Target" as target <<entity>>
 class "Block" as blk <<entity>>
 class "Result" as result <<entity>>
 
 worker --> plan : 1: TRANSLATION_PLAN
-plan --> engine : 2: routes
-plan --> units : 3: pieces in their language
-plan --> planner : 4: blocks of one source language
-plan --> blk : 5: one block per job
+plan --> units : 2: piezas en su idioma
+plan --> engine : 3: rutas
+plan --> target : 4: TRANSLATING, ASSEMBLING o FAILED\n(pair_unsupported)
+plan --> blk : 5: bloques con sus elementos, un trabajo cada uno
 worker --> block : 6: TRANSLATION_BLOCK
-block --> engine : 7: translate the block
-worker --> assembly : 8: TRANSLATION_ASSEMBLY
-assembly --> units : 9: put the pieces back
-assembly --> result : 10: result and fingerprint
-assembly --> ledger : 11: close the request if last
-ledger --> target : 12: done or failed
-
+block --> ledger : 7: translation_started (primer bloque)
+block --> engine : 8: traducir los elementos
+block --> outcomes : 8a: un error: esperar, reintentar o fallar
+engine --> check : 9: vuelve a traducir lo que parece roto;\ndeja vacío y nombra lo que sigue roto
+block --> blk : 10: traducciones, ruta y posiciones rotas;\nel último bloque encola el montaje
+worker --> assembly : 11: TRANSLATION_ASSEMBLY
+assembly --> units : 12: contenido del mismo tipo;\nlas posiciones rotas pasan a review
+assembly --> result : 13: contenido, huella
+assembly --> target : 14: DONE con review
+assembly --> ledger : 15: translation_completed; cierra la solicitud\ncuando termina su último idioma
+ledger --> request : 15a: COMPLETED, PARTIALLY_COMPLETED o FAILED
 @enduml

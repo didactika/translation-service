@@ -5,25 +5,23 @@ hide empty description
 
 state "readResult" as readResult {
   state " " as Start
+  state " " as Found
+  state " " as Ready
   state " " as Given
-  state " " as NotReady
-  state " " as Unknown
-  state " " as Expired
+  state " " as Refused
 
   [*] --> Start
-  Start --> NotReady : System answers 409 while the language is not done
-  Start --> Unknown : System answers 404 for a language not asked for
-  Start --> Expired : System answers 410 past the retention of the result
-  Start --> Given : Requester asks for one language in a format
-  Given --> [*]
-  NotReady --> [*]
-  Unknown --> [*]
-  Expired --> [*]
-
-  note on link
-    Requester: GET /v1/translations/{uuid}/targets/{language}/result
-    System: JSON, WebVTT, SubRip, text or the document
-  end note
+  Start --> Found : Solicitante pide el resultado de un idioma; Sistema comprueba credencial, permiso y consulta
+  Start --> Refused : E1-E2: Sistema responde 401, 403, 429 o 400
+  Found --> Ready : Sistema encuentra una solicitud visible (A5: read_all) y un idioma terminado con un resultado vigente
+  Found --> Refused : E3: Sistema responde 404 para una solicitud no visible o un idioma no pedido
+  Found --> Refused : E4-E5: Sistema responde 410 result_canceled o result_failed
+  Found --> Refused : E6-E7: Sistema responde 409 result_not_ready o 410 result_expired
+  Ready --> Given : Sistema escribe JSON con el contenido y review (A4)
+  Ready --> Given : A1-A3: Sistema escribe WebVTT, SubRip o texto, un documento en su formato, textos uno por línea
+  Ready --> Refused : E8: Sistema responde 422 format_unsupported
+  Given --> [*] : Sistema responde 200 con el tipo de contenido del formato
+  Refused --> [*]
 }
 
 @enduml

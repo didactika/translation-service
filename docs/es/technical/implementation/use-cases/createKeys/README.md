@@ -19,16 +19,19 @@ Diseño: [README](../../../design/use-cases/createKeys/README.md)
 
 | Elemento | Tipo | Ubicación | Verificado |
 | --- | --- | --- | --- |
-| `main.keys` | comando | `src/main.keys.ts` | sí |
-| Formato de la clave de servicio | seguridad | `src/modules/auth/service-key.format.ts` | sí |
-| `ServiceKeyStore` | seguridad | `src/modules/auth/service-key.store.ts` | sí |
+| `main` of the `keys` command | comando | `src/main.keys.ts` | sí |
+| `ServiceKeyFormat` | seguridad | `src/modules/auth/service-key.format.ts` | sí |
+| `ServiceKeyStore.identify` | seguridad | `src/modules/auth/service-key.store.ts:63` | sí |
+| `ServiceKeyStore.reloadIfChanged` | seguridad | `src/modules/auth/service-key.store.ts:98` | sí |
 | `MessageKeys` | seguridad | `src/modules/events/security/message-keys.ts` | sí |
 
 ## Pruebas
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
-| reads only well-formed keys | flujo principal | `tests/unit/auth.spec.ts:25` |
-| accepts a valid key with its scopes, and refuses a changed one | flujo principal | `tests/unit/auth.spec.ts:31` |
-| stops accepting a key removed from the file, without restarting | RN-019 | `tests/unit/auth.spec.ts:46` |
-| refuses at start a check without its keys and a key file that is not a key | A1 | `tests/unit/message-security.spec.ts:96` |
+| reads only well-formed keys | S1, flujo principal | `tests/unit/auth.spec.ts:25` |
+| accepts a valid key with its scopes, and refuses a changed one | S1, flujo principal | `tests/unit/auth.spec.ts:31` |
+| refuses an expired or disabled key | S2 | `tests/unit/auth.spec.ts:40` |
+| stops taking a key at its expiry, even while it is remembered | S2 | `tests/integration/api-edges.spec.ts:238` |
+| stops accepting a key removed from the file, without restarting | S3, A2, RN-019 | `tests/unit/auth.spec.ts:46` |
+| refuses at start a check without its keys and a key file that is not a key | S4, A1 | `tests/unit/message-security.spec.ts:96` |

@@ -8,17 +8,22 @@ state "operateService" as operateService {
   state " " as Watched
   state " " as Cleaned
   state " " as Alerted
+  state " " as Refused
 
   [*] --> Start
-  Start --> Watched : Operator reads health, queue, metrics and engine capacity
-  Start --> Cleaned : System deletes what passed its retention, every RETENTION_INTERVAL_MS
-  Start --> Alerted : System fails a language or a request whose job ran out of attempts and publishes notification_generated
+  Start --> Watched : Operator reads health, queue, metrics, engine capacity and the counters of the engine
+  Start --> Refused : E1-E4: System answers 503 for health, 401, 403 or 429, or 503 engine_unavailable
+  Watched --> Watched : A3: Operator sees broken translations grow and checks the review of the results
+  Start --> Cleaned : System deletes what passed its retention every RETENTION_INTERVAL_MS
+  Start --> Alerted : A1: System fails what a FAILED job belongs to and publishes notification_generated
+  Start --> Alerted : A2: System sets aside an old undeliverable order and publishes notification_generated
   Watched --> [*]
   Cleaned --> [*]
   Alerted --> [*]
+  Refused --> [*]
 
   note on link
-    Operator: /health, /v1/operations/*
+    Operator: /health/*, /v1/operations/*, engine /metrics
     System: retention and alerts
   end note
 }

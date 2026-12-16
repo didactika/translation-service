@@ -3,20 +3,25 @@
 skinparam linetype polyline
 hide empty description
 
-[*] --> PENDING : queued with a priority
+[*] --> PENDING : queued with a priority\n(UC-002, UC-003, UC-004, UC-009)
 PENDING --> PROCESSING : a worker claims it and holds a lease
 RETRYING --> PROCESSING : available again
 PROCESSING --> COMPLETED : done
-PROCESSING --> RETRYING : retry later, one attempt spent
-PROCESSING --> PENDING : the engine is full, no attempt spent
-PROCESSING --> PROCESSING : the lease expired, another worker takes it
-PROCESSING --> FAILED : attempts run out, or a failure that cannot pass
-PROCESSING --> SKIPPED : the request or the language was canceled or closed
-PROCESSING --> MISSING_INFORMATION : the request is gone
-PENDING --> CANCELED : superseded
+PROCESSING --> RETRYING : retry later, one attempt spent: the engine failed,\nanswered short or broken, or a run past its maximum
+PROCESSING --> PENDING : waits (notYet): the engine is full, loads a model\nor does not answer; no attempt spent
+PROCESSING --> PENDING : the lease expired; one attempt spent
+PROCESSING --> PENDING : the worker stops and releases it
+PROCESSING --> FAILED : attempts run out, a wait past its ceiling,\nor no runner for its type (UC-009)
+PROCESSING --> SKIPPED : its request or language is gone or closed,\nor its block is gone
+PENDING --> CANCELED : withdrawn: its request or its language\nended (UC-004, UC-007)
+RETRYING --> CANCELED : withdrawn (UC-004, UC-007)
 COMPLETED --> [*]
 FAILED --> [*]
 SKIPPED --> [*]
 CANCELED --> [*]
-MISSING_INFORMATION --> [*]
+
+note bottom of FAILED
+  MISSING_INFORMATION exists in ProcessStatus,
+  but no runner of the service ends a job in it.
+end note
 @enduml

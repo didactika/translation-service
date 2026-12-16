@@ -20,8 +20,10 @@ Análisis: [README](../../../analysis/use-cases/createKeys/README.md)
 | Elemento de diseño | Tipo | Destino en el código |
 | --- | --- | --- |
 | `main.keys` | comando | `src/main.keys.ts` |
-| Formato de la clave de servicio | seguridad | `src/modules/auth/service-key.format.ts` |
-| `MessageKeys` | seguridad | `src/modules/events/security/message-keys.ts` |
+| `SCOPES` | permisos | `src/modules/auth/scopes.ts` |
+| `ServiceKeyFormat` | seguridad | `src/modules/auth/service-key.format.ts` |
+| `ServiceKeyStore` | seguridad | `src/modules/auth/service-key.store.ts` |
+| `EventCrypto.fingerprint` | seguridad | `src/modules/events/security/event-crypto.ts` |
 
 ## Secuencia
 
@@ -31,11 +33,11 @@ Análisis: [README](../../../analysis/use-cases/createKeys/README.md)
 
 | Operación | Entrada | Salida | Errores |
 | --- | --- | --- | --- |
-| `keys --id --scopes [--expires]` | id, permisos, caducidad | clave y entrada del fichero | id no válido, permiso desconocido, fecha no válida |
-| `keys --event-keys --namespace [--types]` | namespace, tipos de mensaje | claves de firma y cifrado, entradas para otros servicios | falta el namespace |
+| `keys --id --scopes [--expires]` | id, permisos, caducidad | clave y entrada para `AUTH_KEYS_FILE` | id no válido, ningún permiso o uno desconocido, fecha no válida: mensaje en stderr, salida 1 |
+| `keys --event-keys --namespace [--types]` | namespace, tipos de mensaje | claves privadas de firma y de cifrado; entradas para los ficheros de claves de los demás servicios, con las huellas | namespace ausente o no válido: mensaje en stderr, salida 1 |
 
 ## Datos que toca
 
 | Tabla o entidad | Operación |
 | --- | --- |
-| ninguna | el comando no toca la base de datos |
+| ninguna | el comando no toca ninguna base de datos ni escribe ningún fichero |

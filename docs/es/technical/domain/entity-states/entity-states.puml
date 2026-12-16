@@ -3,20 +3,20 @@
 skinparam linetype polyline
 hide empty description
 
-state translating : waiting_for none,\nengine_capacity or\nengine_unavailable
+state translating : waiting_for none,\nengine_capacity o\nengine_unavailable
 
-[*] --> queued : accepted
-[*] --> failed : order over the limits\nor not storable
-[*] --> canceled : canceled before it arrived
-queued --> planning : a worker takes the plan
-planning --> translating : blocks queued per language
-planning --> failed : the plan runs out of attempts
-translating --> completed : last language ends,\nevery one done
-translating --> partially_completed : last language ends,\nsome done, some failed
-translating --> failed : last language ends,\nnone done (failure summed up)
-queued --> canceled
-planning --> canceled
-translating --> canceled
+[*] --> queued : aceptada (UC-002, UC-003)
+[*] --> failed : orden por encima de los límites\no que no se puede guardar (UC-003)
+[*] --> canceled : cancelada antes de llegar (UC-007)
+queued --> planning : un worker toma la planificación (UC-004)
+planning --> translating : bloques en cola por idioma (UC-004)
+planning --> failed : la planificación agota sus intentos, o el motor\nrechaza sus rutas para siempre (UC-004, UC-009)
+translating --> completed : termina el último idioma,\ntodos hechos (UC-004)
+translating --> partially_completed : termina el último idioma,\nunos hechos, otros fallidos (UC-004)
+translating --> failed : termina el último idioma,\nninguno hecho (fallo resumido) (UC-004)
+queued --> canceled : cancelada (UC-007)
+planning --> canceled : cancelada (UC-007)
+translating --> canceled : cancelada (UC-007)
 completed --> [*]
 partially_completed --> [*]
 failed --> [*]

@@ -19,16 +19,19 @@ Design: [README](../../../design/use-cases/createKeys/README.md)
 
 | Element | Kind | Location | Verified |
 | --- | --- | --- | --- |
-| `main.keys` | command | `src/main.keys.ts` | yes |
-| Service key format | security | `src/modules/auth/service-key.format.ts` | yes |
-| `ServiceKeyStore` | security | `src/modules/auth/service-key.store.ts` | yes |
+| `main` of the `keys` command | command | `src/main.keys.ts` | yes |
+| `ServiceKeyFormat` | security | `src/modules/auth/service-key.format.ts` | yes |
+| `ServiceKeyStore.identify` | security | `src/modules/auth/service-key.store.ts:63` | yes |
+| `ServiceKeyStore.reloadIfChanged` | security | `src/modules/auth/service-key.store.ts:98` | yes |
 | `MessageKeys` | security | `src/modules/events/security/message-keys.ts` | yes |
 
 ## Tests
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| reads only well-formed keys | main flow | `tests/unit/auth.spec.ts:25` |
-| accepts a valid key with its scopes, and refuses a changed one | main flow | `tests/unit/auth.spec.ts:31` |
-| stops accepting a key removed from the file, without restarting | RN-019 | `tests/unit/auth.spec.ts:46` |
-| refuses at start a check without its keys and a key file that is not a key | A1 | `tests/unit/message-security.spec.ts:96` |
+| reads only well-formed keys | S1, main flow | `tests/unit/auth.spec.ts:25` |
+| accepts a valid key with its scopes, and refuses a changed one | S1, main flow | `tests/unit/auth.spec.ts:31` |
+| refuses an expired or disabled key | S2 | `tests/unit/auth.spec.ts:40` |
+| stops taking a key at its expiry, even while it is remembered | S2 | `tests/integration/api-edges.spec.ts:238` |
+| stops accepting a key removed from the file, without restarting | S3, A2, RN-019 | `tests/unit/auth.spec.ts:46` |
+| refuses at start a check without its keys and a key file that is not a key | S4, A1 | `tests/unit/message-security.spec.ts:96` |

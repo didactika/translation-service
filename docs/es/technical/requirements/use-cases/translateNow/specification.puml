@@ -5,20 +5,21 @@ hide empty description
 
 state "translateNow" as translateNow {
   state " " as Start
+  state " " as Allowed
+  state " " as Sent
   state " " as Given
   state " " as Refused
 
   [*] --> Start
-  Start --> Refused : System refuses more than IMMEDIATE_MAX_TEXTS texts or IMMEDIATE_MAX_CHARACTERS characters
-  Start --> Refused : System answers 503 when the engine is busy or does not answer
-  Start --> Given : Requester sends a few texts and a pair of languages
-  Given --> [*]
+  Start --> Allowed : Solicitante envía POST /v1/translate; Sistema comprueba credencial, permiso, cuerpo y límites
+  Start --> Refused : E1-E3: Sistema responde 401, 403, 429, 400 o 422 content_too_large
+  Allowed --> Given : A1: Sistema copia los textos cuyo idioma de origen y de destino coinciden
+  Allowed --> Sent : Sistema envía los textos al motor en una sola llamada urgente
+  Sent --> Refused : E4-E6: Sistema responde 503 engine_busy, 503 engine_unavailable o 422 pair_unsupported
+  Sent --> Given : Sistema recibe una traducción por texto (A2: una rota vuelve vacía)
+  Sent --> Refused : E7: Sistema responde 422 translation_broken cuando todos los textos están rotos
+  Given --> [*] : Sistema responde 200 con los textos en orden y la ruta
   Refused --> [*]
-
-  note on link
-    Requester: POST /v1/translate
-    System: the texts translated, nothing stored
-  end note
 }
 
 @enduml

@@ -19,15 +19,25 @@ Requisitos: [README](../../../requirements/use-cases/followTranslation/README.md
 
 | Clase | Estereotipo | Responsabilidad |
 | --- | --- | --- |
-| Translations API | boundary | Lee una solicitud o una página. |
-| Request reader | control | Aplica la visibilidad y la paginación. |
-| Request views | control | Convierte las filas guardadas en lo que muestra la API. |
+| Requester | actor | Lee una solicitud o una página de solicitudes. |
+| Translations API | boundary | Comprueba la credencial, el permiso y la consulta. |
+| Request reader | control | Aplica la visibilidad, los filtros y la paginación por número o por cursor. |
+| Request views | control | Convierte una solicitud y sus destinos en lo que muestra la API, `review` incluido. |
 | Request, Target | entity | La solicitud guardada y sus idiomas. |
 
 ## Colaboración
 
 ![Colaboración](./collaboration.svg)
 
+## Caminos
+
+| Camino de la especificación | Mensajes |
+| --- | --- |
+| Flujo principal | 1 a 5 |
+| A1: `translations:read_all` | 3 sin el filtro del propietario |
+| A2: review | 5 muestra el `review` de cada destino |
+| E1-E4 | 1, 2 o 3 rechazan |
+
 ## Notas
 
-El historial de una solicitud enumera cada estado por el que pasó, con su momento según el reloj de la base de datos.
+Una lista leída por cursor nunca se cuenta, así que una lista larga cuesta lo mismo en cada página.

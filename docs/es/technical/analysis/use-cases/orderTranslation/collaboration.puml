@@ -7,18 +7,23 @@ top to bottom direction
 class "Ordering service" as user <<actor>>
 class "Order consumer" as consumer <<boundary>>
 class "Message guard" as guard <<control>>
+class "Worker" as worker <<boundary>>
 class "Request intake" as intake <<control>>
+class "Request ledger" as ledger <<control>>
 class "Event outbox" as outbox <<control>>
 class "Event relay" as relay <<boundary>>
 class "Request" as request <<entity>>
+class "Job" as job <<entity>>
 class "Message" as message <<entity>>
 
 user --> consumer : 1: translate_content
-consumer --> guard : 2: checks the signature
-consumer --> intake : 3: submitOrder(order)
-intake --> request : 4: stores it once
-intake --> outbox : 5: records the events of every change
-outbox --> message : 6: saved with the change
-relay --> message : 7: sends them to the bus
-
+consumer --> message : 2: bandeja de entrada: ¿ya vista?
+consumer --> guard : 3: firma
+consumer --> job : 4: orden válida anotada como ORDER_INTAKE
+worker --> intake : 5: un lote, primero las cancelaciones
+intake --> intake : 6: cada orden en su propio punto de guardado
+intake --> request : 7: QUEUED con destinos y planificación,\no FAILED con su fallo
+ledger --> outbox : 8: eventos translation_* de cada cambio
+outbox --> message : 9: guardados con el cambio
+relay ..> user : 10: eventos, translation_completed\ncon target.review
 @enduml

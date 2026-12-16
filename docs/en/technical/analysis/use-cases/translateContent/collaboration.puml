@@ -7,26 +7,32 @@ top to bottom direction
 class "Worker" as worker <<boundary>>
 class "Plan runner" as plan <<control>>
 class "Content units" as units <<control>>
-class "Block planner" as planner <<control>>
 class "Block runner" as block <<control>>
+class "Engine outcomes" as outcomes <<control>>
+class "Translation engine" as engine <<boundary>>
+class "Broken check" as check <<control>>
 class "Assembly runner" as assembly <<control>>
 class "Request ledger" as ledger <<control>>
-class "Translation engine" as engine <<boundary>>
+class "Request" as request <<entity>>
 class "Target" as target <<entity>>
 class "Block" as blk <<entity>>
 class "Result" as result <<entity>>
 
 worker --> plan : 1: TRANSLATION_PLAN
-plan --> engine : 2: routes
-plan --> units : 3: pieces in their language
-plan --> planner : 4: blocks of one source language
-plan --> blk : 5: one block per job
+plan --> units : 2: pieces in their language
+plan --> engine : 3: routes
+plan --> target : 4: TRANSLATING, ASSEMBLING, or FAILED\n(pair_unsupported)
+plan --> blk : 5: blocks with their items, one job each
 worker --> block : 6: TRANSLATION_BLOCK
-block --> engine : 7: translate the block
-worker --> assembly : 8: TRANSLATION_ASSEMBLY
-assembly --> units : 9: put the pieces back
-assembly --> result : 10: result and fingerprint
-assembly --> ledger : 11: close the request if last
-ledger --> target : 12: done or failed
-
+block --> ledger : 7: translation_started (first block)
+block --> engine : 8: translate the items
+block --> outcomes : 8a: an error: wait, retry or fail
+engine --> check : 9: translate again what looks broken;\nleave empty and name what stays broken
+block --> blk : 10: translations, route and broken positions;\nthe last block queues the assembly
+worker --> assembly : 11: TRANSLATION_ASSEMBLY
+assembly --> units : 12: content of the same kind;\nbroken positions become review
+assembly --> result : 13: content, fingerprint
+assembly --> target : 14: DONE with review
+assembly --> ledger : 15: translation_completed; close the request\nwhen its last language ends
+ledger --> request : 15a: COMPLETED, PARTIALLY_COMPLETED or FAILED
 @enduml

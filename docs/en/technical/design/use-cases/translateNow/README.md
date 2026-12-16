@@ -20,8 +20,11 @@ Analysis: [README](../../../analysis/use-cases/translateNow/README.md)
 | Design element | Kind | Code target |
 | --- | --- | --- |
 | `TranslationsController.translate` | HTTP route | `src/modules/requests/translations.controller.ts` |
-| `ImmediateTranslationService` | service | `src/modules/requests/immediate-translation.service.ts` |
-| `EngineClient.translate` | client | `src/modules/engine/engine.client.ts` |
+| `ImmediateTranslationSchema`, `NoQuerySchema` | schema | `src/modules/requests/request.schemas.ts` |
+| `ImmediateTranslationService.translate` | service | `src/modules/requests/immediate-translation.service.ts` |
+| `EngineClient.translate` (urgent) | client | `src/modules/engine/engine.client.ts` |
+| `TranslationEngine.translate`, `_translate_checked`, `looks_broken` | engine | `engine/translation_engine/engine.py`, `text.py` |
+| `Slots.take` (urgent) | engine | `engine/translation_engine/admission.py` |
 
 ## Sequence
 
@@ -31,10 +34,11 @@ Analysis: [README](../../../analysis/use-cases/translateNow/README.md)
 
 | Operation | Input | Output | Errors |
 | --- | --- | --- | --- |
-| `POST /v1/translate` | `source_language`, `target_language`, `texts` | `200` `texts`, `route` | `400`, `401`, `403`, `422 content_too_large`, `422 pair_unsupported`, `503 engine_busy`, `503 engine_unavailable` |
+| `POST /v1/translate` | `source_language`, `target_language`, `texts` | `200` `source_language`, `target_language`, `texts` (one per text, in order; a text that stays broken comes back empty), `route` (`model`, `score`) | `400`, `401`, `403`, `422 content_too_large`, `422 pair_unsupported`, `422 translation_broken` (every text broken), `429`, `503 engine_busy`, `503 engine_unavailable` |
+| `POST /engine/v1/translate` (`X-Engine-Priority: urgent`) | `source`, `target`, `kind: texts`, `items` | `items`, `route`, `broken`, `broken_items` | `400 invalid_request`, `401`, `422 pair_unsupported`, `422 translation_broken`, `429 engine_full` |
 
 ## Data touched
 
 | Table or entity | Operation |
 | --- | --- |
-| `operations.engine_call` | insert the call to the engine |
+| `operations.engine_call` | one row for the call (`immediate:` key), `completed`, or `failed` when it fails; never the texts |
