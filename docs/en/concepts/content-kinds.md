@@ -34,7 +34,7 @@ An item left in its own language, because no route translates it into the target
 }
 ```
 
-A segment is a line of a subtitle file: `start_ms` and `end_ms` in milliseconds, with `end_ms` not before `start_ms`, a `text` and, when it is not in the main language, `language`. Each segment is one piece.
+A segment is a piece of text tied to a span of time: `start_ms` and `end_ms` in milliseconds, with `end_ms` not before `start_ms`, a `text` and, when it is not in the main language, `language`. Each segment is one piece.
 
 The result has the same segments, with the same times, in the same order. Segments are not translated one by one: the engine joins consecutive segments into sentences, translates the sentences and shares each translated sentence back among its segments. [Segments and alignment](page:concepts/segments-and-alignment) explains how.
 

@@ -84,7 +84,7 @@ An engine with 8 cores and 4 GiB, one worker, the default model:
 
 ## What the study measured
 
-The [study on workers and batches](page:studies/workers-and-batches) translated one hour of Spanish subtitles (791 segments, 9,163 words) into Portuguese, French, Italian and English on 8 cores of the test machine, an Intel Core i9-14900KF without a graphics card, in a container of 4 GB:
+The [study on workers and batches](page:studies/workers-and-batches) translated a Spanish test set of 791 timed segments spanning one hour (9,163 words) into Portuguese, French, Italian and English on 8 cores of the test machine, an Intel Core i9-14900KF without a graphics card, in a container of 4 GB:
 
 | Translations at once × threads each | Tokens per batch | Seconds | Peak memory |
 |---|---|---|---|

@@ -79,7 +79,7 @@ describe("the edges of the HTTP API", () => {
             { ...good, content: { type: "texts", items: [{ text: "Hola", extra: 1 }] } },
             { ...good, content: { type: "texts", items: [{ text: "Hola", language: "Spanish" }] } },
             { ...good, content: { type: "texts", items: ["Hola"], extra: 1 } },
-            { ...good, content: { type: "video", items: ["Hola"] } },
+            { ...good, content: { type: "spreadsheet", items: ["Hola"] } },
             { ...good, content: { items: ["Hola"] } },
             { ...good, content: { type: "segments", items: [{ start_ms: -1, end_ms: 5, text: "Hola" }] } },
             { ...good, content: { type: "segments", items: [{ start_ms: 1.5, end_ms: 5, text: "Hola" }] } },

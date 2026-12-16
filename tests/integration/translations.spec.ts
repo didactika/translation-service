@@ -247,7 +247,7 @@ describe("translations", () => {
     it("refuses content over its limits and bodies that do not follow the schema", async () => {
         const many = await ask({ source_language: "es", target_languages: Array.from({ length: 21 }, (_, index) => `x${String.fromCharCode(97 + index)}`), content: { type: "texts", items: ["Hola"] } });
         const long = await ask({ source_language: "es", target_languages: ["en"], content: { type: "texts", items: ["x".repeat(20_001)] } });
-        const wrong = await ask({ source_language: "es", target_languages: ["en"], content: { type: "video" } });
+        const wrong = await ask({ source_language: "es", target_languages: ["en"], content: { type: "spreadsheet" } });
 
         expect([many.status, many.json.code]).toEqual([422, "content_too_large"]);
         expect([long.status, long.json.code]).toEqual([422, "content_too_large"]);

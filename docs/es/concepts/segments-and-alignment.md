@@ -1,10 +1,10 @@
 ---
 title: Segmentos y alineación
-summary: Por qué los segmentos de subtítulos se unen en frases antes de traducirlos, cómo se reparte cada frase traducida entre sus segmentos y cómo trata el motor las traducciones que salen rotas.
+summary: Por qué los segmentos con tiempos se unen en frases antes de traducirlos, cómo se reparte cada frase traducida entre sus segmentos y cómo trata el motor las traducciones que salen rotas.
 order: 40
 ---
 
-Un segmento de subtítulos es a menudo media frase. Traducido por separado pierde su sentido, y las palabras de un idioma no llegan en el mismo orden que las de otro. Por eso el motor traduce frases completas y después da a cada segmento su parte de la traducción. Esta página explica los dos pasos y lo que ocurre cuando un modelo escribe algo inutilizable.
+Un segmento con tiempos es a menudo media frase. Traducido por separado pierde su sentido, y las palabras de un idioma no llegan en el mismo orden que las de otro. Por eso el motor traduce frases completas y después da a cada segmento su parte de la traducción. Esta página explica los dos pasos y lo que ocurre cuando un modelo escribe algo inutilizable.
 
 ## Unir los segmentos en frases
 
@@ -16,7 +16,7 @@ Antes de traducir los segmentos de un bloque, el motor une los segmentos consecu
 
 Una frase de menos de 15 caracteres se une a la siguiente, o a la anterior cuando es la última.
 
-Antes de unirlos, el texto de cada segmento se limpia del ruido que deja el reconocimiento de voz: se eliminan unos pocos caracteres sueltos de otra escritura en un texto latino, las secuencias de tres o más signos de puntuación iguales se reducen a dos y los espacios repetidos se reducen a uno.
+Antes de unirlos, el texto de cada segmento se limpia del ruido que suele traer el texto escrito por una máquina: se eliminan unos pocos caracteres sueltos de otra escritura en un texto latino, las secuencias de tres o más signos de puntuación iguales se reducen a dos y los espacios repetidos se reducen a uno.
 
 El plano de control ayuda cortando los bloques de segmentos donde termina una frase. Un bloque contiene como máximo `BLOCK_UNITS` segmentos consecutivos de un mismo idioma; cuando un segmento del último quinto del bloque termina una frase, el bloque se corta después de él, de modo que el motor recibe frases completas. Los segmentos en otro idioma empiezan un bloque propio.
 
@@ -38,7 +38,7 @@ NLLB-200 y M2M100 no devuelven su atención. En ese caso, el motor da a cada seg
 
 ### Cómo se ve la diferencia
 
-Una comprobación dentro del motor, con los pesos reales de los modelos, tradujo al inglés estos tres segmentos de subtítulos en español:
+Una comprobación dentro del motor, con los pesos reales de los modelos, tradujo al inglés estos tres segmentos con tiempos en español:
 
 | Segmento | Original |
 |---|---|
@@ -54,9 +54,9 @@ Los dos primeros segmentos forman una frase; el tercero es una frase por sí sol
 | 2 | plants convert sunlight into chemical energy. | which plants convert sunlight into chemical energy. |
 | 3 | In this lesson we will see how to calculate the area of a triangle. | In this lesson, we'll see how to calculate the area of a triangle. |
 
-Las dos traducciones de la frase son correctas. Con atención, «by which» se queda en el primer segmento, junto a «por el que», que es lo que traduce. Por longitud, «which» pasa al segundo segmento, donde se mostraría en pantalla después de las palabras a las que acompaña. Para eso sirve la alineación: cada subtítulo muestra las palabras que se pronuncian mientras está en pantalla.
+Las dos traducciones de la frase son correctas. Con atención, «by which» se queda en el primer segmento, junto a «por el que», que es lo que traduce. Por longitud, «which» pasa al segundo segmento, a un intervalo de tiempo posterior a las palabras a las que acompaña. Para eso sirve la alineación: cada segmento contiene las palabras que corresponden a su propio intervalo de tiempo.
 
-El [estudio sobre la alineación de segmentos](page:studies/segment-alignment) midió la diferencia en muchas frases. En subtítulos de grabaciones reales de clases, la proporción de palabras que acabaron en un segmento distinto del suyo bajó del 3.88 % por longitud al 1.43 % con atención.
+El [estudio sobre la alineación de segmentos](page:studies/segment-alignment) midió la diferencia en muchas frases. En un conjunto de segmentos con tiempos reales, la proporción de palabras que acabaron en un segmento distinto del suyo bajó del 3.88 % por longitud al 1.43 % con atención.
 
 ## Textos largos
 
@@ -86,4 +86,4 @@ El motor cuenta en sus métricas las traducciones que tuvo que repetir y las que
 - Un segmento que no tenía texto sigue sin texto.
 - Un segmento en un idioma sin ruta al idioma de destino se deja como estaba, y la forma WebVTT del resultado lo marca con un `<lang>`.
 
-[Traducir subtítulos](page:guides/translate-subtitles) muestra una solicitud completa.
+[Traducir segmentos con tiempos](page:guides/translate-timed-segments) muestra una solicitud completa.

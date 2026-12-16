@@ -212,7 +212,7 @@ The messages of this service carry no field that needs sealing; signing and chec
 `node dist/main.keys.js --event-keys --namespace <EVENT_NAMESPACE>` prints both private keys
 and the entries the other services add to their files. The signing key may sign the events
 of its namespace; a service that sends orders to others lists every type with `--types`
-(for example `--types captioning.*,transcription.transcribe_media`). Keys are named by their fingerprint,
+(for example `--types example-requester.*,example-receiver.process_file`). Keys are named by their fingerprint,
 so a key is rotated by listing the new one next to the old one and restarting. A rejected
 message is acknowledged and logged, never retried. On RabbitMQ, give every service its own
 user, with write permission on the exchange and read permission only on its own queues.
@@ -252,8 +252,8 @@ differences of less than one point of quality are not conclusive. The study in
 [docs](docs/en/studies/translation-engines.md) has every figure and the engines that were
 left out. OPUS-MT is the best and by far the fastest in those five languages, and the
 only one that says which words of the original each translated word comes from, which is
-what keeps every subtitle in its own time when a sentence spans several of them; the
-other models share a sentence among its subtitles by length. NLLB-200 and M2M100 are
+what keeps the words of every timed segment in that segment when a sentence spans several
+of them; the other models share a sentence among its segments by length. NLLB-200 and M2M100 are
 there for other languages: NLLB-200 knows 200 and M2M100 100.
 
 The image is built with the models of one choice inside, and starts with that choice:
@@ -300,7 +300,7 @@ and Spanish, from `docs/en` and `docs/es`:
 - [Getting started](docs/en/getting-started/overview.md): what the service does,
   installation and a first request.
 - [Concepts](docs/en/concepts/how-it-works.md) and [guides](docs/en/guides/translate-texts-now.md):
-  texts, subtitles, documents, following and canceling, orders, models, deployment and
+  texts, timed segments, documents, following and canceling, orders, models, deployment and
   operation.
 - [Postman](docs/en/guides/postman.md): the collection in `docs/_assets/postman/`, built
   from the OpenAPI document.

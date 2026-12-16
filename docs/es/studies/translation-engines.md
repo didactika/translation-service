@@ -33,7 +33,7 @@ Se compararon dos familias:
 
 Ordenados por chrF++:
 
-| Motor | Tipo y entorno de ejecución | chrF++ | COMET | BLEU | Palabras por segundo | Minutos para 1 h de vídeo a 4 idiomas | Memoria máxima | Licencia |
+| Motor | Tipo y entorno de ejecución | chrF++ | COMET | BLEU | Palabras por segundo | Minutos para 7,200 palabras a 4 idiomas | Memoria máxima | Licencia |
 |---|---|---|---|---|---|---|---|---|
 | SalamandraTA 2B, Q4 | Modelo de lenguaje (cuantizado) | 58.4 | 87.7 | 33.5 | 18 | 25.9 | 2.1 GB | Apache 2.0 |
 | OPUS-MT tc-bible-big (dos modelos) | CTranslate2, int8 | 57.9 | 87.4 | 32.9 | 171 | 2.8 | 2.6 GB | Apache 2.0 |
@@ -48,15 +48,15 @@ Ordenados por chrF++:
 | Argos Translate, por lotes | Argos | 55.0 | 84.8 | 29.9 | 308 | 1.6 | 2.2 GB | MIT / CC0 |
 | M2M100 418M | CTranslate2 | 54.1 | 84.7 | 27.5 | 68 | 7.0 | 2.7 GB | MIT |
 
-*Minutos para 1 hora de vídeo a 4 idiomas* son 28,800 palabras, cuatro veces las 7,200 palabras que el estudio supone que contiene una grabación media en una hora, divididas entre las palabras por segundo.
+*Minutos para 7,200 palabras a 4 idiomas* son 28,800 palabras, cuatro veces un contenido de referencia de 7,200 palabras, divididas entre las palabras por segundo.
 
 Lo que muestra la tabla:
 
-- **OPUS-MT** tiene un COMET de 87.4, 0.3 puntos por debajo del mejor, SalamandraTA 2B, y el segundo chrF++, 57.9. Traduce 171 palabras por segundo, unas nueve veces más rápido que SalamandraTA 2B, y necesita 2.8 minutos para una hora de vídeo a cuatro idiomas.
+- **OPUS-MT** tiene un COMET de 87.4, 0.3 puntos por debajo del mejor, SalamandraTA 2B, y el segundo chrF++, 57.9. Traduce 171 palabras por segundo, unas nueve veces más rápido que SalamandraTA 2B, y necesita 2.8 minutos para 7,200 palabras a cuatro idiomas.
 - **Los modelos de lenguaje** traducen tan bien como los mejores modelos de traducción, a menos de un punto de COMET, pero despacio: de 9 a 22 palabras por segundo.
 - **NLLB-200 1.3B** es el mejor de los modelos de muchos a muchos, con un COMET de 87.2, a 14 palabras por segundo. **NLLB-200 600M** es cinco veces más rápido, 69 palabras por segundo, con 0.8 puntos menos de COMET. Ambos tienen licencia CC BY-NC 4.0, que no permite el uso comercial.
 - **M2M100 1.2B** alcanza 86.5 a 14 palabras por segundo; **M2M100 418M** tiene el COMET más bajo de la tabla, 84.7, a 68 palabras por segundo.
-- **Argos Translate**, una frase cada vez, la configuración en uso antes del estudio, traduce 8 palabras por segundo: una hora de vídeo a cuatro idiomas tarda una hora. Entregados por lotes, los mismos modelos traducen 308 palabras por segundo con el mismo COMET, 84.8, y 2.2 GB de memoria; con todos los modelos cargados a la vez, 310 palabras por segundo y 4.9 GB. Pasar Argos a lotes era el cambio más barato, pero sigue 2.6 puntos de COMET por debajo de OPUS-MT.
+- **Argos Translate**, una frase cada vez, la configuración en uso antes del estudio, traduce 8 palabras por segundo: 7,200 palabras a cuatro idiomas tardan una hora. Entregados por lotes, los mismos modelos traducen 308 palabras por segundo con el mismo COMET, 84.8, y 2.2 GB de memoria; con todos los modelos cargados a la vez, 310 palabras por segundo y 4.9 GB. Pasar Argos a lotes era el cambio más barato, pero sigue 2.6 puntos de COMET por debajo de OPUS-MT.
 
 ## La peor dirección de cada motor
 
@@ -147,7 +147,7 @@ El chrF++ de un archivo cubre todas las frases del archivo. En los motores con 2
 | chrF++ | 58.4 | 57.9 |
 | BLEU | 33.5 | 32.9 |
 | Palabras por segundo | 18 | 171 |
-| Minutos para 1 hora de vídeo a 4 idiomas | 25.9 | 2.8 |
+| Minutos para 7,200 palabras a 4 idiomas | 25.9 | 2.8 |
 | Memoria máxima | 2.1 GB | 2.6 GB |
 | Licencia | Apache 2.0 | Apache 2.0 |
 

@@ -4,7 +4,7 @@ summary: What the translation service is, what it takes in and gives back, the p
 order: 10
 ---
 
-The translation service translates written content from one language into one or more others. It takes loose texts, timed segments of a subtitle file or a whole document, and gives back the same content in each target language: the same number of texts, the same segments with the same times, or the same document with the same markup.
+The translation service translates written content from one language into one or more others. It takes loose texts, timed segments or a whole document, and gives back the same content in each target language: the same number of texts, the same segments with the same times, or the same document with the same markup.
 
 It is built to keep the shape of what it receives, to translate a content that mixes several languages, to use the whole machine without running out of memory, and to lose as little work as possible when a process stops.
 
@@ -70,7 +70,7 @@ The service is a *control plane* (the part that takes requests, keeps their stat
 | Score | A number given to a route; when two routes cover the same pair, the higher score wins |
 | CTranslate2 | A library that runs translation models fast on processors |
 | int8 | Weights stored as 8-bit whole numbers instead of 32-bit decimal numbers; this *quantisation* takes less memory and runs faster |
-| Segment | One timed piece of a subtitle file: a start, an end, in milliseconds, and a text |
+| Segment | One timed piece of text: a start, an end, in milliseconds, and a text |
 | Alignment | Matching each translated word with the words of the original it comes from, used to share a translated sentence among its segments |
 | Attention | What a model looks at in the original while it writes each word; OPUS-MT models give it back, and the engine uses it for alignment |
 | Broken translation | A translation that looks like the loops or debris a model writes when it fails; the engine translates it again |

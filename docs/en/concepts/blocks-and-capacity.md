@@ -38,7 +38,7 @@ Each slot needs processor cores and memory:
 
 Inside a call, the engine does not give the texts to the model one by one. It groups them in *batches*, which go through the model together. The size of a batch is counted in *tokens*, the pieces of words a model reads: 2048 tokens for OPUS-MT, 1024 for NLLB-200 600M and M2M100 418M, and 512 for NLLB-200 1.3B and M2M100 1.2B. `ENGINE_BATCH_TOKENS` sets one value for every model.
 
-Larger batches are faster and take more memory. In the [study on workers and batches](page:studies/workers-and-batches), one hour of Spanish subtitles (791 segments, 9,163 words) translated into four languages on 8 cores of the test machine, with one translation of 8 threads, took 108.4 seconds with batches of 2048 tokens and 216.9 seconds with batches of 512, and the peak memory went from 2.23 GB to 1.06 GB.
+Larger batches are faster and take more memory. In the [study on workers and batches](page:studies/workers-and-batches), a Spanish test set of 791 timed segments spanning one hour (9,163 words) translated into four languages on 8 cores of the test machine, with one translation of 8 threads, took 108.4 seconds with batches of 2048 tokens and 216.9 seconds with batches of 512, and the peak memory went from 2.23 GB to 1.06 GB.
 
 ## How the engine plans its capacity
 

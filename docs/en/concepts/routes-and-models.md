@@ -73,7 +73,7 @@ Between Spanish, French and Portuguese both models can translate; the catalogue 
 | `it` | `from_romance` | `from_romance` | `from_romance` | | `from_romance` |
 | `pt` | `from_romance` | `to_romance` | `to_romance` | `to_romance` | |
 
-OPUS-MT is the only built-in model that gives back its *attention*: which words of the original it looked at while it wrote each translated word. The engine uses it to share a translated sentence among subtitle segments; see [Segments and alignment](page:concepts/segments-and-alignment).
+OPUS-MT is the only built-in model that gives back its *attention*: which words of the original it looked at while it wrote each translated word. The engine uses it to share a translated sentence among timed segments; see [Segments and alignment](page:concepts/segments-and-alignment).
 
 ### NLLB-200 and M2M100, many-to-many models
 

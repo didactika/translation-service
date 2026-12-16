@@ -57,7 +57,7 @@ class ContentUnitsBuilder
 class DocumentCodec
 class BlockPlanner
 class ContentParts
-class SubtitleFormats
+class TimedTextFormats
 class EngineClient
 class EventOutbox {
   record()
@@ -74,7 +74,7 @@ OrderSubscriberService --> RequestsService
 OrderSubscriberService --> MessageGuard
 RequestsService --> RequestLedger
 RequestsService --> RequestViews
-RequestsService --> SubtitleFormats
+RequestsService --> TimedTextFormats
 RequestsService --> ProcessQueueService
 RequestLedger --> EventOutbox
 EngineInfoController --> EngineClient

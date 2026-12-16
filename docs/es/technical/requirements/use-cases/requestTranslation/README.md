@@ -32,7 +32,7 @@ extends:
 
 ## Contexto
 
-Una aplicación tiene subtítulos, un documento o muchos textos que traducir a varios idiomas. Lo pide una vez, con el idioma principal del contenido y los idiomas de destino, y sigue la solicitud o los eventos.
+Una aplicación tiene segmentos con tiempos, un documento o muchos textos que traducir a varios idiomas. Lo pide una vez, con el idioma principal del contenido y los idiomas de destino, y sigue la solicitud o los eventos.
 
 ## Precondiciones
 

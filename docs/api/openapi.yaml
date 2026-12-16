@@ -258,7 +258,8 @@ paths:
       operationId: getTranslationResult
       summary: Read the result of one target language
       description: >-
-        JSON always. Segments also as WebVTT, SubRip or text; loose texts as text, one per line;
+        JSON always. Segments also as WebVTT or SubRip, the two common timed-text file formats, or
+        as text; loose texts as text, one per line;
         a document as text, in its own format (`text/plain`, `text/markdown` or `text/html`). The
         result exists once its language is done, until `RESULT_RETENTION_HOURS` after it.
       security: [{bearer: ['translations:read']}]

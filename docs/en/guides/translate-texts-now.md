@@ -4,7 +4,7 @@ summary: How to translate a few short texts in one call with POST /v1/translate,
 order: 20
 ---
 
-`POST /v1/translate` works like an online translator: the texts are translated while the call waits, and nothing is stored. It is meant for a few short texts, such as the labels of an application, a title or a sentence. Anything larger goes through `POST /v1/translations`, which stores the request and its result: see [Translate subtitles](page:guides/translate-subtitles) and [Translate a document](page:guides/translate-a-document).
+`POST /v1/translate` works like an online translator: the texts are translated while the call waits, and nothing is stored. It is meant for a few short texts, such as the labels of an application, a title or a sentence. Anything larger goes through `POST /v1/translations`, which stores the request and its result: see [Translate timed segments](page:guides/translate-timed-segments) and [Translate a document](page:guides/translate-a-document).
 
 ## What you need
 

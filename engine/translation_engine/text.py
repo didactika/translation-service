@@ -1,8 +1,8 @@
 """Text helpers: cleaning, cutting long texts, spotting broken translations and sharing a
 translated sentence among the segments it came from.
 
-A segment of a subtitle is often half a sentence and translated alone it loses its sense,
-so segments are joined into sentences and each segment gets back the words of the
+A timed segment is often half a sentence and translated alone it loses its sense, so
+segments are joined into sentences and each segment gets back the words of the
 translated sentence that come from its own words, in order. Which words come from where is
 what the model looked at while it wrote each word (its attention). When the model cannot
 say it, a segment gets the part that matches its share of the source text, cut at a comma
@@ -35,8 +35,8 @@ class Translation:
 
 
 def clean(text: str) -> str:
-    """Removes the noise speech recognition leaves: a few stray characters of another script
-    in a Latin text, runs of punctuation and repeated spaces.
+    """Removes the noise machine-written text often carries: a few stray characters of
+    another script in a Latin text, runs of punctuation and repeated spaces.
 
     :param text: The text.
     :returns: The cleaned text.

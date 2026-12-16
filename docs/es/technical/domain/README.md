@@ -9,7 +9,7 @@ sourceOfTruth: code
 
 ## Propósito
 
-Traducir un texto corto es sencillo; traducir todo lo demás no lo es. Los subtítulos pierden sus tiempos cuando se traducen como texto plano, los documentos pierden sus marcas, un texto con un pasaje en otro idioma sale mal, un trabajo largo se pierde cuando falla una máquina, y cada aplicación acaba montando su propio modelo y su propia cola. El servicio traduce textos sueltos, segmentos con tiempos y documentos enteros por la mejor ruta que tiene la máquina para cada par de idiomas, conservando los tiempos de los segmentos y el formato de los documentos. Este modelo da nombre a los conceptos de ese trabajo.
+Traducir un texto corto es sencillo; traducir todo lo demás no lo es. Los segmentos con tiempos pierden sus tiempos cuando se traducen como texto plano, los documentos pierden sus marcas, un texto con un pasaje en otro idioma sale mal, un trabajo largo se pierde cuando falla una máquina, y cada aplicación acaba montando su propio modelo y su propia cola. El servicio traduce textos sueltos, segmentos con tiempos y documentos enteros por la mejor ruta que tiene la máquina para cada par de idiomas, conservando los tiempos de los segmentos y el formato de los documentos. Este modelo da nombre a los conceptos de ese trabajo.
 
 ## Jerarquía de entidades
 

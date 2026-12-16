@@ -31,7 +31,7 @@ El código se organiza por funcionalidad en `src/modules`, y cada `interface` y 
 | `requests` | Pedir, cancelar y leer traducciones; `RequestLedger` mueve una solicitud o un idioma entre estados; `ImmediateTranslationService` traduce textos cortos al momento. |
 | `orders` | El consumidor de las órdenes. |
 | `content` | `ContentUnitsBuilder` convierte cualquier contenido en piezas en su idioma y de vuelta; `DocumentCodec` desmonta y vuelve a montar texto plano, Markdown y HTML, y encuentra sus marcas con escáneres escritos a mano que tardan un tiempo lineal sea cual sea el documento; `BlockPlanner` corta las piezas en bloques de un solo idioma de origen. |
-| `assembly` | `ContentParts` calcula la huella de los resultados y los corta en partes; `SubtitleFormats` escribe WebVTT, SubRip y texto. |
+| `assembly` | `ContentParts` calcula la huella de los resultados y los corta en partes; `TimedTextFormats` escribe WebVTT, SubRip y texto. |
 | `engine` | `EngineClient`, el cliente de `engine/v1`; cada llamada queda registrada. |
 | `translation` | Los ejecutores de los trabajos de una solicitud; `EngineOutcomes` decide si una llamada fallida significa esperar, reintentar o fallar. |
 | `events` | Bandeja de salida, publicador y firmas. |

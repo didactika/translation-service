@@ -9,7 +9,7 @@ import { MessageSigner } from "../../src/modules/events/security/message-signer"
 import EnvironmentValidator from "../../src/config/environment.validator";
 import { encryptionKeyFiles, signingKeyFiles } from "../support/message-keys";
 
-const TYPE = "transcription.transcribe_media";
+const TYPE = "example-receiver.process_file";
 
 function message(payload: Record<string, unknown>, headers: object = {}): EventMessage {
     return { messageId: "6b0f6c3e-2d1a-4f0e-9a51-1f2e3d4c5b6a", type: TYPE, payload, properties: { headers: { ...headers } } };
@@ -23,7 +23,7 @@ describe("the security of the messages", () => {
     const signing = signingKeyFiles();
     const sender = keysOf({ EVENT_SIGNING_KEY_FILE: signing.privateKey });
     const signer = new MessageSigner(sender);
-    const body = { uuid: "6b0f6c3e-2d1a-4f0e-9a51-1f2e3d4c5b6a", request: { reference: "example-100001" }, media: { url: "https://media.example.org/grants/abc" } };
+    const body = { uuid: "6b0f6c3e-2d1a-4f0e-9a51-1f2e3d4c5b6a", request: { reference: "example-100001" }, source: { url: "https://files.example.org/grants/abc" } };
 
     it("writes the same canonical text whatever the order of the keys", () => {
         expect(CanonicalJson.stringify({ b: 1, a: [{ d: null, c: "x" }] })).toBe(CanonicalJson.stringify({ a: [{ c: "x", d: null }], b: 1 }));
@@ -37,7 +37,7 @@ describe("the security of the messages", () => {
     it("lets through a signed message whose keys were reordered, and tells who signed it", () => {
         const headers = signer.headersFor({ type: TYPE, messageId: "6b0f6c3e-2d1a-4f0e-9a51-1f2e3d4c5b6a", payload: body });
         const guard = new MessageGuard(new ConfigService({ EVENT_SIGNATURE_CHECK: "require" }), keysOf({ EVENT_TRUSTED_KEYS_FILE: signing.trusted }));
-        const reordered = message({ media: { url: body.media.url }, request: body.request, uuid: body.uuid }, headers);
+        const reordered = message({ source: { url: body.source.url }, request: body.request, uuid: body.uuid }, headers);
 
         expect(() => guard.check(reordered)).not.toThrow();
         expect(guard.signerOf(reordered)?.name).toBe("example-signer");
@@ -50,7 +50,7 @@ describe("the security of the messages", () => {
         const verify = new MessageGuard(new ConfigService({ EVENT_SIGNATURE_CHECK: "verify" }), trusted);
         const off = new MessageGuard(new ConfigService({}), trusted);
         const foreign = new MessageSigner(keysOf({ EVENT_SIGNING_KEY_FILE: signingKeyFiles().privateKey })).headersFor({ type: TYPE, messageId: "6b0f6c3e-2d1a-4f0e-9a51-1f2e3d4c5b6a", payload: body });
-        const altered = () => message({ ...body, media: { url: "https://attacker.example.net/x" } }, headers);
+        const altered = () => message({ ...body, source: { url: "https://attacker.example.net/x" } }, headers);
 
         expect(() => require.check(altered())).toThrow(IgnoredEventError);
         expect(() => require.check(message(body))).toThrow(/not signed/);
@@ -61,36 +61,36 @@ describe("the security of the messages", () => {
     });
 
     it("keeps a key to the types it may sign", () => {
-        const limited = signingKeyFiles(["captioning.*"]);
+        const limited = signingKeyFiles(["example-sender.*"]);
         const headers = new MessageSigner(keysOf({ EVENT_SIGNING_KEY_FILE: limited.privateKey })).headersFor({ type: TYPE, messageId: "6b0f6c3e-2d1a-4f0e-9a51-1f2e3d4c5b6a", payload: body });
         const guard = new MessageGuard(new ConfigService({ EVENT_SIGNATURE_CHECK: "require" }), keysOf({ EVENT_TRUSTED_KEYS_FILE: limited.trusted }));
 
-        expect(() => guard.check(message(body, headers))).toThrow(/may not sign transcription.transcribe_media/);
+        expect(() => guard.check(message(body, headers))).toThrow(/may not sign example-receiver.process_file/);
     });
 
     it("seals a field for its receiver only, opens it in place, and refuses it moved to another field", () => {
-        const receiver = encryptionKeyFiles("transcription");
+        const receiver = encryptionKeyFiles("example-receiver");
         const sealer = new FieldSealer(keysOf({ EVENT_RECIPIENT_KEYS_FILE: receiver.recipients }));
-        const sealed = sealer.seal(body.media.url, "transcription", TYPE, "media.url");
+        const sealed = sealer.seal(body.source.url, "example-receiver", TYPE, "source.url");
         const guard = new MessageGuard(new ConfigService({ EVENT_ENCRYPTION_CHECK: "require" }), keysOf({ EVENT_ENCRYPTION_KEY_FILE: receiver.privateKey }));
-        const event = message({ ...body, media: { url: sealed } });
+        const event = message({ ...body, source: { url: sealed } });
 
         expect(sealed).toMatch(/^sealed:v1:[0-9a-f]{32}:/);
-        expect(sealed).not.toContain("media.example.org");
-        expect(sealer.seal("x", "translation", TYPE, "media.url")).toBe("x");
-        guard.check(event, { [TYPE]: ["media.url"] });
-        expect(event.payload).toMatchObject({ media: { url: body.media.url } });
+        expect(sealed).not.toContain("files.example.org");
+        expect(sealer.seal("x", "translation", TYPE, "source.url")).toBe("x");
+        guard.check(event, { [TYPE]: ["source.url"] });
+        expect(event.payload).toMatchObject({ source: { url: body.source.url } });
         expect(() => guard.check(message({ ...body, note: sealed }), {})).toThrow(/could not be opened/);
-        expect(() => new MessageGuard(new ConfigService({}), keysOf({})).check(message({ ...body, media: { url: sealed } }))).toThrow(/does not hold/);
+        expect(() => new MessageGuard(new ConfigService({}), keysOf({})).check(message({ ...body, source: { url: sealed } }))).toThrow(/does not hold/);
     });
 
     it("rejects an expected field in clear only when encryption is required", () => {
-        const receiver = encryptionKeyFiles("transcription");
+        const receiver = encryptionKeyFiles("example-receiver");
         const required = new MessageGuard(new ConfigService({ EVENT_ENCRYPTION_CHECK: "require" }), keysOf({ EVENT_ENCRYPTION_KEY_FILE: receiver.privateKey }));
         const optional = new MessageGuard(new ConfigService({}), keysOf({ EVENT_ENCRYPTION_KEY_FILE: receiver.privateKey }));
 
-        expect(() => required.check(message(body), { [TYPE]: ["media.url"] })).toThrow(/came in clear: media.url/);
-        expect(() => optional.check(message(body), { [TYPE]: ["media.url"] })).not.toThrow();
+        expect(() => required.check(message(body), { [TYPE]: ["source.url"] })).toThrow(/came in clear: source.url/);
+        expect(() => optional.check(message(body), { [TYPE]: ["source.url"] })).not.toThrow();
     });
 
     it("refuses at start a check without its keys and a key file that is not a key", () => {

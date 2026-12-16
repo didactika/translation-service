@@ -311,7 +311,7 @@ Cada servicio que participa tiene dos pares de claves:
    {
      "keys": [
        {
-         "name": "captioning",
+         "name": "example-requester",
          "public_key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAq3Vx…\n-----END PUBLIC KEY-----\n",
          "types": ["translation.translate_content", "translation.cancel_translation"]
        },

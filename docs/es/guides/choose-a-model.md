@@ -12,7 +12,7 @@ El motor incluye cinco elecciones de modelo incorporadas, que se eligen con `ENG
 
 El [estudio](page:studies/overview) midió todos los modelos incorporados en una estación de trabajo con un procesador Intel Core i9-14900KF y sin tarjeta gráfica, con la traducción ejecutándose en un contenedor de 8 núcleos. La calidad se midió con las mismas 30 frases por dirección del conjunto de prueba FLoRes-200, que incluye traducciones humanas, en las 20 direcciones entre inglés, español, francés, italiano y portugués. La velocidad se midió sobre todas las frases que tradujo cada motor: 200 por dirección para OPUS-MT, NLLB-200 600M y M2M100 418M, y 30 para los dos modelos más grandes.
 
-| `ENGINE_MODEL` | COMET | chrF++ | Palabras por segundo | Minutos para 1 hora de vídeo a 4 idiomas | Memoria máxima | Licencia |
+| `ENGINE_MODEL` | COMET | chrF++ | Palabras por segundo | Minutos para 7,200 palabras a 4 idiomas | Memoria máxima | Licencia |
 |---|---|---|---|---|---|---|
 | `opus-mt` | 87.4 | 57.9 | 171 | 2.8 | 2.6 GB | Apache-2.0 |
 | `nllb-200-1.3b` | 87.2 | 57.6 | 14 | 33.1 | 2.8 GB | CC BY-NC 4.0: no apto para uso comercial |
@@ -21,7 +21,7 @@ El [estudio](page:studies/overview) midió todos los modelos incorporados en una
 | `m2m100-418m` | 84.7 | 54.1 | 68 | 7.0 | 2.7 GB | MIT |
 
 - *COMET* es una puntuación de 0 a 100 que asigna un modelo entrenado con valoraciones humanas de traducciones; *chrF++* compara los caracteres y las palabras de una traducción con la traducción humana, también de 0 a 100. En ambas, más alto es mejor.
-- *Minutos para 1 hora de vídeo a 4 idiomas* es el tiempo necesario para traducir unas 28,800 palabras a la velocidad medida: el estudio supone que una grabación media contiene unas 7,200 palabras por hora, traducidas a cuatro idiomas.
+- *Minutos para 7,200 palabras a 4 idiomas* es el tiempo necesario para traducir unas 28,800 palabras a la velocidad medida: un contenido de referencia de 7,200 palabras, traducido a cuatro idiomas.
 - *Memoria máxima* es la memoria más alta que alcanzó el proceso de traducción durante la medición.
 
 [Motores de traducción](page:studies/translation-engines) recoge todas las cifras, por dirección, y los motores que no están en el motor.
@@ -30,7 +30,7 @@ El [estudio](page:studies/overview) midió todos los modelos incorporados en una
 
 | Su situación | Elija | Por qué |
 |---|---|---|
-| Sus idiomas están entre inglés, español, francés, italiano y portugués | `opus-mt`, el valor predeterminado | La mejor calidad de los modelos incorporados en esos idiomas, el más rápido con diferencia y el único que mantiene las palabras de los subtítulos en su propio segmento mediante la atención |
+| Sus idiomas están entre inglés, español, francés, italiano y portugués | `opus-mt`, el valor predeterminado | La mejor calidad de los modelos incorporados en esos idiomas, el más rápido con diferencia y el único que mantiene las palabras de cada segmento con tiempos en su propio segmento mediante la atención |
 | Necesita otros idiomas, sin uso comercial | `nllb-200-600m` | Conoce 200 idiomas, fue uno de los dos modelos de muchos a muchos más rápidos de los medidos (69 palabras por segundo, frente a 68 de M2M100 418M) y obtiene 86.4 de COMET |
 | Necesita otros idiomas, con uso comercial | `m2m100-418m` o `m2m100-1.2b` | Licencia MIT. El más grande traduce mejor (86.5 frente a 84.7 de COMET) y unas cinco veces más despacio |
 | Necesita la mejor calidad de un modelo de muchos a muchos y la velocidad importa menos | `nllb-200-1.3b` | 87.2 de COMET, 14 palabras por segundo; no apto para uso comercial |

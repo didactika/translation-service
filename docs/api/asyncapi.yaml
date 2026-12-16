@@ -172,7 +172,7 @@ components:
               content: { $ref: '#/components/schemas/Content' }
       examples:
         - name: segments
-          summary: Subtitles with a fragment in English, into English and French
+          summary: Timed segments with a fragment in English, into English and French
           payload:
             uuid: 834247f9-d5d8-483b-91c1-190e8b100840
             fired_at: '2026-12-11T09:00:01.000Z'

@@ -1,10 +1,10 @@
 ---
-title: Traducir subtítulos
-summary: Cómo traducir segmentos con tiempos a uno o varios idiomas de modo que cada subtítulo conserve sus tiempos, también los segmentos en otros idiomas, y cómo obtener el resultado en WebVTT o SubRip.
+title: Traducir segmentos con tiempos
+summary: Cómo traducir segmentos con tiempos a uno o varios idiomas de modo que cada segmento conserve sus tiempos, también los segmentos en otros idiomas, y cómo obtener el resultado en WebVTT o SubRip.
 order: 30
 ---
 
-Esta guía traduce a otros idiomas los segmentos de un archivo de subtítulos. El resultado tiene los mismos segmentos, con los mismos tiempos, en cada idioma de destino. Para entender cómo mantiene el motor en su sitio las palabras de cada segmento, lea [Segmentos y alineación](page:concepts/segments-and-alignment).
+Esta guía traduce a otros idiomas segmentos con tiempos, fragmentos de texto ligados cada uno a un intervalo de tiempo. El resultado tiene los mismos segmentos, con los mismos tiempos, en cada idioma de destino. Para entender cómo mantiene el motor en su sitio las palabras de cada segmento, lea [Segmentos y alineación](page:concepts/segments-and-alignment).
 
 ## Qué necesita
 
@@ -34,7 +34,7 @@ curl -H "authorization: Bearer svk_ingest.…" -H "content-type: application/jso
 | Campo de un segmento | Significado |
 |---|---|
 | `start_ms`, `end_ms` | Cuándo empieza y termina el segmento, en milisegundos enteros desde 0. `end_ms` no puede ser anterior a `start_ms` |
-| `text` | Lo que se dice |
+| `text` | El texto del segmento |
 | `language` | Solo cuando el segmento no está en `source_language` |
 
 La respuesta es `201 Created`, con la solicitud en el estado `queued`. Guarde el `uuid`: lo necesita para seguir la solicitud y leer los resultados. Enviar de nuevo el mismo cuerpo responde `200` con la misma solicitud y no crea trabajo nuevo.
@@ -43,7 +43,7 @@ Elija la `priority` según la urgencia: el trabajo `high` se toma antes que el `
 
 ## 2. Segmentos en otros idiomas
 
-Un archivo de subtítulos puede contener pasajes en otro idioma, como una cita. Marque cada uno de esos segmentos con su `language`. Para cada idioma de destino:
+Una serie de segmentos puede contener pasajes en otro idioma, como una cita. Marque cada uno de esos segmentos con su `language`. Para cada idioma de destino:
 
 - un segmento que ya está en el idioma de destino se copia;
 - un segmento en un idioma con una ruta al idioma de destino se traduce desde su propio idioma;
@@ -72,7 +72,7 @@ curl -H "authorization: Bearer svk_ingest.…" \
 
 Cada entrada de `targets` indica el avance de su idioma: `blocks.done` de `blocks.total` y, después, `done`. Puede leer el resultado de un idioma en cuanto ese idioma está `done`, aunque otros sigan trabajando. [Seguir y cancelar](page:guides/follow-and-cancel) describe todos los campos; con el bus de mensajes no hace falta preguntar, véase [Eventos y órdenes](page:guides/events-and-orders).
 
-## 4. Leer los subtítulos
+## 4. Leer los segmentos
 
 ```bash
 curl -H "authorization: Bearer svk_ingest.…" \
@@ -112,5 +112,5 @@ Commençons par la liste de lecture.
 | `400 invalid_request` con `end_ms` en `detail` | Un segmento termina antes de empezar | Corregir los tiempos |
 | `422 content_too_large` | Más de `MAX_UNITS` segmentos (50,000), más de `MAX_CHARACTERS` caracteres (5,000,000) o un segmento más largo que `UNIT_MAX_CHARACTERS` (20,000) | Dividir el archivo en varias solicitudes |
 | Un idioma `failed` con `pair_unsupported` | Ninguna ruta traduce el idioma principal a ese idioma | Véase [Elegir un modelo](page:guides/choose-a-model) |
-| Un idioma `failed` con `translation_broken` | El motor no ha podido traducir algunas frases: tres seguidas, o todas las de un bloque, salieron rotas | Revisar el texto de los segmentos de ese idioma, por ejemplo texto que no es habla |
+| Un idioma `failed` con `translation_broken` | El motor no ha podido traducir algunas frases: tres seguidas, o todas las de un bloque, salieron rotas | Revisar el texto de los segmentos de ese idioma, por ejemplo texto que no está escrito en ningún idioma |
 | `409 result_not_ready` | El idioma aún no está `done` | Esperar |

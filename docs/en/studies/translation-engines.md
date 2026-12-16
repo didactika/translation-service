@@ -33,7 +33,7 @@ Two families were compared:
 
 Ordered by chrF++:
 
-| Engine | Kind and runtime | chrF++ | COMET | BLEU | Words per second | Minutes for 1 h of video into 4 languages | Peak memory | Licence |
+| Engine | Kind and runtime | chrF++ | COMET | BLEU | Words per second | Minutes for 7,200 words into 4 languages | Peak memory | Licence |
 |---|---|---|---|---|---|---|---|---|
 | SalamandraTA 2B, Q4 | Language model (quantised) | 58.4 | 87.7 | 33.5 | 18 | 25.9 | 2.1 GB | Apache 2.0 |
 | OPUS-MT tc-bible-big (two models) | CTranslate2, int8 | 57.9 | 87.4 | 32.9 | 171 | 2.8 | 2.6 GB | Apache 2.0 |
@@ -48,15 +48,15 @@ Ordered by chrF++:
 | Argos Translate, batched | Argos | 55.0 | 84.8 | 29.9 | 308 | 1.6 | 2.2 GB | MIT / CC0 |
 | M2M100 418M | CTranslate2 | 54.1 | 84.7 | 27.5 | 68 | 7.0 | 2.7 GB | MIT |
 
-*Minutes for 1 hour of video into 4 languages* is 28,800 words, four times the 7,200 words the study takes an average recording to hold in an hour, divided by the words per second.
+*Minutes for 7,200 words into 4 languages* is 28,800 words, four times a reference content of 7,200 words, divided by the words per second.
 
 What the table shows:
 
-- **OPUS-MT** has a COMET of 87.4, 0.3 points below the best, SalamandraTA 2B, and the second chrF++, 57.9. It translates 171 words per second, about nine times as fast as SalamandraTA 2B, and needs 2.8 minutes for an hour of video into four languages.
+- **OPUS-MT** has a COMET of 87.4, 0.3 points below the best, SalamandraTA 2B, and the second chrF++, 57.9. It translates 171 words per second, about nine times as fast as SalamandraTA 2B, and needs 2.8 minutes for 7,200 words into four languages.
 - **The language models** translate as well as the best translation models, within one point of COMET, but slowly: from 9 to 22 words per second.
 - **NLLB-200 1.3B** is the best of the many-to-many models, with a COMET of 87.2, at 14 words per second. **NLLB-200 600M** is five times faster, 69 words per second, for 0.8 points less of COMET. Both are licensed CC BY-NC 4.0, which does not allow commercial use.
 - **M2M100 1.2B** reaches 86.5 at 14 words per second; **M2M100 418M** has the lowest COMET of the table, 84.7, at 68 words per second.
-- **Argos Translate**, one sentence at a time, the setup in use before the study, translates 8 words per second: an hour of video into four languages takes an hour. Given in batches, the same models translate 308 words per second with the same COMET, 84.8, and 2.2 GB of memory; with every model loaded at once, 310 words per second and 4.9 GB. Batching Argos was the cheapest change, but it stays 2.6 COMET points below OPUS-MT.
+- **Argos Translate**, one sentence at a time, the setup in use before the study, translates 8 words per second: 7,200 words into four languages take an hour. Given in batches, the same models translate 308 words per second with the same COMET, 84.8, and 2.2 GB of memory; with every model loaded at once, 310 words per second and 4.9 GB. Batching Argos was the cheapest change, but it stays 2.6 COMET points below OPUS-MT.
 
 ## The worst direction of each engine
 
@@ -147,7 +147,7 @@ The chrF++ of a file covers every sentence of the file. For the engines with 200
 | chrF++ | 58.4 | 57.9 |
 | BLEU | 33.5 | 32.9 |
 | Words per second | 18 | 171 |
-| Minutes for 1 hour of video into 4 languages | 25.9 | 2.8 |
+| Minutes for 7,200 words into 4 languages | 25.9 | 2.8 |
 | Peak memory | 2.1 GB | 2.6 GB |
 | Licence | Apache 2.0 | Apache 2.0 |
 

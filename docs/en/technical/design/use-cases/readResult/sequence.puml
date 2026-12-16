@@ -6,7 +6,7 @@ autonumber
 actor "Requester" as R
 participant "TranslationsController" as C
 participant "RequestsService" as S
-participant "SubtitleFormats" as F
+participant "TimedTextFormats" as F
 database "PostgreSQL" as D
 
 R -> C : GET /v1/translations/{uuid}/targets/fr/result?format=vtt

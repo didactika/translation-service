@@ -21,7 +21,7 @@ Analysis: [README](../../../analysis/use-cases/readResult/README.md)
 | --- | --- | --- |
 | `TranslationsController.result` | HTTP route | `src/modules/requests/translations.controller.ts` |
 | `RequestsService.result` | service | `src/modules/requests/requests.service.ts` |
-| `SubtitleFormats` | formats | `src/modules/assembly/subtitle-formats.ts` |
+| `TimedTextFormats` | formats | `src/modules/assembly/timed-text-formats.ts` |
 
 ## Sequence
 

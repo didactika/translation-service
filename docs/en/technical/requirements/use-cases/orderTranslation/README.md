@@ -32,7 +32,7 @@ extends:
 
 ## Context
 
-Another service, for example one that makes subtitles, works on the message bus. It sends `translate_content` and receives one `translation_completed` per language, with the whole content of that language, and a final `translation_request_completed`.
+Another service, for example `example-requester`, works on the message bus. It sends `translate_content` and receives one `translation_completed` per language, with the whole content of that language, and a final `translation_request_completed`.
 
 ## Preconditions
 

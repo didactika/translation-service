@@ -34,8 +34,8 @@ export class ProcessQueueService {
      * Statuses that release the dedupe key when a process reaches them.
      *
      * `SKIPPED` releases it too: work deliberately not done is over, and the same
-     * work asked for later (a notice that arrives once the record is known, a
-     * medium asked for again) must be queued rather than refused by a row that
+     * work asked for later (a notice that arrives once the record is known, the
+     * same content asked for again) must be queued rather than refused by a row that
      * will never run again.
      *
      * The key is held for as long as a second request for the same work must be

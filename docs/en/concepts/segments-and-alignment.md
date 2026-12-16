@@ -1,10 +1,10 @@
 ---
 title: Segments and alignment
-summary: Why subtitle segments are joined into sentences before they are translated, how each translated sentence is shared back among its segments, and how the engine deals with translations that come out broken.
+summary: Why timed segments are joined into sentences before they are translated, how each translated sentence is shared back among its segments, and how the engine deals with translations that come out broken.
 order: 40
 ---
 
-A subtitle segment is often half a sentence. Translated alone, it loses its sense, and the words of a language do not come in the same order as those of another. The engine therefore translates whole sentences and then gives each segment its part of the translation. This page explains both steps, and what happens when a model writes something unusable.
+A timed segment is often half a sentence. Translated alone, it loses its sense, and the words of a language do not come in the same order as those of another. The engine therefore translates whole sentences and then gives each segment its part of the translation. This page explains both steps, and what happens when a model writes something unusable.
 
 ## Joining segments into sentences
 
@@ -16,7 +16,7 @@ Before it translates the segments of a block, the engine joins consecutive segme
 
 A sentence shorter than 15 characters is merged into the next one, or into the previous one when it is the last.
 
-Before joining, the text of each segment is cleaned of the noise that speech recognition leaves: a few stray characters of another script in a Latin text are removed, runs of three or more equal punctuation marks become two, and repeated spaces become one.
+Before joining, the text of each segment is cleaned of the noise that machine-written text often carries: a few stray characters of another script in a Latin text are removed, runs of three or more equal punctuation marks become two, and repeated spaces become one.
 
 The control plane helps by cutting blocks of segments where a sentence ends. A block holds at most `BLOCK_UNITS` consecutive segments of one language; when a segment in the last fifth of the block ends a sentence, the block is cut after it, so that the engine receives whole sentences. Segments in another language start a block of their own.
 
@@ -38,7 +38,7 @@ NLLB-200 and M2M100 do not give back their attention. The engine then gives each
 
 ### What the difference looks like
 
-A check inside the engine, with the real weights of the models, translated these three Spanish subtitle segments into English:
+A check inside the engine, with the real weights of the models, translated these three Spanish timed segments into English:
 
 | Segment | Original |
 |---|---|
@@ -54,9 +54,9 @@ The first two segments form one sentence; the third is a sentence of its own.
 | 2 | plants convert sunlight into chemical energy. | which plants convert sunlight into chemical energy. |
 | 3 | In this lesson we will see how to calculate the area of a triangle. | In this lesson, we'll see how to calculate the area of a triangle. |
 
-Both translations of the sentence are right. With attention, "by which" stays in the first segment, with "por el que", which it translates. By length, "which" moves to the second segment, where it would be shown on screen after the words it belongs with. This is what alignment is for: each subtitle shows the words that are spoken while it is on screen.
+Both translations of the sentence are right. With attention, "by which" stays in the first segment, with "por el que", which it translates. By length, "which" moves to the second segment, into a span of time after the words it belongs with. This is what alignment is for: each segment holds the words that belong to its own span of time.
 
-The [study on segment alignment](page:studies/segment-alignment) measured the difference on many sentences. On subtitles of real recordings of lessons, the share of words that landed in a segment other than their own fell from 3.88 % by length to 1.43 % with attention.
+The [study on segment alignment](page:studies/segment-alignment) measured the difference on many sentences. On a set of real timed segments, the share of words that landed in a segment other than their own fell from 3.88 % by length to 1.43 % with attention.
 
 ## Long texts
 
@@ -86,4 +86,4 @@ The engine counts the translations it had to repeat and those that stayed broken
 - A segment that had no text keeps no text.
 - A segment in a language without a route into the target language is left as it was, and the WebVTT form of the result marks it with a `<lang>` span.
 
-[Translate subtitles](page:guides/translate-subtitles) shows a complete request.
+[Translate timed segments](page:guides/translate-timed-segments) shows a complete request.

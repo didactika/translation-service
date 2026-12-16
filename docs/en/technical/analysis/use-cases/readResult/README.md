@@ -21,7 +21,7 @@ Requirements: [README](../../../requirements/use-cases/readResult/README.md)
 | --- | --- | --- |
 | Translations API | boundary | Returns the result. |
 | Request reader | control | Checks the language, its status and its expiry. |
-| Subtitle formats | control | Writes WebVTT, SubRip and text. |
+| Timed-text formats | control | Writes WebVTT, SubRip and text. |
 | Target, Result | entity | The language and its content. |
 
 ## Collaboration

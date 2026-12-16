@@ -38,7 +38,7 @@ Cada ranura necesita núcleos de procesador y memoria:
 
 Dentro de una llamada, el motor no entrega los textos al modelo uno a uno. Los agrupa en *lotes*, que pasan juntos por el modelo. El tamaño de un lote se cuenta en *tokens*, los trozos de palabras que lee un modelo: 2048 tokens para OPUS-MT, 1024 para NLLB-200 600M y M2M100 418M, y 512 para NLLB-200 1.3B y M2M100 1.2B. `ENGINE_BATCH_TOKENS` fija un mismo valor para todos los modelos.
 
-Los lotes más grandes son más rápidos y ocupan más memoria. En el [estudio sobre workers y lotes](page:studies/workers-and-batches), una hora de subtítulos en español (791 segmentos, 9,163 palabras) traducida a cuatro idiomas en 8 núcleos de la máquina de pruebas, con una traducción de 8 hilos, tardó 108.4 segundos con lotes de 2048 tokens y 216.9 segundos con lotes de 512, y la memoria máxima pasó de 2.23 GB a 1.06 GB.
+Los lotes más grandes son más rápidos y ocupan más memoria. En el [estudio sobre workers y lotes](page:studies/workers-and-batches), un conjunto de prueba en español de 791 segmentos con tiempos que abarcan una hora (9,163 palabras) traducida a cuatro idiomas en 8 núcleos de la máquina de pruebas, con una traducción de 8 hilos, tardó 108.4 segundos con lotes de 2048 tokens y 216.9 segundos con lotes de 512, y la memoria máxima pasó de 2.23 GB a 1.06 GB.
 
 ## Cómo planifica el motor su capacidad
 

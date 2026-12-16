@@ -12,8 +12,7 @@ Every change that matters to whoever deploys or calls the service. The format fo
   were found with regular expressions that took polynomial time on crafted input (50 000 `<!--`
   took seconds); they are now found by scanners that run in linear time and give the same pieces.
 - Orders: a message whose id holds a NUL character came back from the queue for ever, because the
-  inbox could not record it. The inbox (`StorableInbox`, now in `src/modules/events/`, as in the
-  other media services) records a copy with NUL and halves of surrogate pairs written as U+FFFD in
+  inbox could not record it. The inbox (`StorableInbox`, now in `src/modules/events/`) records a copy with NUL and halves of surrogate pairs written as U+FFFD in
   the payload, the properties, the id, the type, the routing key and the error of a transition.
   `StorableTextUtils` is now `StorableText`.
 - API limit of requests: `RATE_LIMIT_PER_MINUTE` is now kept by the auth guard (`RequestLimiter`),
@@ -80,10 +79,9 @@ Every change that matters to whoever deploys or calls the service. The format fo
   minute for its log line, and stops at the end of the shutdown grace. New indexes for the claim
   (type, status, priority, available_at, id) and for retention (status, updated_at).
 - The worker looks at the queue every second or so while work runs, not only when a process
-  finishes: a long process (a medium being downloaded, a library being synchronised) no longer
+  finishes: a long process (a large plan, a long retention pass) no longer
   keeps other kinds of work from starting, and the periodic sweeps and the recovery of expired
-  leases go on during long passes too. In production a stuck call left the transcription worker
-  idle with thousands of plans waiting.
+  leases go on during long passes too.
 - An HTML numeric entity that names no character (past U+10FFFF, a surrogate) or names NUL becomes
   U+FFFD instead of throwing: one such document used to roll back the whole batch of orders it came
   with, and its order was lost without `translation_failed`. Content that cannot be stored (NUL, half
@@ -123,6 +121,19 @@ Every change that matters to whoever deploys or calls the service. The format fo
   `OUTBOX_ORDER_MAX_AGE_MS` (new, one day) and `notification_generated` (`order_undeliverable`) is
   raised; the error of the library is matched by its whole sentence (it offers no error class).
 ### Changed
+- The service assumes nothing about who calls it. Timed segments are described as what they
+  are, pieces of text each tied to a span of time, and WebVTT and SubRip as the two common
+  timed-text file formats of the result, not as subtitles of a medium; the guide "Translate
+  subtitles" is now "Translate timed segments" (`guides/translate-timed-segments`). The class that
+  writes those formats is `TimedTextFormats` (`src/modules/assembly/timed-text-formats.ts`), no
+  longer `SubtitleFormats`. The studies describe the load test as translation next to another
+  processor-heavy workload, and the time of a content as minutes for 7,200 words into four
+  languages instead of minutes for an hour of video; every figure is the same. The examples of the
+  keys command, the README, the trusted keys guide and the tests of message security use invented
+  requesters (`example-requester`, `example-receiver.process_file`) instead of other services of
+  the platform, and the comments of the engine and the queue no longer name the input of a
+  particular requester. No wire name, field, enum value, environment variable or routing key
+  changed.
 - Statuses. A request ends `completed` only when every language is done; `partially_completed` (new)
   when some are done and some failed; `failed` always carries a `failure` (the code the languages
   share, or `targets_failed`). `translation_request_completed` carries `partial` and, when failed, the
