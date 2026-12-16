@@ -12,7 +12,10 @@ import type { ImmediateResult } from "../../types/requests/immediate-translation
 /**
  * Translates short loose texts at once, without storing anything, like an
  * online translator: the API asks the engine and answers with the result.
- * Larger content goes through `POST /v1/translations`.
+ * Larger content goes through `POST /v1/translations`. Being instant, a text
+ * whose translation comes out broken is not held back: it is answered as the
+ * model wrote it, and named in `errors` with its code; whoever wants another
+ * try asks again.
  */
 @Injectable()
 export class ImmediateTranslationService {
@@ -32,7 +35,7 @@ export class ImmediateTranslationService {
      * Translates the texts.
      *
      * @param body - The texts and the pair.
-     * @returns The translated texts and the route used.
+     * @returns The translated texts, the route used and the texts that came out wrong.
      */
     public async translate(body: ImmediateTranslation): Promise<ImmediateResult> {
         const characters = body.texts.reduce((sum, text) => sum + text.length, 0);
@@ -42,13 +45,13 @@ export class ImmediateTranslationService {
         }
 
         if (body.source_language === body.target_language) {
-            return { source_language: body.source_language, target_language: body.target_language, texts: [...body.texts], route: { model: "copy", score: null } };
+            return { source_language: body.source_language, target_language: body.target_language, texts: [...body.texts], route: { model: "copy", score: null }, errors: [] };
         }
 
         let answer: EngineTranslation;
 
         try {
-            answer = await this.engine.translate(body.source_language, body.target_language, "texts", body.texts.map((text) => ({ text })), EngineCallKeys.immediate(randomUUID()), true);
+            answer = await this.engine.translate(body.source_language, body.target_language, "texts", body.texts.map((text) => ({ text })), EngineCallKeys.immediate(randomUUID()), true, true);
         } catch (error) {
             if (!(error instanceof EngineError)) throw error;
             if (error.kind === "busy") throw new ProblemError(503, "engine_busy", "The translation engine is busy; try again in a few seconds.");
@@ -57,6 +60,8 @@ export class ImmediateTranslationService {
             throw new ProblemError(503, "engine_unavailable", "The translation engine does not answer now.");
         }
 
-        return { source_language: body.source_language, target_language: body.target_language, texts: answer.items, route: answer.route };
+        const errors = (answer.broken_items ?? []).map((index) => ({ index, code: "translation_broken" }));
+
+        return { source_language: body.source_language, target_language: body.target_language, texts: answer.items, route: answer.route, errors };
     }
 }

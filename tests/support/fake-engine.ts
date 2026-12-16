@@ -13,7 +13,8 @@ const LANGUAGES = ["en", "es", "fr", "it", "pt"];
  * A stand-in for the translation engine with the same `engine/v1` interface:
  * it "translates" a text by writing the target language before it
  * (`en: hola`), has a route for every pair of its languages unless a test
- * removes one, answers `translation_broken` for a call whose every text has `BROKEN` in it,
+ * removes one, answers `translation_broken` for a call whose every text has `BROKEN` in it
+ * (or, asked to keep broken items, answers them repeated and named in `broken_items`),
  * and can be told to be full, to fail, to answer short or broken, to say the
  * model is not loaded, to refuse, or to hang, for a number of calls.
  */
@@ -190,6 +191,13 @@ export class FakeEngine {
 
             if (this.missing.has(`${source}>${target}`) || !LANGUAGES.includes(source) || !LANGUAGES.includes(target)) {
                 return send(422, { code: "pair_unsupported", message: `No route from ${source} to ${target}`, retryable: false });
+            }
+
+            if (body?.keep_broken === true && items.some((item) => item.text.includes("BROKEN"))) {
+                const kept = items.map((item) => item.text.includes("BROKEN") ? "again again again again" : FakeEngine.translated(target, item.text));
+                const named = items.flatMap((item, at) => item.text.includes("BROKEN") ? [at] : []);
+
+                return send(200, { items: kept, route: { model: `opus-mt-${source}-${target}`, score: 0.9 }, broken: named.length, broken_items: named });
             }
 
             if (items.length > 0 && items.every((item) => item.text.includes("BROKEN"))) return send(422, { code: "translation_broken", message: "Every translation came out broken", retryable: false });

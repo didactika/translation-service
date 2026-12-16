@@ -62,14 +62,15 @@ An application needs a label, a sentence or a short list in another language whi
 | 2 |  | Checks the number of texts and of characters. |
 | 3 |  | Sends the texts to the engine in one urgent call: it waits up to `ENGINE_URGENT_WAIT_MS` for a slot of its process, and the engine up to `ENGINE_URGENT_WAIT_SECONDS` for its next free slot, ahead of the blocks of the requests. |
 | 4 |  | The engine translates each text; a translation that looks broken is translated once more forbidding repetition. |
-| 5 | Receives `200` with `texts` translated, in order, and `route`. |  |
+| 5 | Receives `200` with `texts` translated, in order, `route`, and `errors` naming any text that came out broken (empty when none). |  |
 
 ## Alternative flows
 
 | ID | Starts at step | Condition | Behaviour | Ends |
 | --- | --- | --- | --- | --- |
 | A1 | 3 | The source and the target language are the same. | Gives the texts back as they are, with the route `copy`; the engine is not called. | Step 5 |
-| A2 | 4 | A text still looks broken after the second try, and other texts do not. | That text comes back empty (or as it was, when it is one short word), with no mark and no `review`. | Step 5 |
+| A2 | 4 | A text still looks broken after the second try. | That text comes back as the model wrote it, and `errors` names it: `{index, code: "translation_broken"}`. Nothing is held back; whoever wants another try asks again. | Step 5 |
+| A3 | 4 | Every text that is not blank comes out broken. | Answers `200` all the same, every text as the model wrote it and named in `errors`. | Step 5 |
 
 ## Exception flows
 
@@ -81,7 +82,6 @@ An application needs a label, a sentence or a short list in another language whi
 | E4 | 3 | No slot frees within `ENGINE_URGENT_WAIT_MS` or `ENGINE_URGENT_WAIT_SECONDS`. | Answers `503 engine_busy`. | End |
 | E5 | 3 | The engine does not answer. | Answers `503 engine_unavailable`. | End |
 | E6 | 3 | The pair has no route. | Answers `422 pair_unsupported`. | End |
-| E7 | 4 | Every text that is not blank comes out broken. | Answers `422 translation_broken`. | End |
 
 ## Business rules
 
@@ -90,7 +90,7 @@ An application needs a label, a sentence or a short list in another language whi
 | RN-014 | An immediate translation is limited by `IMMEDIATE_MAX_TEXTS` and `IMMEDIATE_MAX_CHARACTERS` and stores nothing. |
 | RN-016 | The route of the pair is the one with the best score. |
 | RN-024 | A repetition already in the source is not broken. |
-| RN-025 | A text that stays broken comes back empty, unlisted; `422 translation_broken` only when every text is broken. |
+| RN-025 | A text that stays broken comes back as the model wrote it and is named in `errors` with its code; the immediate translation never fails for broken texts. |
 
 ## Special requirements
 
@@ -113,17 +113,11 @@ None.
 | S3 | E2 | Bodies off the schema and query parameters refused with `400` | `tests/integration/api-edges.spec.ts:60`, `tests/integration/api-edges.spec.ts:128` |
 | S4 | Step 3 | The calls of the API are urgent and never divided among the worker replicas | `tests/integration/engine-answers.spec.ts:239` |
 | S5 | Step 3 | An urgent call waits for the next free slot before anyone else; it gives up when none frees in time | `engine/tests/test_admission.py:19`, `engine/tests/test_admission.py:50` |
-| S6 | A2 | A text that stays broken is left empty and its position returned by the engine | `engine/tests/test_server.py:100` |
-| S7 | E7 | A call whose every text is broken fails | `engine/tests/test_server.py:123` |
+| S6 | A2 | A text that stays broken comes back as the model wrote it, named in `errors` | `tests/integration/translations.spec.ts:186`, `engine/tests/test_server.py:129` |
+| S7 | A3 | Every text broken: `200`, each named in `errors` | `tests/integration/translations.spec.ts:186`, `engine/tests/test_server.py:138` |
 
 ## Specification
 
 Behaviour source of truth: [specification.puml](./specification.puml)
 
 ![Specification](./specification.svg)
-
-## Pending
-
-| Question | Blocks |
-| --- | --- |
-| The immediate answer drops a broken text silently (an empty text, no `review`), while a request lists it in `target.review`. Should `POST /v1/translate` also tell which texts were left empty? | A change of the contract of `POST /v1/translate` |

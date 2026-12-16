@@ -33,13 +33,8 @@ else
     S --> R : 422 pair_unsupported
   else translated
     E -> E : translate, translate again what looks broken
-    alt every text that is not blank is broken
-      E --> EC : 422 translation_broken
-      S --> R : 422 translation_broken
-    else
-      E --> EC : items (a broken one empty), route, broken_items
-      S --> R : 200 texts in order and route (broken_items not passed on)
-    end
+    E --> EC : items (a broken one as the model wrote it,\nkeep_broken), route, broken_items
+    S --> R : 200 texts in order, route,\nerrors [{index, code: translation_broken}]
   end
 end
 @enduml

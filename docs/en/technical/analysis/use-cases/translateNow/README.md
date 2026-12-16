@@ -23,7 +23,7 @@ Requirements: [README](../../../requirements/use-cases/translateNow/README.md)
 | Translate API | boundary | Checks the credential, the scope and the body; answers the texts and the route. |
 | Immediate translator | control | Checks the limits, copies a pair of one language, and makes one urgent call to the engine. |
 | Translation engine | boundary | Translates the texts by the route of the pair. |
-| Broken check | control | Translates again what looks broken; leaves empty what stays broken; fails the call only when every text is broken. |
+| Broken check | control | Translates again what looks broken; keeps what the model wrote for what stays broken and names it, so the call never fails for broken texts. |
 | Route | entity | The model and score of the pair. |
 
 ## Collaboration
@@ -36,9 +36,9 @@ Requirements: [README](../../../requirements/use-cases/translateNow/README.md)
 | --- | --- |
 | Main flow | 1 to 6 |
 | A1: same language | 2 answers at once with the route `copy` |
-| A2: one text stays broken | 4 leaves it empty; 6 gives it back empty, unlisted |
+| A2, A3: texts stay broken | 4 keeps them as written; 6 gives them back named in `errors` |
 | E1-E3 | 1 or 2 refused |
-| E4-E7: engine busy, away, no route, every text broken | 3 or 4 fail; 6 answers `503` or `422` |
+| E4-E6: engine busy, away, no route | 3 or 4 fail; 6 answers `503` or `422` |
 
 ## Notes
 

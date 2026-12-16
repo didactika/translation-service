@@ -16,8 +16,7 @@ state "translateNow" as translateNow {
   Allowed --> Given : A1: Sistema copia los textos cuyo idioma de origen y de destino coinciden
   Allowed --> Sent : Sistema envía los textos al motor en una sola llamada urgente
   Sent --> Refused : E4-E6: Sistema responde 503 engine_busy, 503 engine_unavailable o 422 pair_unsupported
-  Sent --> Given : Sistema recibe una traducción por texto (A2: una rota vuelve vacía)
-  Sent --> Refused : E7: Sistema responde 422 translation_broken cuando todos los textos están rotos
+  Sent --> Given : Sistema recibe una traducción por texto (A2, A3: una rota tal como la escribió el modelo,\nnombrada en errors)
   Given --> [*] : Sistema responde 200 con los textos en orden y la ruta
   Refused --> [*]
 }

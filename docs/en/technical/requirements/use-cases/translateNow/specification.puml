@@ -16,8 +16,7 @@ state "translateNow" as translateNow {
   Allowed --> Given : A1: System copies texts whose source and target language are the same
   Allowed --> Sent : System sends the texts to the engine in one urgent call
   Sent --> Refused : E4-E6: System answers 503 engine_busy, 503 engine_unavailable or 422 pair_unsupported
-  Sent --> Given : System receives one translation per text (A2: a broken one comes back empty)
-  Sent --> Refused : E7: System answers 422 translation_broken when every text is broken
+  Sent --> Given : System receives one translation per text (A2, A3: a broken one as the model wrote it,\nnamed in errors)
   Given --> [*] : System answers 200 with the texts in order and the route
   Refused --> [*]
 }
