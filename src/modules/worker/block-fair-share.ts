@@ -1,4 +1,4 @@
-import { Prisma, ProcessStatus, ProcessType } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 
 /** How many blocks a worker runs per call the engine makes at once: twice, so that a slot never waits for the database. */
 export const BLOCKS_PER_ENGINE_CALL = 2;
@@ -28,9 +28,16 @@ export const BLOCKS_PER_ENGINE_CALL = 2;
  * its second, so a request that arrives late is never starved by one with
  * many blocks queued. The claim keeps its own order and its `SKIP LOCKED`.
  *
- * The lookups read only the open rows of `TRANSLATION_BLOCK`, through the
- * claim index `(type, status, priority, available_at, id)`, once per claim:
- * the condition is a subquery that does not depend on the candidate.
+ * The condition does not depend on the candidate, so it runs once per claim,
+ * and it reads per request rather than per block: the requests with blocks
+ * waiting are walked one by one along the index
+ * `process_queue_block_request_idx` (request, priority, age, id of the
+ * blocks waiting), and of each only the first blocks that can still fit in
+ * its cap and in the room are read. A backlog of tens of thousands of blocks
+ * costs a few index reads per request instead of a read, a sort and a
+ * numbering of every block at every claim. The literals of type and status
+ * are written into the SQL, not bound, so that the planner can match the
+ * predicate of that partial index.
  */
 export default class BlockFairShare {
     /**
@@ -43,20 +50,30 @@ export default class BlockFairShare {
     public static condition(slots: number, fixedCap: number): Prisma.Sql {
         const engineSlots = Math.max(1, Math.floor(slots));
         const room = BLOCKS_PER_ENGINE_CALL * engineSlots;
-        const block = Prisma.sql`${ProcessType.TRANSLATION_BLOCK}::"operations"."ProcessType"`;
-        const processing = Prisma.sql`${ProcessStatus.PROCESSING}::"operations"."ProcessStatus"`;
-        const waiting = Prisma.sql`${ProcessStatus.PENDING}::"operations"."ProcessStatus", ${ProcessStatus.RETRYING}::"operations"."ProcessStatus"`;
+        const request = Prisma.sql`COALESCE(q."details"->>'requestUuid', '')`;
+        const waiting = Prisma.sql`q."type" = 'TRANSLATION_BLOCK' AND q."status" IN ('PENDING', 'RETRYING')`;
 
         return Prisma.sql`candidate."id" IN (
-            WITH "open" AS (
-                SELECT q."id", q."status", COALESCE(q."details"->>'requestUuid', '') AS "request", q."priority", q."available_at"
+            WITH RECURSIVE "waiting" ("request") AS (
+                (SELECT ${request} FROM "operations"."process_queue" q WHERE ${waiting} ORDER BY 1 LIMIT 1)
+                UNION ALL
+                SELECT (SELECT ${request} FROM "operations"."process_queue" q WHERE ${waiting} AND ${request} > w."request" ORDER BY 1 LIMIT 1)
+                FROM "waiting" w WHERE w."request" IS NOT NULL
+            ),
+            "running" AS (
+                SELECT ${request} AS "request", count(*) AS "running"
                 FROM "operations"."process_queue" q
-                WHERE q."type" = ${block}
-                  AND (q."status" = ${processing} OR (q."status" IN (${waiting}) AND q."available_at" <= NOW()))
+                WHERE q."type" = 'TRANSLATION_BLOCK' AND q."status" = 'PROCESSING'
+                GROUP BY 1
             ),
             "requests" AS (
-                SELECT "request", count(*) FILTER (WHERE "status" = ${processing}) AS "running"
-                FROM "open" GROUP BY "request"
+                SELECT "request", max("running") AS "running" FROM (
+                    SELECT w."request", 0 AS "running" FROM "waiting" w
+                    WHERE w."request" IS NOT NULL
+                      AND EXISTS (SELECT 1 FROM "operations"."process_queue" q WHERE ${waiting} AND ${request} = w."request" AND q."available_at" <= NOW())
+                    UNION ALL
+                    SELECT "request", "running" FROM "running"
+                ) "both" GROUP BY "request"
             ),
             "cap" AS (
                 SELECT CASE WHEN ${fixedCap}::int > 0 THEN ${fixedCap}::int
@@ -65,15 +82,19 @@ export default class BlockFairShare {
                 FROM "requests"
             ),
             "leveled" AS (
-                SELECT w."id", w."priority", w."available_at",
-                       r."running" + row_number() OVER (PARTITION BY w."request" ORDER BY w."priority", w."available_at", w."id") - 1 AS "level"
-                FROM "open" w JOIN "requests" r ON r."request" = w."request"
-                WHERE w."status" <> ${processing}
+                SELECT b."id", b."priority", b."available_at", r."running" + b."position" - 1 AS "level"
+                FROM "requests" r CROSS JOIN "cap" c
+                CROSS JOIN LATERAL (
+                    SELECT q."id", q."priority", q."available_at", row_number() OVER (ORDER BY q."priority", q."available_at", q."id") AS "position"
+                    FROM "operations"."process_queue" q
+                    WHERE ${waiting} AND ${request} = r."request" AND q."available_at" <= NOW()
+                    ORDER BY q."priority", q."available_at", q."id"
+                    LIMIT GREATEST(LEAST(c."blocks" - r."running", c."room"), 0)
+                ) b
             ),
             "ranked" AS (
                 SELECT l."id", row_number() OVER (ORDER BY l."priority", l."level", l."available_at", l."id") AS "rank"
-                FROM "leveled" l CROSS JOIN "cap" c
-                WHERE l."level" < c."blocks"
+                FROM "leveled" l
             )
             SELECT r."id" FROM "ranked" r CROSS JOIN "cap" c WHERE r."rank" <= c."room"
         )`;

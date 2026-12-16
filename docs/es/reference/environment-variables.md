@@ -37,9 +37,9 @@ Cada proceso fija `RUNTIME_NAME` por sí mismo al arrancar, como `api`, `worker`
 | `DB_NAME` | `translation` | Todos, y la migración | Texto | Nombre de la base de datos; solo se usa cuando `DATABASE_URL` no está fijada |
 | `DB_USERNAME` | `postgres` | Todos, y la migración | Texto | Usuario; solo se usa cuando `DATABASE_URL` no está fijada |
 | `DB_PASSWORD` | `postgres` | Todos, y la migración | Texto | Contraseña; solo se usa cuando `DATABASE_URL` no está fijada. Cámbiela siempre |
-| `DB_CONNECTION_LIMIT` | `10` | Todos, y la migración | Número entero | Conexiones que puede abrir cada proceso; solo se usa cuando `DATABASE_URL` no está fijada. Súbala para un `worker` con un `WORKER_CONCURRENCY` alto |
-| `DB_POOL_TIMEOUT` | `20` | Todos, y la migración | Segundos | Cuánto espera una consulta a que haya una conexión libre; solo se usa cuando `DATABASE_URL` no está fijada |
-| `DB_PGBOUNCER` | Sin fijar | Todos, y la migración | `true` | Fíjela cuando `DB_HOST` sea un PgBouncer en modo de transacción. Solo se usa cuando `DATABASE_URL` no está fijada |
+| `DB_CONNECTION_LIMIT` | `10` | Todos, y la migración | Número entero | Conexiones que abre como mucho el pool de cada proceso, también con `DATABASE_URL`; sin la variable, `connection_limit` de la dirección y, si no, 10. Auméntela para un worker con un `WORKER_CONCURRENCY` alto. Vea [Rendimiento de la cola y la base de datos](page:guides/queue-performance) |
+| `DB_POOL_TIMEOUT` | `20` | Todos, y la migración | Segundos | Cuánto espera una consulta a que quede libre una conexión del pool antes de fallar, también con `DATABASE_URL`; sin la variable, `pool_timeout` de la dirección y, si no, 20 |
+| `DB_PGBOUNCER` | Sin fijar | Todos, y la migración | `true` | Asígnele `true` cuando `DB_HOST` sea un PgBouncer en modo transacción (con `DATABASE_URL`, añádale `pgbouncer=true`). Cada conexión se abre entonces sin `jit=off`, que PgBouncer rechaza como opción de arranque: desactive JIT para el rol (`ALTER ROLE ... SET jit = off`) |
 | `DB_TRANSACTION_MAX_WAIT_MS` | `30000` | Todos | Número entero, como mínimo 1 | Espera máxima para iniciar una transacción de base de datos |
 | `DB_TRANSACTION_TIMEOUT_MS` | `300000` | Todos | Número entero, como mínimo 1 | Duración máxima de una transacción de base de datos |
 
