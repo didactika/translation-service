@@ -1,9 +1,10 @@
 import type { SegmentItem } from "../../types/translation/translation.types";
 
 /**
- * Writes segments as WebVTT, SubRip or plain text.
+ * Writes timed segments in the two common timed-text file formats, WebVTT
+ * and SubRip, or as plain text.
  */
-export default class SubtitleFormats {
+export default class TimedTextFormats {
     /**
      * WebVTT. A segment in a language other than the main one is marked with a `lang` span.
      *
@@ -12,9 +13,9 @@ export default class SubtitleFormats {
      */
     public static vtt(segments: readonly SegmentItem[]): string {
         const cues = segments.map((segment) => {
-            const text = segment.language ? `<lang ${segment.language}>${SubtitleFormats.escape(segment.text)}</lang>` : SubtitleFormats.escape(segment.text);
+            const text = segment.language ? `<lang ${segment.language}>${TimedTextFormats.escape(segment.text)}</lang>` : TimedTextFormats.escape(segment.text);
 
-            return `${SubtitleFormats.time(segment.start_ms, ".")} --> ${SubtitleFormats.time(segment.end_ms, ".")}\n${text}`;
+            return `${TimedTextFormats.time(segment.start_ms, ".")} --> ${TimedTextFormats.time(segment.end_ms, ".")}\n${text}`;
         });
 
         return `WEBVTT\n\n${cues.join("\n\n")}${cues.length > 0 ? "\n" : ""}`;
@@ -28,7 +29,7 @@ export default class SubtitleFormats {
      */
     public static srt(segments: readonly SegmentItem[]): string {
         return segments
-            .map((segment, index) => `${index + 1}\n${SubtitleFormats.time(segment.start_ms, ",")} --> ${SubtitleFormats.time(segment.end_ms, ",")}\n${segment.text}\n`)
+            .map((segment, index) => `${index + 1}\n${TimedTextFormats.time(segment.start_ms, ",")} --> ${TimedTextFormats.time(segment.end_ms, ",")}\n${segment.text}\n`)
             .join("\n");
     }
 

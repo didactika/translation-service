@@ -17,8 +17,8 @@ Every figure of the study was measured as the [Overview of the study](page:studi
 | Cores | 8 | [Workers and batches](page:studies/workers-and-batches) |
 | Container | 4 GB, without swap; measured peak 2.7 GB | [Workers and batches](page:studies/workers-and-batches) |
 | Routes | Straight; a route in two steps led in 4 of 20 directions by less than one point of chrF++, a difference that is not conclusive | [Routes](page:studies/routes) |
-| Subtitle segments | Shared by the attention of the model, which cut the words placed outside their segment from 3.88 % to 1.43 % on real recordings | [Segment alignment](page:studies/segment-alignment) |
-| Translations at once | Several, with few threads each: 4 × 2 threads with batches of 512 tokens translated an hour of subtitles into four languages in 50.6 seconds with 1.94 GB | [Workers and batches](page:studies/workers-and-batches) |
+| Timed segments | Shared by the attention of the model, which cut the words placed outside their segment from 3.88 % to 1.43 % on a real set | [Segment alignment](page:studies/segment-alignment) |
+| Translations at once | Several, with few threads each: 4 × 2 threads with batches of 512 tokens translated an hour of timed segments into four languages in 50.6 seconds with 1.94 GB | [Workers and batches](page:studies/workers-and-batches) |
 
 ## What it gives
 
@@ -28,18 +28,18 @@ Every figure of the study was measured as the [Overview of the study](page:studi
 | chrF++ | 55.2 | 57.9 |
 | BLEU | 28.2 | 32.9 |
 | Words per second | 8 | 171 |
-| Minutes for 1 hour of video into 4 languages | 60.0 | 2.8 |
+| Minutes for 7,200 words into 4 languages | 60.0 | 2.8 |
 | Peak memory | 1.6 GB | 2.6 GB |
-| Words per second next to the recommended transcription, in the load test | Not measured | 200 |
+| Words per second next to another workload, in the load test | Not measured | 200 |
 
-OPUS-MT gains 2.6 points of COMET over the setup in use before the study and translates about twenty times as fast. An hour of video goes into four languages in 2.8 minutes instead of an hour.
+OPUS-MT gains 2.6 points of COMET over the setup in use before the study and translates about twenty times as fast. 7,200 words go into four languages in 2.8 minutes instead of an hour.
 
 ## Why the figures support it
 
 - **Quality.** Its COMET, 87.4, is 0.3 points below the best engine measured, SalamandraTA 2B (87.7), and 0.2 above the best many-to-many model, NLLB-200 1.3B (87.2). Differences of less than one point are not conclusive: OPUS-MT translates as well as the best.
 - **Speed.** It translates 171 words per second, about nine times as fast as SalamandraTA 2B (18 words per second), nineteen times as fast as TranslateGemma 4B (COMET 87.6, 9 words per second) and twelve times as fast as NLLB-200 1.3B.
-- **Memory.** Its peak, 2.6 GB, fits in the container of 4 GB, and next to the transcription the whole machine stays within its 12 GB. TranslateGemma 4B needs 4.3 GB.
-- **Subtitles.** It gives back its attention, which lets the service keep each translated word in its own segment.
+- **Memory.** Its peak, 2.6 GB, fits in the container of 4 GB, and next to another workload the whole machine stays within its 12 GB. TranslateGemma 4B needs 4.3 GB.
+- **Timed segments.** It gives back its attention, which lets the service keep each translated word in its own segment.
 - **Licence.** Apache 2.0. NLLB-200, the best many-to-many model, is licensed CC BY-NC 4.0, which does not allow commercial use.
 - **Against the setup in use before the study.** Argos Translate in batches keeps the same quality (COMET 84.8) at 308 words per second with 2.2 GB, 2.6 points of COMET below OPUS-MT.
 
@@ -50,8 +50,8 @@ OPUS-MT gains 2.6 points of COMET over the setup in use before the study and tra
 | Part | Memory |
 |---|---|
 | Translation, peak | 2.7 GB |
-| Translation, sampled in the load test next to the recommended transcription | 2.0 GB |
-| Transcription, sampled in the load test | 5.0 GB |
+| Translation, sampled in the load test next to another workload | 2.0 GB |
+| The other workload of the load test, sampled | 5.0 GB |
 | Kept for the rest of a deployment | 1.5 GB |
 | Total with the peak of translation | 9.2 GB of 12 GB |
 | Total in the load test, sampled | 8.5 GB of 12 GB |
@@ -60,10 +60,10 @@ The two totals differ only in the figure used for translation: its peak, 2.7 GB,
 
 ### Machine time
 
-| Step | Time per hour of video |
+| Step | Time for 7,200 words |
 |---|---|
 | Translation into four languages alone, at 171 words per second | 2.8 minutes |
-| Translation into four languages next to the transcription, at the study's 201 words per second | 2.4 minutes |
+| Translation into four languages next to another workload, at the study's 201 words per second | 2.4 minutes |
 | Translation with the setup in use before the study, at 8 words per second | 60 minutes |
 
 ## From the study to ENGINE_MODEL
@@ -105,7 +105,7 @@ The models of the engine were also run inside it, with their real weights, on 4 
 | `m2m100-418m` | 0.65 GiB |
 | `m2m100-1.2b` | 1.37 GiB |
 
-The same check translated three subtitle segments with OPUS-MT, which shares a sentence among its segments by attention, and with NLLB-200 600M, which shares it by length; [Segments and alignment](page:concepts/segments-and-alignment) shows the difference.
+The same check translated three timed segments with OPUS-MT, which shares a sentence among its segments by attention, and with NLLB-200 600M, which shares it by length; [Segments and alignment](page:concepts/segments-and-alignment) shows the difference.
 
 ## Where the service differs from the study
 
@@ -116,7 +116,7 @@ The service runs the default configuration with these differences. The study did
 | Translations at once, threads and batch | 4 translations of 2 threads with batches of 512 tokens on 8 cores | By default the engine plans from the cores and memory of its container: at most 4 threads per slot, and the batch of each model, 2048 tokens for OPUS-MT. On 8 cores that is 2 slots of 4 threads. Set `ENGINE_SLOTS=4`, `ENGINE_THREADS_PER_SLOT=2` and `ENGINE_BATCH_TOKENS=512` to use the point of the study |
 | Routes | Measured straight and in two steps | Straight only, one fixed model per direction for `opus-mt`; it matches the best straight route of the study in 19 of 20 directions |
 | Sharing sentences among segments | Attention of decoder layer 4, with the head setting 16 and the settings `s`, `p` and `b` of the study | Attention of decoder layer 4 averaged over its heads, with a preference for cutting after punctuation; by length for NLLB-200 and M2M100 |
-| What runs at once | One hour of subtitles, and test sentences | Blocks of at most `BLOCK_UNITS` pieces of one request and one language |
+| What runs at once | One hour of timed segments, and test sentences | Blocks of at most `BLOCK_UNITS` pieces of one request and one language |
 | Other languages | Not measured | NLLB-200 and M2M100 for any pair of the languages in `ENGINE_LANGUAGES`, or a routes file that mixes models |
 
 ## Before relying on these figures

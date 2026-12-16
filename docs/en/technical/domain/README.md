@@ -9,7 +9,7 @@ sourceOfTruth: code
 
 ## Purpose
 
-Translating one short text is straightforward; translating everything else is not. Subtitles lose their timing when they are translated as plain text, documents lose their markup, a text with a passage in another language comes out wrong, a long job is lost when a machine fails, and each application ends up wiring its own model and its own queue. The service translates loose texts, timed segments and whole documents by the best route the machine has for each pair of languages, keeping the times of segments and the format of documents. This model names the concepts behind that work.
+Translating one short text is straightforward; translating everything else is not. Timed segments lose their times when they are translated as plain text, documents lose their markup, a text with a passage in another language comes out wrong, a long job is lost when a machine fails, and each application ends up wiring its own model and its own queue. The service translates loose texts, timed segments and whole documents by the best route the machine has for each pair of languages, keeping the times of segments and the format of documents. This model names the concepts behind that work.
 
 ## Hierarchy of entities
 

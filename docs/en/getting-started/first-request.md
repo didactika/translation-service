@@ -1,6 +1,6 @@
 ---
 title: First request
-summary: From nothing to a translated result, with curl, a service key, a short text translated at once and subtitles translated into two languages.
+summary: From nothing to a translated result, with curl, a service key, a short text translated at once and timed segments translated into two languages.
 order: 30
 ---
 
@@ -46,7 +46,7 @@ The texts come back in the same order. `route` names the model that translated t
 
 ## 3. Ask for a translation
 
-Anything larger goes through `POST /v1/translations`: the service stores the request, works on it in the background and keeps the result. This request asks for two subtitle segments in English and French. The second segment is already in English, which it says with `language`:
+Anything larger goes through `POST /v1/translations`: the service stores the request, works on it in the background and keeps the result. This request asks for two timed segments in English and French. The second segment is already in English, which it says with `language`:
 
 ```bash
 curl -H "$AUTH" -H "content-type: application/json" -X POST $TL/v1/translations -d '{
@@ -196,6 +196,6 @@ The result is kept until `expires_at`, seven days after the language was done by
 
 ## Next steps
 
-- [Translate subtitles](page:guides/translate-subtitles) and [Translate a document](page:guides/translate-a-document) for each kind of content.
+- [Translate timed segments](page:guides/translate-timed-segments) and [Translate a document](page:guides/translate-a-document) for each kind of content.
 - [Read the result](page:guides/read-the-result) for every format and the fingerprint.
 - [Events and orders](page:guides/events-and-orders) to receive the result on the message bus instead of asking for it.

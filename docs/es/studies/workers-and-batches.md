@@ -1,16 +1,16 @@
 ---
 title: Workers y lotes
-summary: Cuántas traducciones ejecutar a la vez, con cuántos hilos y con qué tamaño de lote, medido con una hora de subtítulos a cuatro idiomas, qué implica para dimensionar el motor y cómo se comportó la traducción junto a la transcripción en la prueba de carga.
+summary: Cuántas traducciones ejecutar a la vez, con cuántos hilos y con qué tamaño de lote, medido con una hora de segmentos con tiempos a cuatro idiomas, qué implica para dimensionar el motor y cómo se comportó la traducción junto a otra carga en la prueba de carga.
 order: 50
 ---
 
-Una máquina con varios núcleos puede ejecutar una traducción con muchos hilos, o varias traducciones a la vez con menos hilos cada una. Además, cada traducción entrega sus frases al modelo en *lotes*, cuyo tamaño se cuenta en *tokens*, los trozos de palabras que lee un modelo. Esta página presenta el estudio que midió ambas cosas, y la prueba de carga en la que la traducción se ejecutó junto a la transcripción.
+Una máquina con varios núcleos puede ejecutar una traducción con muchos hilos, o varias traducciones a la vez con menos hilos cada una. Además, cada traducción entrega sus frases al modelo en *lotes*, cuyo tamaño se cuenta en *tokens*, los trozos de palabras que lee un modelo. Esta página presenta el estudio que midió ambas cosas, y la prueba de carga en la que la traducción se ejecutó junto a otra carga.
 
 ## Qué se midió
 
 | Condición | Valor |
 |---|---|
-| Contenido | Una hora de subtítulos en español: 791 segmentos, 9,163 palabras |
+| Contenido | Un conjunto de prueba en español de segmentos con tiempos que abarcan una hora: 791 segmentos, 9,163 palabras |
 | Idiomas de destino | Portugués, francés, italiano e inglés |
 | Máquina | La máquina de pruebas del estudio, un Intel Core i9-14900KF sin tarjeta gráfica |
 | Contenedor | 8 núcleos, el límite del contenedor de traducción, y 4 GB de memoria |
@@ -54,33 +54,26 @@ Los tres ajustes del estudio corresponden a tres ajustes del motor:
 
 En 8 núcleos y 4 GB, el motor planifica por sí solo 2 ranuras de 4 hilos con lotes de 2048 tokens: la fila de 69.5 segundos y 3.01 GB. Para ejecutar el punto del estudio, fije `ENGINE_SLOTS=4`, `ENGINE_THREADS_PER_SLOT=2` y `ENGINE_BATCH_TOKENS=512`, y ajuste `WORKER_CONCURRENCY` a las 4 ranuras. El estudio no midió el propio motor con estos ajustes. Véase [Despliegue y dimensionamiento](page:guides/deployment-and-sizing).
 
-## Junto a la transcripción: la prueba de carga
+## Junto a otra carga: la prueba de carga
 
-El estudio planificó para una máquina de 30 núcleos y 12 GB que transcribe y traduce al mismo tiempo. En la prueba de carga, diez grabaciones reales completas de clases, unas 4.3 horas, se pusieron en cola para transcribirlas en 20 núcleos, mientras la traducción seguía traduciendo subtítulos en sus propios 8 núcleos. Cada fila es una configuración de la transcripción; en la recomendada, la traducción se ejecutó con OPUS-MT.
+El estudio planificó para una máquina de 30 núcleos y 12 GB que traduce mientras otra carga, intensiva en procesador, se ejecuta en la misma máquina. En la prueba de carga, esa vecina se ejecutó en su propio contenedor de 20 núcleos y 8 GB con seis configuraciones, cada una con un número distinto de núcleos ocupados, mientras la traducción seguía traduciendo segmentos con tiempos con OPUS-MT en sus propios 8 núcleos.
 
-| Configuración de la transcripción | Horas de vídeo transcritas por hora | Cola de 10 grabaciones | Memoria de la transcripción (muestreada), núcleos ocupados | Traducción al mismo tiempo | Total con la reserva de 1.5 GB |
-|---|---|---|---|---|---|
-| Cohere Transcribe 2.0 nano, lotes de 4 ordenados, 3 grabaciones × 6 hilos (recomendada) | 38.8× | 6.6 min | 5.0 GB, 9.0 núcleos | 200 palabras/s, 2.0 GB | 8.5 GB de 12 GB |
-| Cohere Transcribe 2.0 nano, lotes de 8 ordenados, 3 × 6 | 46.1× | 5.5 min | 6.5 GB, 10.5 núcleos | 186 palabras/s, 2.1 GB | 10.1 GB de 12 GB |
-| Cohere Transcribe 2.0 nano, lotes de 4 sin ordenar, 3 × 6 | 30.9× | 8.3 min | 5.1 GB, 9.2 núcleos | 228 palabras/s, 2.2 GB | 8.8 GB de 12 GB |
-| Entorno de ejecución en Rust, ventanas de 5 minutos, 1 × 8 | 25.8× | 9.9 min | 4.9 GB, 4.9 núcleos | 230 palabras/s, 2.1 GB | 8.5 GB de 12 GB |
-| llama.cpp GGUF Q8, 5 × 4 | 24.8× | 10.3 min | 6.7 GB, 17.7 núcleos | 124 palabras/s, 2.1 GB | 10.3 GB de 12 GB |
-| Entorno de ejecución en Rust, ventanas de 5 minutos, 1 × 20 | 20.4× | 12.5 min | 4.9 GB, 5.3 núcleos | 253 palabras/s, 2.0 GB | 8.4 GB de 12 GB |
+| Vecina | Núcleos ocupados por la vecina | Memoria de la vecina (muestreada) | Traducción al mismo tiempo | Total con la reserva de 1.5 GB |
+|---|---|---|---|---|
+| A (la configuración que conservó el estudio) | 9.0 | 5.0 GB | 200 palabras/s, 2.0 GB | 8.5 GB de 12 GB |
+| B | 10.5 | 6.5 GB | 186 palabras/s, 2.1 GB | 10.1 GB de 12 GB |
+| C | 9.2 | 5.1 GB | 228 palabras/s, 2.2 GB | 8.8 GB de 12 GB |
+| D | 4.9 | 4.9 GB | 230 palabras/s, 2.1 GB | 8.5 GB de 12 GB |
+| E | 17.7 | 6.7 GB | 124 palabras/s, 2.1 GB | 10.3 GB de 12 GB |
+| F | 5.3 | 4.9 GB | 253 palabras/s, 2.0 GB | 8.4 GB de 12 GB |
 
-*Horas de vídeo transcritas por hora*, escrito `×`, son las horas de audio transcritas por hora de reloj. Las cifras de transcripción pertenecen al estudio de voz y se dan aquí solo como contexto de la traducción.
+Las cifras de la vecina se dan aquí solo como contexto de la traducción.
 
-- La traducción se mantuvo entre 124 y 253 palabras por segundo según la transcripción que tenía al lado. Fue más lenta, 124 palabras por segundo, junto a la configuración que mantenía ocupados 17.7 núcleos, y más rápida, 253, junto a una que mantenía ocupados 5.3.
-- Junto a la transcripción recomendada, tradujo 200 palabras por segundo con 2.0 GB muestreados, y la máquina entera usó 8.5 GB de sus 12 GB, contando los 1.5 GB reservados para el resto de un despliegue.
+- La traducción se mantuvo entre 124 y 253 palabras por segundo según la vecina que tenía al lado. Fue más lenta, 124 palabras por segundo, junto a la configuración que mantenía ocupados 17.7 núcleos, y más rápida, 253, junto a una que mantenía ocupados 5.3.
+- Junto a la configuración que conservó el estudio, tradujo 200 palabras por segundo con 2.0 GB muestreados, y la máquina entera usó 8.5 GB de sus 12 GB, contando los 1.5 GB reservados para el resto de un despliegue.
 - Con el pico de memoria de la traducción, 2.7 GB, en lugar de los 2.0 GB muestreados, el total es de 9.2 GB de 12 GB.
 - Ninguna fila superó los 12 GB de la máquina con sus valores muestreados. Los picos reales son más altos que los muestreados, así que las filas de 10.1 GB y 10.3 GB son las más cercanas al límite.
 
-### Tiempo de máquina por hora de vídeo
+### Tiempo de máquina para 7,200 palabras
 
-La transcripción y la traducción usan núcleos distintos y se ejecutan juntas, así que una cola avanza al ritmo de la más lenta de las dos.
-
-| Paso | Tiempo por hora de vídeo |
-|---|---|
-| Transcripción, configuración recomendada, 38.8× | 60 ÷ 38.8 = 1.55 minutos |
-| Traducción a cuatro idiomas: unas 28,800 palabras; a las 201 palabras por segundo del estudio, traduce 25 horas de vídeo por hora | 60 ÷ 25 = 2.4 minutos |
-
-La cola de diez grabaciones, unas 4.3 horas, tardó 6.6 minutos con la transcripción recomendada.
+Traducir 7,200 palabras a cuatro idiomas son unas 28,800 palabras. A las 201 palabras por segundo que midió el estudio junto a la vecina que conservó, se tarda 28,800 ÷ 201 ÷ 60 = 2.4 minutos; sola, a 171 palabras por segundo, 2.8 minutos.

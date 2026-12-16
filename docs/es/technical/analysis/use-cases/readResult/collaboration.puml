@@ -7,7 +7,7 @@ top to bottom direction
 class "Requester" as user <<actor>>
 class "Translations API" as api <<boundary>>
 class "Request reader" as reader <<control>>
-class "Subtitle formats" as formats <<control>>
+class "Timed-text formats" as formats <<control>>
 class "Target" as target <<entity>>
 class "Result" as result <<entity>>
 

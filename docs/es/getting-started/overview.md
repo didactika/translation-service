@@ -4,7 +4,7 @@ summary: Qué es el servicio de traducción, qué recibe y qué devuelve, las pi
 order: 10
 ---
 
-El servicio de traducción traduce contenido escrito de un idioma a uno o varios idiomas distintos. Recibe textos sueltos, segmentos con tiempos de un archivo de subtítulos o un documento completo, y devuelve el mismo contenido en cada idioma de destino: el mismo número de textos, los mismos segmentos con los mismos tiempos o el mismo documento con el mismo marcado.
+El servicio de traducción traduce contenido escrito de un idioma a uno o varios idiomas distintos. Recibe textos sueltos, segmentos con tiempos o un documento completo, y devuelve el mismo contenido en cada idioma de destino: el mismo número de textos, los mismos segmentos con los mismos tiempos o el mismo documento con el mismo marcado.
 
 Está construido para conservar la forma de lo que recibe, para traducir un contenido que mezcla varios idiomas, para usar la máquina entera sin quedarse sin memoria y para perder el menor trabajo posible cuando un proceso se detiene.
 
@@ -70,7 +70,7 @@ El servicio consta de un *plano de control* (la parte que recibe las solicitudes
 | Puntuación | Un número asignado a una ruta; cuando dos rutas cubren el mismo par, gana la de mayor puntuación |
 | CTranslate2 | Una biblioteca que ejecuta modelos de traducción con rapidez en procesadores |
 | int8 | Pesos guardados como números enteros de 8 bits en lugar de números decimales de 32 bits; esta *cuantización* ocupa menos memoria y es más rápida |
-| Segmento | Un fragmento con tiempos de un archivo de subtítulos: un inicio y un final, en milisegundos, y un texto |
+| Segmento | Un fragmento de texto con tiempos: un inicio y un final, en milisegundos, y un texto |
 | Alineación | La correspondencia entre cada palabra traducida y las palabras del original de las que procede, que se usa para repartir una frase traducida entre sus segmentos |
 | Atención | Lo que un modelo mira en el original mientras escribe cada palabra; los modelos OPUS-MT la devuelven y el motor la usa para la alineación |
 | Traducción rota | Una traducción que parece los bucles o los restos que escribe un modelo cuando falla; el motor la traduce de nuevo |

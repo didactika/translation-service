@@ -7,7 +7,7 @@ import { activeClient, runTransaction } from "../../database/transaction-context
 import { ProblemError } from "../../shared/http/problem.error";
 import CursorUtils from "../../shared/utils/cursor.utils";
 import StorableText from "../../shared/utils/storable-text.utils";
-import SubtitleFormats from "../assembly/subtitle-formats";
+import TimedTextFormats from "../assembly/timed-text-formats";
 import ContentUnitsBuilder from "../content/content-units";
 import { EventOutbox } from "../events/event-outbox";
 import { ProcessQueueService } from "../queue/process-queue.service";
@@ -253,10 +253,10 @@ export class RequestsService {
 
         const segments = content.items as SegmentItem[];
 
-        if (query.format === "vtt") return { contentType: "text/vtt; charset=utf-8", body: SubtitleFormats.vtt(segments) };
-        if (query.format === "srt") return { contentType: "application/x-subrip; charset=utf-8", body: SubtitleFormats.srt(segments) };
+        if (query.format === "vtt") return { contentType: "text/vtt; charset=utf-8", body: TimedTextFormats.vtt(segments) };
+        if (query.format === "srt") return { contentType: "application/x-subrip; charset=utf-8", body: TimedTextFormats.srt(segments) };
 
-        return { contentType: "text/plain; charset=utf-8", body: SubtitleFormats.text(segments) };
+        return { contentType: "text/plain; charset=utf-8", body: TimedTextFormats.text(segments) };
     }
 
     /**

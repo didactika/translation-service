@@ -4,7 +4,7 @@ summary: Cómo traducir unos pocos textos cortos en una sola llamada con POST /v
 order: 20
 ---
 
-`POST /v1/translate` funciona como un traductor en línea: los textos se traducen mientras la llamada espera, y no se guarda nada. Está pensado para unos pocos textos cortos, como las etiquetas de una aplicación, un título o una frase. Todo lo que sea mayor pasa por `POST /v1/translations`, que guarda la solicitud y su resultado: véanse [Traducir subtítulos](page:guides/translate-subtitles) y [Traducir un documento](page:guides/translate-a-document).
+`POST /v1/translate` funciona como un traductor en línea: los textos se traducen mientras la llamada espera, y no se guarda nada. Está pensado para unos pocos textos cortos, como las etiquetas de una aplicación, un título o una frase. Todo lo que sea mayor pasa por `POST /v1/translations`, que guarda la solicitud y su resultado: véanse [Traducir segmentos con tiempos](page:guides/translate-timed-segments) y [Traducir un documento](page:guides/translate-a-document).
 
 ## Qué necesita
 

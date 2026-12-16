@@ -32,7 +32,7 @@ extends:
 
 ## Context
 
-An application has subtitles, a document or many texts to translate into several languages. It asks once, with the main language of the content and the target languages, and follows the request or the events.
+An application has timed segments, a document or many texts to translate into several languages. It asks once, with the main language of the content and the target languages, and follows the request or the events.
 
 ## Preconditions
 

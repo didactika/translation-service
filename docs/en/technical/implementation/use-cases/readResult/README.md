@@ -21,7 +21,7 @@ Design: [README](../../../design/use-cases/readResult/README.md)
 | --- | --- | --- | --- |
 | `TranslationsController.result` | controller | `src/modules/requests/translations.controller.ts:83` | yes |
 | `RequestsService.result` | service | `src/modules/requests/requests.service.ts:204` | yes |
-| `SubtitleFormats` | formats | `src/modules/assembly/subtitle-formats.ts` | yes |
+| `TimedTextFormats` | formats | `src/modules/assembly/timed-text-formats.ts` | yes |
 
 ## Tests
 

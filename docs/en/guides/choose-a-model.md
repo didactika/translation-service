@@ -12,7 +12,7 @@ The engine ships with five built-in choices of model, chosen with `ENGINE_MODEL`
 
 The [study](page:studies/overview) measured every built-in model on a workstation with an Intel Core i9-14900KF processor and no graphics card, the translation running in a container of 8 cores. Quality was measured on the same 30 sentences per direction of the FLoRes-200 test set, which come with human translations, in the 20 directions between English, Spanish, French, Italian and Portuguese. Speed was measured over every sentence each engine translated: 200 per direction for OPUS-MT, NLLB-200 600M and M2M100 418M, 30 for the two larger models.
 
-| `ENGINE_MODEL` | COMET | chrF++ | Words per second | Minutes for 1 hour of video into 4 languages | Peak memory | Licence |
+| `ENGINE_MODEL` | COMET | chrF++ | Words per second | Minutes for 7,200 words into 4 languages | Peak memory | Licence |
 |---|---|---|---|---|---|---|
 | `opus-mt` | 87.4 | 57.9 | 171 | 2.8 | 2.6 GB | Apache-2.0 |
 | `nllb-200-1.3b` | 87.2 | 57.6 | 14 | 33.1 | 2.8 GB | CC BY-NC 4.0: not for commercial use |
@@ -21,7 +21,7 @@ The [study](page:studies/overview) measured every built-in model on a workstatio
 | `m2m100-418m` | 84.7 | 54.1 | 68 | 7.0 | 2.7 GB | MIT |
 
 - *COMET* is a score from 0 to 100 given by a model trained on human judgements of translations; *chrF++* compares the characters and words of a translation with the human one, also from 0 to 100. Higher is better for both.
-- *Minutes for 1 hour of video into 4 languages* is the time to translate about 28,800 words at the measured speed: the study takes an average recording to hold about 7,200 words per hour, translated into four languages.
+- *Minutes for 7,200 words into 4 languages* is the time to translate about 28,800 words at the measured speed: a reference content of 7,200 words, translated into four languages.
 - *Peak memory* is the highest memory of the translating process during the measurement.
 
 [Translation engines](page:studies/translation-engines) has every figure, by direction, and the engines that are not in the engine.
@@ -30,7 +30,7 @@ The [study](page:studies/overview) measured every built-in model on a workstatio
 
 | Your situation | Choose | Why |
 |---|---|---|
-| Your languages are among English, Spanish, French, Italian and Portuguese | `opus-mt`, the default | The best quality of the built-in models in those languages, the fastest by far, and the only one that keeps subtitle words in their own segment by attention |
+| Your languages are among English, Spanish, French, Italian and Portuguese | `opus-mt`, the default | The best quality of the built-in models in those languages, the fastest by far, and the only one that keeps the words of each timed segment in their own segment by attention |
 | You need other languages, without commercial use | `nllb-200-600m` | It knows 200 languages, was one of the two fastest many-to-many models measured (69 words per second, against 68 for M2M100 418M) and has 86.4 of COMET |
 | You need other languages, with commercial use | `m2m100-418m` or `m2m100-1.2b` | MIT licence. The larger one translates better (86.5 against 84.7 of COMET) and about five times more slowly |
 | You need the best quality of a many-to-many model and speed matters less | `nllb-200-1.3b` | 87.2 of COMET, 14 words per second; not for commercial use |

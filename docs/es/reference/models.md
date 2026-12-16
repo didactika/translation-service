@@ -52,7 +52,7 @@ El valor predeterminado. Dos modelos OPUS-MT de la serie «tc-bible-big», publi
 | chrF++ | 57.9 |
 | BLEU | 32.9 |
 | Palabras por segundo | 171, sobre 200 frases por dirección |
-| Minutos para 1 hora de vídeo a 4 idiomas | 2.8 |
+| Minutos para 7,200 palabras a 4 idiomas | 2.8 |
 | Memoria máxima | 2.6 GB (2,652 MB) |
 | Carga del modelo | 7.8 s |
 
@@ -80,7 +80,7 @@ NLLB-200 distilled 600M, un modelo de muchos a muchos de 200 idiomas. Los pesos 
 | chrF++ | 55.9 |
 | BLEU | 31.2 |
 | Palabras por segundo | 69, sobre 200 frases por dirección |
-| Minutos para 1 hora de vídeo a 4 idiomas | 7.0 |
+| Minutos para 7,200 palabras a 4 idiomas | 7.0 |
 | Memoria máxima | 3.3 GB (3,375 MB) |
 | Carga del modelo | 6.64 s |
 
@@ -108,7 +108,7 @@ NLLB-200 distilled 1.3B, la versión más grande del mismo modelo.
 | chrF++ | 57.6 |
 | BLEU | 32.2 |
 | Palabras por segundo | 14, sobre 30 frases por dirección |
-| Minutos para 1 hora de vídeo a 4 idiomas | 33.1 |
+| Minutos para 7,200 palabras a 4 idiomas | 33.1 |
 | Memoria máxima | 2.8 GB (2,850 MB) |
 | Carga del modelo | 7.15 s |
 
@@ -136,7 +136,7 @@ M2M100 418M, un modelo de muchos a muchos de 100 idiomas.
 | chrF++ | 54.1 |
 | BLEU | 27.5 |
 | Palabras por segundo | 68, sobre 200 frases por dirección |
-| Minutos para 1 hora de vídeo a 4 idiomas | 7.0 |
+| Minutos para 7,200 palabras a 4 idiomas | 7.0 |
 | Memoria máxima | 2.7 GB (2,801 MB) |
 | Carga del modelo | 7.27 s |
 
@@ -164,7 +164,7 @@ M2M100 1.2B, la versión más grande del mismo modelo.
 | chrF++ | 55.9 |
 | BLEU | 30.2 |
 | Palabras por segundo | 14, sobre 30 frases por dirección |
-| Minutos para 1 hora de vídeo a 4 idiomas | 34.5 |
+| Minutos para 7,200 palabras a 4 idiomas | 34.5 |
 | Memoria máxima | 2.5 GB (2,551 MB) |
 | Carga del modelo | 6.14 s |
 

@@ -34,7 +34,7 @@ Un elemento que se deja en su propio idioma, porque ninguna ruta lo traduce al i
 }
 ```
 
-Un segmento es una línea de un archivo de subtítulos: `start_ms` y `end_ms` en milisegundos, con `end_ms` no anterior a `start_ms`, un `text` y, cuando no está en el idioma principal, `language`. Cada segmento es un fragmento.
+Un segmento es un fragmento de texto ligado a un intervalo de tiempo: `start_ms` y `end_ms` en milisegundos, con `end_ms` no anterior a `start_ms`, un `text` y, cuando no está en el idioma principal, `language`. Cada segmento es un fragmento.
 
 El resultado tiene los mismos segmentos, con los mismos tiempos y en el mismo orden. Los segmentos no se traducen uno a uno: el motor une los segmentos consecutivos en frases, traduce las frases y reparte cada frase traducida entre sus segmentos. [Segmentos y alineación](page:concepts/segments-and-alignment) explica cómo.
 

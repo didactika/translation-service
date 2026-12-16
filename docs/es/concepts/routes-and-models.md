@@ -73,7 +73,7 @@ Entre el español, el francés y el portugués pueden traducir los dos modelos; 
 | `it` | `from_romance` | `from_romance` | `from_romance` | | `from_romance` |
 | `pt` | `from_romance` | `to_romance` | `to_romance` | `to_romance` | |
 
-OPUS-MT es el único modelo incorporado que devuelve su *atención*: qué palabras del original miró mientras escribía cada palabra traducida. El motor la usa para repartir una frase traducida entre los segmentos de los subtítulos; véase [Segmentos y alineación](page:concepts/segments-and-alignment).
+OPUS-MT es el único modelo incorporado que devuelve su *atención*: qué palabras del original miró mientras escribía cada palabra traducida. El motor la usa para repartir una frase traducida entre los segmentos con tiempos; véase [Segmentos y alineación](page:concepts/segments-and-alignment).
 
 ### NLLB-200 y M2M100, modelos de muchos a muchos
 

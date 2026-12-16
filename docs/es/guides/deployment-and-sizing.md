@@ -84,7 +84,7 @@ Un motor con 8 núcleos y 4 GiB, un worker y el modelo predeterminado:
 
 ## Qué midió el estudio
 
-El [estudio sobre workers y lotes](page:studies/workers-and-batches) tradujo una hora de subtítulos en español (791 segmentos, 9,163 palabras) al portugués, el francés, el italiano y el inglés en 8 núcleos de la máquina de pruebas, un Intel Core i9-14900KF sin tarjeta gráfica, en un contenedor de 4 GB:
+El [estudio sobre workers y lotes](page:studies/workers-and-batches) tradujo un conjunto de prueba en español de 791 segmentos con tiempos que abarcan una hora (9,163 palabras) al portugués, el francés, el italiano y el inglés en 8 núcleos de la máquina de pruebas, un Intel Core i9-14900KF sin tarjeta gráfica, en un contenedor de 4 GB:
 
 | Traducciones a la vez × hilos de cada una | Tokens por lote | Segundos | Memoria máxima |
 |---|---|---|---|

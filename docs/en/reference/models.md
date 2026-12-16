@@ -52,7 +52,7 @@ The default. Two OPUS-MT models of the "tc-bible-big" series, published on Huggi
 | chrF++ | 57.9 |
 | BLEU | 32.9 |
 | Words per second | 171, over 200 sentences per direction |
-| Minutes for 1 hour of video into 4 languages | 2.8 |
+| Minutes for 7,200 words into 4 languages | 2.8 |
 | Peak memory | 2.6 GB (2,652 MB) |
 | Model load | 7.8 s |
 
@@ -80,7 +80,7 @@ NLLB-200 distilled 600M, a many-to-many model of 200 languages. The weights come
 | chrF++ | 55.9 |
 | BLEU | 31.2 |
 | Words per second | 69, over 200 sentences per direction |
-| Minutes for 1 hour of video into 4 languages | 7.0 |
+| Minutes for 7,200 words into 4 languages | 7.0 |
 | Peak memory | 3.3 GB (3,375 MB) |
 | Model load | 6.64 s |
 
@@ -108,7 +108,7 @@ NLLB-200 distilled 1.3B, the larger version of the same model.
 | chrF++ | 57.6 |
 | BLEU | 32.2 |
 | Words per second | 14, over 30 sentences per direction |
-| Minutes for 1 hour of video into 4 languages | 33.1 |
+| Minutes for 7,200 words into 4 languages | 33.1 |
 | Peak memory | 2.8 GB (2,850 MB) |
 | Model load | 7.15 s |
 
@@ -136,7 +136,7 @@ M2M100 418M, a many-to-many model of 100 languages.
 | chrF++ | 54.1 |
 | BLEU | 27.5 |
 | Words per second | 68, over 200 sentences per direction |
-| Minutes for 1 hour of video into 4 languages | 7.0 |
+| Minutes for 7,200 words into 4 languages | 7.0 |
 | Peak memory | 2.7 GB (2,801 MB) |
 | Model load | 7.27 s |
 
@@ -164,7 +164,7 @@ M2M100 1.2B, the larger version of the same model.
 | chrF++ | 55.9 |
 | BLEU | 30.2 |
 | Words per second | 14, over 30 sentences per direction |
-| Minutes for 1 hour of video into 4 languages | 34.5 |
+| Minutes for 7,200 words into 4 languages | 34.5 |
 | Peak memory | 2.5 GB (2,551 MB) |
 | Model load | 6.14 s |
 

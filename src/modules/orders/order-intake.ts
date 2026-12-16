@@ -10,7 +10,7 @@ const BATCH = 100;
 /** How long the first order of a batch waits for others to join it. */
 const WAIT_MS = 20;
 
-/** The place in the queue of each order: cancellations and media first, since they unblock work already queued. */
+/** The place in the queue of each order: cancellations first, since they unblock work already queued. */
 const PRIORITY: Readonly<Record<OrderIntakeDetails["name"], number>> = { cancel_translation: 1, translate_content: 10 };
 
 /**

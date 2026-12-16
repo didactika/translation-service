@@ -1,6 +1,6 @@
 ---
 title: Primera solicitud
-summary: Desde cero hasta un resultado traducido, con curl, una clave de servicio, un texto corto traducido al momento y unos subtítulos traducidos a dos idiomas.
+summary: Desde cero hasta un resultado traducido, con curl, una clave de servicio, un texto corto traducido al momento y unos segmentos con tiempos traducidos a dos idiomas.
 order: 30
 ---
 
@@ -46,7 +46,7 @@ Los textos vuelven en el mismo orden. `route` indica el modelo que los ha traduc
 
 ## 3. Pedir una traducción
 
-Todo lo que sea mayor pasa por `POST /v1/translations`: el servicio guarda la solicitud, trabaja en ella en segundo plano y conserva el resultado. Esta solicitud pide dos segmentos de subtítulos en inglés y en francés. El segundo segmento ya está en inglés, y lo indica con `language`:
+Todo lo que sea mayor pasa por `POST /v1/translations`: el servicio guarda la solicitud, trabaja en ella en segundo plano y conserva el resultado. Esta solicitud pide dos segmentos con tiempos en inglés y en francés. El segundo segmento ya está en inglés, y lo indica con `language`:
 
 ```bash
 curl -H "$AUTH" -H "content-type: application/json" -X POST $TL/v1/translations -d '{
@@ -196,6 +196,6 @@ El resultado se conserva hasta `expires_at`, por defecto siete días después de
 
 ## Siguientes pasos
 
-- [Traducir subtítulos](page:guides/translate-subtitles) y [Traducir un documento](page:guides/translate-a-document) para cada tipo de contenido.
+- [Traducir segmentos con tiempos](page:guides/translate-timed-segments) y [Traducir un documento](page:guides/translate-a-document) para cada tipo de contenido.
 - [Leer el resultado](page:guides/read-the-result) para todos los formatos y la huella.
 - [Eventos y órdenes](page:guides/events-and-orders) para recibir el resultado en el bus de mensajes en lugar de pedirlo.
