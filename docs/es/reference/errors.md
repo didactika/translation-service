@@ -34,14 +34,13 @@ Un problema nunca lleva una traza de la pila ni datos internos.
 
 | Estado | `code` | Significado | Se puede reintentar | Qué hacer |
 |---|---|---|---|---|
-| 400 | `invalid_request` | Un cuerpo, una ruta o una consulta no cumple el contrato, o contiene un campo que no está en él. `detail` indica el primer problema | No | Corregir la llamada |
+| 400 | `invalid_request` | Un cuerpo, una ruta o una consulta no cumple el contrato, o contiene un campo o un parámetro de consulta que no está en él, o un `cursor` que el servicio no escribió. `detail` indica el primer problema | No | Corregir la llamada |
 | 401 | `unauthorized` | No hay credencial, o la clave o el token no son válidos, están revocados o han caducado | No | Usar una credencial válida |
 | 403 | `insufficient_scope` | A la credencial le falta el ámbito de la ruta; `detail` lo indica | No | Usar una credencial con ese ámbito |
-| 404 | `not_found` | La traducción o el idioma de destino no existen, o pertenecen a otro solicitante | No | Revisar el `uuid` y el idioma |
-| 405 | `method_not_allowed` | La ruta no admite ese método | No | Corregir el método |
-| 409 | `request_uuid_taken` | Otro solicitante ya ha usado este `request.uuid` | No | Usar otro uuid |
+| 404 | `not_found` | La traducción o el idioma de destino no existen, o pertenecen a otro solicitante; o la ruta no existe, o no admite ese método | No | Revisar el `uuid`, el idioma, la ruta y el método |
+| 409 | `request_uuid_taken` | Otro solicitante ya ha usado este `request.uuid`, también cuando quien llama puede leer todas las solicitudes (`translations:read_all`) | No | Usar otro uuid |
 | 409 | `result_not_ready` | El idioma de destino no está `done`; `detail` indica su estado | Sí, más tarde | Esperar hasta que el idioma esté `done`, o leer su fallo |
-| 410 | `result_expired` | El resultado superó `RESULT_RETENTION_HOURS` y se ha borrado | No | Volver a pedir la traducción |
+| 410 | `result_expired` | El resultado superó `RESULT_RETENTION_HOURS`: deja de estar disponible desde su `expires_at`, aunque aún no se haya borrado | No | Volver a pedir la traducción |
 | 410 | `result_canceled` | La traducción se canceló antes de terminar; sus resultados se han borrado | No | Volver a pedir la traducción si aún se necesita |
 | 410 | `result_failed` | Este idioma ha fallado; no tiene resultado ni lo tendrá. Su `failure` indica por qué | No | Leer el fallo del idioma |
 | 413 | `payload_too_large` | El cuerpo supera `BODY_LIMIT_BYTES` | No | Dividir el contenido |
@@ -52,7 +51,7 @@ Un problema nunca lleva una traza de la pila ni datos internos.
 | 422 | `pair_unsupported` | `POST /v1/translate`: no hay ruta para el par | No | Consultar `GET /v1/languages` |
 | 422 | `translation_broken` | `POST /v1/translate`: el motor no ha conseguido producir una traducción utilizable | No | Revisar los textos |
 | 422 | Otro código del motor, como `unauthorized` o `invalid_request` | `POST /v1/translate`: el motor ha rechazado la llamada; el código es el del motor, que se enumera más abajo | No | Avisar a quien opere el servicio: con `unauthorized`, la API y el motor no comparten el mismo token |
-| 429 | `rate_limited` | Más de `RATE_LIMIT_PER_MINUTE` llamadas en un minuto desde esta identidad o dirección | Sí, más tarde | Reducir el ritmo |
+| 429 | `rate_limited` | Más de `RATE_LIMIT_PER_MINUTE` llamadas en un minuto desde esta identidad, sumando todas las rutas, o desde esta dirección en las llamadas sin credencial válida. Las rutas de estado de salud no cuentan | Sí, más tarde | Reducir el ritmo |
 | 500 | `internal_error` | Un error inesperado; la API lo escribe en su registro | Sí | Avisar a quien opere el servicio si se repite |
 | 503 | `engine_busy` | `POST /v1/translate`: todas las ranuras del motor están ocupadas | Sí, al cabo de unos segundos | Volver a intentarlo |
 | 503 | `engine_unavailable` | La API no llega al motor | Sí, más tarde | Avisar a quien opere el servicio si persiste |

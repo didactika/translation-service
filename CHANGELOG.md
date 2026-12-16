@@ -8,6 +8,33 @@ Every change that matters to whoever deploys or calls the service. The format fo
 
 ### Fixed
 
+- API limit of requests: `RATE_LIMIT_PER_MINUTE` now counts each identity apart, over every route
+  together, and calls without a valid credential by address. The limit ran before authentication,
+  so it counted every caller behind one address (a gateway, an ingress) in one budget, and it
+  counted each route apart. The health routes are no longer counted, so that a probe never reads a
+  `429`.
+- API: a service key stops working at its `expires_at` even while it is remembered; it worked up to
+  a minute longer.
+- API: a `cursor` whose position is not one the service writes (a `created_at` that is not a date, a
+  `uuid` that is not a uuid) answers `400 invalid_request` instead of `500`.
+- API: a body sent as `text/plain` or `application/x-www-form-urlencoded` answers
+  `415 unsupported_media_type`, as documented, instead of being read and refused field by field;
+  `413` and `415` are in the OpenAPI document.
+- API: a `request.uuid` used by another requester answers `409 request_uuid_taken` also to a caller
+  with `translations:read_all`, which got `200` with the request of someone else.
+- API: a result past its `expires_at` answers `410 result_expired` at once; it was served until the
+  retention job deleted it.
+- API: `GET` and `DELETE /v1/translations/{uuid}`, `POST /v1/translations` and `POST /v1/translate`
+  refuse a query parameter they do not take with `400`, like the other routes.
+- A cancellation withdraws the plan of a request still `queued`, with its other queued jobs.
+- Events give back an empty `request.reference` unchanged; it was left out.
+- AsyncAPI: the order schemas say what the subscriber already refuses: a field outside the schema in
+  `request`, `content` or its items, and a language code out of its pattern. The example cursor of
+  the OpenAPI document is one the service writes.
+- Tests: the application under test is built as the service builds it (query string parser, JSON
+  only, security headers), and the contract checks refuse an answer, an event or a content type the
+  contracts do not describe.
+
 - Worker: a kind of work may have a maximum runtime (`maxRuntimeMsFor`); a run past it has its
   signal aborted, so work that can stop does, and counts as a failed attempt, so a stuck call never
   holds a slot for ever. Runners receive the signal. Queueing takes a delay measured by the database

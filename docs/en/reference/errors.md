@@ -34,14 +34,13 @@ A problem never carries a stack trace or internal data.
 
 | Status | `code` | Meaning | Try again? | What to do |
 |---|---|---|---|---|
-| 400 | `invalid_request` | A body, path or query does not match the contract, or holds a field that is not in it. `detail` names the first problem | No | Correct the call |
+| 400 | `invalid_request` | A body, path or query does not match the contract, or holds a field or a query parameter that is not in it, or a `cursor` the service did not write. `detail` names the first problem | No | Correct the call |
 | 401 | `unauthorized` | No credential, or the key or token is not valid, is revoked or has expired | No | Use a valid credential |
 | 403 | `insufficient_scope` | The credential lacks the scope of the route; `detail` names it | No | Use a credential with that scope |
-| 404 | `not_found` | The translation or the target language does not exist, or belongs to another requester | No | Check the `uuid` and the language |
-| 405 | `method_not_allowed` | The route does not take that method | No | Correct the method |
-| 409 | `request_uuid_taken` | Another requester already used this `request.uuid` | No | Use another uuid |
+| 404 | `not_found` | The translation or the target language does not exist, or belongs to another requester; or the route does not exist, or does not take that method | No | Check the `uuid`, the language, the route and the method |
+| 409 | `request_uuid_taken` | Another requester already used this `request.uuid`, also when the caller may read every request (`translations:read_all`) | No | Use another uuid |
 | 409 | `result_not_ready` | The target language is not `done`; `detail` says its status | Yes, later | Wait until the language is `done`, or read its failure |
-| 410 | `result_expired` | The result passed `RESULT_RETENTION_HOURS` and was deleted | No | Ask for the translation again |
+| 410 | `result_expired` | The result passed `RESULT_RETENTION_HOURS`: it is gone from its `expires_at` on, even before it is deleted | No | Ask for the translation again |
 | 410 | `result_canceled` | The translation was canceled before it ended; its results were deleted | No | Ask for the translation again if you still need it |
 | 410 | `result_failed` | This language failed; it has no result and will have none. Its `failure` says why | No | Read the failure of the language |
 | 413 | `payload_too_large` | The body is larger than `BODY_LIMIT_BYTES` | No | Split the content |
@@ -52,7 +51,7 @@ A problem never carries a stack trace or internal data.
 | 422 | `pair_unsupported` | `POST /v1/translate`: no route for the pair | No | Check `GET /v1/languages` |
 | 422 | `translation_broken` | `POST /v1/translate`: the engine could not produce a usable translation | No | Check the texts |
 | 422 | Another code of the engine, such as `unauthorized` or `invalid_request` | `POST /v1/translate`: the engine refused the call; the code is the one of the engine, listed below | No | Tell whoever runs the service: with `unauthorized`, the API and the engine do not share the same token |
-| 429 | `rate_limited` | More than `RATE_LIMIT_PER_MINUTE` calls in a minute from this identity or address | Yes, later | Slow down |
+| 429 | `rate_limited` | More than `RATE_LIMIT_PER_MINUTE` calls in a minute from this identity, to every route together, or from this address for calls without a valid credential. The health routes are not counted | Yes, later | Slow down |
 | 500 | `internal_error` | An unexpected error; the API writes it to its log | Yes | Tell whoever runs the service if it repeats |
 | 503 | `engine_busy` | `POST /v1/translate`: every slot of the engine is busy | Yes, in a few seconds | Try again |
 | 503 | `engine_unavailable` | The API cannot reach the engine | Yes, later | Tell whoever runs the service if it lasts |

@@ -52,11 +52,11 @@ Cada solicitud pertenece a la identidad que la pidió: `key:<id>` para una clave
 - Un solicitante ve, enumera, lee y cancela solo sus propias solicitudes.
 - Una solicitud de otro solicitante responde `404`, como si no existiera, para que nadie averigüe lo que existe preguntando.
 - Con `translations:read_all`, un solicitante ve todas las solicitudes, incluidas las de las órdenes.
-- Un `request.uuid` ya usado por otro solicitante responde `409 request_uuid_taken`.
+- Un `request.uuid` ya usado por otro solicitante responde `409 request_uuid_taken`, también a un solicitante con `translations:read_all`: ver todas las solicitudes no convierte en suya la solicitud de otro.
 
 ## Límites de peticiones
 
-Cada identidad puede hacer `RATE_LIMIT_PER_MINUTE` peticiones por minuto (600 por defecto). Las llamadas sin credencial, como las rutas de estado de salud, se cuentan por dirección. Por encima del límite, la API responde `429 rate_limited`.
+Cada identidad puede hacer `RATE_LIMIT_PER_MINUTE` peticiones por minuto (600 por defecto), sumando todas las rutas. Las llamadas sin credencial válida se cuentan por dirección. Las rutas de estado de salud no cuentan, para que una sonda nunca reciba un `429`. Por encima del límite, la API responde `429 rate_limited`. Una clave de servicio deja de funcionar en su `expires_at`, aunque esté recordada.
 
 Con `TRUST_PROXY=true`, la dirección del cliente se lee de las cabeceras que añade un proxy inverso. Actívelo solo cuando la API esté detrás de un proxy que usted controle; de lo contrario, quienes llaman podrían falsificar su dirección.
 

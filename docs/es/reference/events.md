@@ -67,7 +67,7 @@ Pide traducir textos, segmentos o un documento. Su cuerpo es el de `POST /v1/tra
 | `target_languages` | Sí | Al menos uno |
 | `content` | Sí | `texts`, `segments` o `document`; véase [Tipos de contenido](page:concepts/content-kinds) |
 
-Qué ocurre: la solicitud se guarda y su plan se pone en cola. Un contenido que supera los límites hace fallar la solicitud de inmediato con `translation_failed`. Una orden que no cumple su esquema se confirma y se registra, sin reintentarla nunca. Lo mismo ocurre con una orden cuya firma no supera las comprobaciones de `EVENT_SIGNATURE_CHECK`, y ningún evento la responde.
+Qué ocurre: la solicitud se guarda y su plan se pone en cola. Un contenido que supera los límites hace fallar la solicitud de inmediato con `translation_failed`. Una orden que no cumple su esquema, incluida una con un campo que no está en `request`, en `content` o en sus elementos, se confirma y se registra, sin reintentarla nunca; un campo en la raíz que no está en el esquema se ignora. Lo mismo ocurre con una orden cuya firma no supera las comprobaciones de `EVENT_SIGNATURE_CHECK`, y ningún evento la responde.
 
 ```json
 {

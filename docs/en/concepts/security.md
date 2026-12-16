@@ -52,11 +52,11 @@ Every request belongs to the identity that asked for it: `key:<id>` for a servic
 - A requester sees, lists, reads and cancels only its own requests.
 - A request of another requester answers `404`, as if it did not exist, so that nobody learns what exists by asking.
 - With `translations:read_all`, a requester sees every request, including those of orders.
-- A `request.uuid` already used by another requester answers `409 request_uuid_taken`.
+- A `request.uuid` already used by another requester answers `409 request_uuid_taken`, also to a requester with `translations:read_all`: seeing every request does not make another requester's request its own.
 
 ## Limits on requests
 
-Every identity may make `RATE_LIMIT_PER_MINUTE` requests per minute (600 by default). Calls without a credential, such as the health routes, are counted by address. Above the limit the API answers `429 rate_limited`.
+Every identity may make `RATE_LIMIT_PER_MINUTE` requests per minute (600 by default), counted over every route together. Calls without a valid credential are counted by address. The health routes are not counted, so that a probe never reads a `429`. Above the limit the API answers `429 rate_limited`. A service key stops working at its `expires_at`, even while it is remembered.
 
 With `TRUST_PROXY=true`, the address of the client is read from the headers a reverse proxy adds. Set it only when the API is behind a proxy you control; otherwise callers could forge their address.
 

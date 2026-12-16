@@ -149,7 +149,7 @@ Necesita `translations:write`. La respuesta es `202 Accepted`, con la traducció
 
 Lo que hace una cancelación:
 
-- los idiomas aún abiertos pasan a `canceled`, y los bloques aún en cola se retiran y no se traducen nunca;
+- los idiomas aún abiertos pasan a `canceled`, y su plan y los bloques aún en cola se retiran y no se ejecutan nunca;
 - el contenido, los textos de los bloques y todos los resultados de la solicitud se borran de inmediato, también los de los idiomas que ya habían terminado;
 - se publica el evento `translation_canceled`.
 
