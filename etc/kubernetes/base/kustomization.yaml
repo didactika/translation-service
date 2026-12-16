@@ -25,6 +25,7 @@ configMapGenerator:
       - AUTH_KEYS_FILE=/run/secrets/translation-service/keys.json
       - ENGINE_URL=http://translation-service-engine:8091
       - ENGINE_TOKEN_FILE=/run/secrets/translation-service-engine/token
+      - ENGINE_PROCESSES=3
       - EVENT_NAMESPACE=translation
       - EVENT_EXCHANGE=events
       - ORDER_QUEUE=translation.orders

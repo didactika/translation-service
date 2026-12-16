@@ -23,7 +23,7 @@ const BASE: readonly EnvironmentSection[] = [ServiceEnvironmentSchema, DatabaseE
 const SECTIONS: Record<RuntimeName, readonly EnvironmentSection[]> = {
     api: [...BASE, ApiEnvironmentSchema, AuthEnvironmentSchema, EventsEnvironmentSchema, MessageSecurityEnvironmentSchema, TranslationEnvironmentSchema, EngineEnvironmentSchema],
     worker: [...BASE, EventsEnvironmentSchema, MessageSecurityEnvironmentSchema, WorkerEnvironmentSchema, TranslationEnvironmentSchema, EngineEnvironmentSchema],
-    publisher: [...BASE, EventsEnvironmentSchema, BrokerEnvironmentSchema],
+    publisher: [...BASE, EventsEnvironmentSchema, MessageSecurityEnvironmentSchema, BrokerEnvironmentSchema],
     subscriber: [...BASE, EventsEnvironmentSchema, MessageSecurityEnvironmentSchema, BrokerEnvironmentSchema, SubscriberEnvironmentSchema, TranslationEnvironmentSchema],
     keys: [ServiceEnvironmentSchema],
 };

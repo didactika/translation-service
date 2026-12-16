@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { Prisma, ProcessStatus } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
 
@@ -11,7 +12,10 @@ const WINDOW_SECONDS = 3600;
  */
 @Injectable()
 export class OperationsService {
-    public constructor(private readonly prisma: PrismaService) {}
+    public constructor(
+        private readonly prisma: PrismaService,
+        private readonly config: ConfigService,
+    ) {}
 
     /**
      * The queue by type of job.
@@ -48,9 +52,9 @@ export class OperationsService {
     public async metrics(): Promise<Record<string, unknown>> {
         const since = new Date(Date.now() - WINDOW_SECONDS * 1000);
         const [metricRows, queue, calls] = await Promise.all([
-            this.prisma.resilientMqMetricEvent.groupBy({ by: ["name"], where: { timestamp: { gte: since } }, _count: { _all: true } }),
+            this.prisma.resilientMqMetricEvent.groupBy({ by: ["name"], where: { namespace: this.config.getOrThrow<string>("EVENT_NAMESPACE"), timestamp: { gte: since } }, _count: { _all: true } }),
             this.queue(),
-            // Raw SQL because the average reads `durationMs` inside `details`, which Prisma cannot aggregate.
+            /** Raw SQL because the average reads `durationMs` inside `details`, which Prisma cannot aggregate; `updated_at` is indexed. */
             this.prisma.$queryRaw<{ operation: string; total: bigint; retrying: bigint; failed: bigint; average_ms: number | null }[]>(Prisma.sql`
                 SELECT "operation",
                        count(*) AS "total",

@@ -12,6 +12,7 @@ export const BrokerEnvironmentSchema: EnvironmentSection = {
         PUBLISH_INTERVAL_MS: EnvironmentValues.integer(2000, 100),
         PUBLISH_BATCH_SIZE: EnvironmentValues.integer(100, 1, 10_000),
         OUTBOX_ORDER_RETRY_MS: EnvironmentValues.integer(60_000, 1000),
+        OUTBOX_ORDER_MAX_AGE_MS: EnvironmentValues.integer(86_400_000, 60_000),
         RESILIENTMQ_METRICS_ENABLED: EnvironmentValues.flag(true),
     },
 };

@@ -2,7 +2,7 @@ import { Injectable, type OnApplicationShutdown } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
 import type { OrderIntakeDetails } from "../../types/queue/process-details.types";
-import type { PendingIntake } from "../../types/orders/order-intake.types";
+import type { CheckedOrderIntakeDetails, PendingIntake } from "../../types/orders/order-intake.types";
 
 /** How many orders are written in one statement at most. */
 const BATCH = 100;
@@ -36,7 +36,7 @@ export class OrderIntake implements OnApplicationShutdown {
      * @param details - The order, its name and the `uuid` of its envelope.
      * @returns Resolves once the order is stored.
      */
-    public async accept(details: OrderIntakeDetails): Promise<void> {
+    public async accept(details: CheckedOrderIntakeDetails): Promise<void> {
         return await new Promise<void>((resolve, reject) => {
             this.pending.push({ details, resolve, reject });
 
@@ -67,7 +67,7 @@ export class OrderIntake implements OnApplicationShutdown {
                 ${PRIORITY[details.name]}, ${`ORDER_INTAKE|${details.orderUuid}`}, now(), now(), now()
             )`);
 
-            // Raw SQL for efficiency: one statement for every order of the batch, and a repeated delivery is skipped by the unique key.
+            /** Raw SQL for efficiency: one statement for every order of the batch, and a repeated delivery is skipped by the unique key. */
             await this.prisma.$executeRaw(Prisma.sql`
                 INSERT INTO "operations"."process_queue" ("type", "status", "details", "priority", "dedupe_key", "available_at", "created_at", "updated_at")
                 VALUES ${Prisma.join(rows)}

@@ -1,16 +1,22 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { BlockStatus, RequestStatus, TargetStatus, type Prisma, type ProcessQueue } from "@prisma/client";
+import { BlockStatus, Prisma, RequestStatus, TargetStatus, type ProcessQueue, type Request, type Target } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
 import { activeClient, runTransaction } from "../../database/transaction-context";
 import ContentParts from "../assembly/content-parts";
+import { EventSizeError } from "../assembly/event-size.error";
 import ContentUnitsBuilder from "../content/content-units";
 import { EventOutbox } from "../events/event-outbox";
 import { RequestLedger } from "../requests/request-ledger";
-import type { ServiceEvent } from "../../types/events/event.types";
+import EngineOutcomes from "./engine-outcomes";
+import type { FailureBody, ServiceEvent } from "../../types/events/event.types";
 import type { TargetJobDetails } from "../../types/queue/process-details.types";
 import type { ProcessOutcome, ProcessRunner } from "../../types/queue/process-queue.types";
-import type { Content, RouteUsed } from "../../types/translation/translation.types";
+import type { ClosedReason } from "../../types/translation/job-progress.types";
+import type { Content, RouteUsed, TranslatedContent } from "../../types/translation/translation.types";
+
+/** The statuses a target is assembled from: `assembling`, or `translating` for a target whose blocks were done before the status existed. */
+const ASSEMBLED_FROM: readonly TargetStatus[] = [TargetStatus.ASSEMBLING, TargetStatus.TRANSLATING];
 
 /**
  * `TRANSLATION_ASSEMBLY`: once every block of a target language is done, puts
@@ -19,6 +25,12 @@ import type { Content, RouteUsed } from "../../types/translation/translation.typ
  * keeps it with its fingerprint, publishes `translation_completed` in as many
  * ordered parts as `EVENT_MAX_BYTES` needs, and closes the request when it was
  * the last open language. A language that fails does not hold back the others.
+ *
+ * Everything that can fail for good is worked out before anything is written:
+ * a block whose translations do not match its units, or a result that does not
+ * fit in events, fails the target at once instead of being tried again. Then
+ * the result, the status `done`, the events and the close are written in one
+ * transaction, and the blocks keep their rows without their texts.
  */
 @Injectable()
 export class AssemblyRunner implements ProcessRunner {
@@ -49,18 +61,15 @@ export class AssemblyRunner implements ProcessRunner {
             this.prisma.target.findUnique({ where: { requestUuid_language: { requestUuid, language } } }),
         ]);
 
-        if (!request || request.status !== RequestStatus.TRANSLATING || !request.content) return { id: process.id, result: "skipped", reason: `the request is ${request?.status.toLowerCase() ?? "gone"}` };
-        if (!target || (target.status !== TargetStatus.TRANSLATING && target.status !== TargetStatus.ASSEMBLING)) {
-            return { id: process.id, result: "skipped", reason: `the target is ${target?.status.toLowerCase() ?? "gone"}` };
-        }
+        if (!request) return this.closed(process, "request_gone", "the request is gone");
+        if (request.status !== RequestStatus.TRANSLATING || !request.content) return this.closed(process, "request_closed", `the request is ${request.status.toLowerCase()}`);
+        if (!target || !ASSEMBLED_FROM.includes(target.status)) return this.closed(process, "target_closed", `the target is ${target?.status.toLowerCase() ?? "gone"}`);
 
-        const blocks = await this.prisma.block.findMany({ where: { requestUuid, language }, orderBy: { index: "asc" } });
+        const blocks = await this.prisma.block.findMany({ where: { requestUuid, language }, orderBy: { index: "asc" }, select: { index: true, units: true, status: true, translations: true, computeMs: true } });
 
         if (blocks.length < target.blocksTotal || blocks.some((block) => block.status !== BlockStatus.DONE)) {
             return { id: process.id, result: "notYet", reason: "some blocks are not done yet" };
         }
-
-        await this.prisma.target.updateMany({ where: { requestUuid, language, status: TargetStatus.TRANSLATING }, data: { status: TargetStatus.ASSEMBLING } });
 
         const content = request.content as unknown as Content;
         const units = ContentUnitsBuilder.of(content, request.sourceLanguage);
@@ -69,10 +78,14 @@ export class AssemblyRunner implements ProcessRunner {
 
         for (const block of blocks) {
             const positions = block.units as unknown as number[];
-            const translations = (block.translations ?? []) as unknown as string[];
+            const translations = (block.translations ?? []) as unknown as unknown[];
+
+            if (translations.length !== positions.length || translations.some((text) => typeof text !== "string")) {
+                return await this.fail(process, request, language, { reason_code: "translation_broken", message: `The block ${block.index} holds ${translations.length} translations for ${positions.length} units.`, retryable: false, attempts: process.attempts + 1 });
+            }
 
             positions.forEach((position, at) => {
-                texts[position] = translations[at] ?? "";
+                texts[position] = translations[at] as string;
                 translated.add(position);
             });
         }
@@ -81,17 +94,40 @@ export class AssemblyRunner implements ProcessRunner {
         const result = ContentUnitsBuilder.assemble(content, units, texts, kept);
         const fingerprint = ContentParts.fingerprint(result);
         const routes = (target.routes ?? []) as unknown as RouteUsed[];
-        const computeMs = blocks.reduce((sum, block) => sum + (block.computeMs ?? 0), 0);
         const shell = {
             request: RequestLedger.referenceOf(request),
             target: { language, routes, copied: target.copied, untranslated: target.untranslated, ...fingerprint, part: { index: 999_999, count: 999_999 } },
             metrics: { duration_ms: Date.now() - (request.startedAt ?? request.createdAt).getTime() },
         };
-        const parts = ContentParts.split(result, shell, this.eventMaxBytes);
+        let parts: ReturnType<typeof ContentParts.split>;
 
-        const done = await runTransaction(async () => {
+        try {
+            parts = ContentParts.split(result, shell, this.eventMaxBytes);
+        } catch (error) {
+            if (!(error instanceof EventSizeError)) throw error;
+
+            return await this.fail(process, request, language, { reason_code: "content_too_large", message: `The translation does not fit in events of EVENT_MAX_BYTES: ${error.message}.`, retryable: false, attempts: process.attempts + 1 });
+        }
+
+        const events: ServiceEvent[] = parts.map((part, index) => ({
+            name: "translation_completed",
+            body: { request: shell.request, target: { ...shell.target, part: { index, count: parts.length }, content: part }, metrics: shell.metrics },
+        }));
+        const done = await this.commit(target, result, fingerprint, routes, blocks.reduce((sum, block) => sum + (block.computeMs ?? 0), 0), events);
+
+        if (!done) return this.closed(process, "target_closed", "the target was closed while it was assembled");
+
+        return { id: process.id, result: "succeeded", reason: `${fingerprint.item_count} items in ${parts.length} parts` };
+    }
+
+    private async commit(target: Target, result: TranslatedContent, fingerprint: ReturnType<typeof ContentParts.fingerprint>, routes: RouteUsed[], computeMs: number, events: ServiceEvent[]): Promise<boolean> {
+        const { requestUuid, language } = target;
+
+        return await runTransaction(async () => {
+            await this.ledger.lock(requestUuid);
+
             const { count } = await activeClient().target.updateMany({
-                where: { requestUuid, language, status: TargetStatus.ASSEMBLING },
+                where: { requestUuid, language, status: { in: [...ASSEMBLED_FROM] } },
                 data: { status: TargetStatus.DONE, finishedAt: new Date() },
             });
 
@@ -110,21 +146,21 @@ export class AssemblyRunner implements ProcessRunner {
                     expiresAt: new Date(Date.now() + this.retentionHours * 3_600_000),
                 },
             });
-            await activeClient().block.deleteMany({ where: { requestUuid, language } });
-
-            const events: ServiceEvent[] = parts.map((part, index) => ({
-                name: "translation_completed",
-                body: { request: shell.request, target: { ...shell.target, part: { index, count: parts.length }, content: part }, metrics: shell.metrics },
-            }));
-
+            await activeClient().block.updateMany({ where: { requestUuid, language }, data: { items: Prisma.DbNull, translations: Prisma.DbNull } });
             await this.outbox.record(events);
             await this.ledger.closeIfDone(requestUuid);
 
             return true;
         });
+    }
 
-        if (!done) return { id: process.id, result: "skipped", reason: "the target was canceled while it was assembled" };
+    private async fail(process: ProcessQueue, request: Pick<Request, "uuid" | "reference">, language: string, failure: FailureBody): Promise<ProcessOutcome> {
+        await this.ledger.failTarget(request, language, failure);
 
-        return { id: process.id, result: "succeeded", reason: `${fingerprint.item_count} items in ${parts.length} parts` };
+        return this.closed(process, "target_failed", `the target failed: ${failure.reason_code}`);
+    }
+
+    private closed(process: ProcessQueue, closedReason: ClosedReason, reason: string): ProcessOutcome {
+        return { id: process.id, result: "skipped", reason, newDetails: EngineOutcomes.details({ ...(process.details as unknown as TargetJobDetails), closedReason }) };
     }
 }

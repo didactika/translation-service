@@ -14,7 +14,8 @@ const LANGUAGES = ["en", "es", "fr", "it", "pt"];
  * it "translates" a text by writing the target language before it
  * (`en: hola`), has a route for every pair of its languages unless a test
  * removes one, answers `translation_broken` for a text with `BROKEN` in it,
- * and can be told to be full or to fail for a number of calls.
+ * and can be told to be full, to fail, to answer short or broken, to say the
+ * model is not loaded, to refuse, or to hang, for a number of calls.
  */
 export class FakeEngine {
     /** Every call received, in order. */
@@ -28,6 +29,32 @@ export class FakeEngine {
 
     /** How many of the next calls answer 500. */
     public broken = 0;
+
+    /** How many of the next translations answer one item fewer than they were sent. */
+    public short = 0;
+
+    /** How many of the next translations answer their last item blank and counted as broken. */
+    public brokenItems = 0;
+
+    /** How many of the next translations answer 409 `model_not_resident`. */
+    public notResident = 0;
+
+    /** How many of the next translations are refused with this answer. */
+    public refusals = 0;
+
+    /** The answer of a refusal. */
+    public refusal: { status: number; code: string; retryable: boolean } = { status: 400, code: "invalid_request", retryable: false };
+
+    /** How many of the next translations answer only after `hangMs`. */
+    public hangs = 0;
+
+    /** How long a hanging translation takes to answer. */
+    public hangMs = 0;
+
+    /** How many of the next translations send their answer one byte every 100 ms, so that the connection never goes idle. */
+    public trickles = 0;
+
+    private readonly open = new Set<http.ServerResponse>();
 
     private server: http.Server | null = null;
 
@@ -49,6 +76,9 @@ export class FakeEngine {
         this.server = http.createServer((request, response) => {
             const chunks: Buffer[] = [];
 
+            this.open.add(response);
+            response.on("close", () => this.open.delete(response));
+
             request.on("data", (chunk: Buffer) => chunks.push(chunk));
             request.on("end", () => {
                 const text = Buffer.concat(chunks).toString("utf8");
@@ -66,6 +96,8 @@ export class FakeEngine {
      * Stops listening.
      */
     public async stop(): Promise<void> {
+        for (const response of this.open) response.destroy();
+
         await new Promise<void>((resolve) => (this.server ? this.server.close(() => resolve()) : resolve()));
         this.server = null;
     }
@@ -78,6 +110,14 @@ export class FakeEngine {
         this.missing.clear();
         this.busy = 0;
         this.broken = 0;
+        this.short = 0;
+        this.brokenItems = 0;
+        this.notResident = 0;
+        this.refusals = 0;
+        this.refusal = { status: 400, code: "invalid_request", retryable: false };
+        this.hangs = 0;
+        this.hangMs = 0;
+        this.trickles = 0;
     }
 
     /**
@@ -131,9 +171,71 @@ export class FakeEngine {
 
             if (items.some((item) => item.text.includes("BROKEN"))) return send(422, { code: "translation_broken", message: "3 translations in a row came out broken", retryable: false });
 
-            return send(200, { items: items.map((item) => FakeEngine.translated(target, item.text)), route: { model: `opus-mt-${source}-${target}`, score: 0.9 }, broken: 0 });
+            if (this.notResident > 0) {
+                this.notResident -= 1;
+
+                return send(409, { code: "model_not_resident", message: "The model of the route is loading", retryable: true }, { "retry-after": "1" });
+            }
+
+            if (this.refusals > 0) {
+                this.refusals -= 1;
+
+                return send(this.refusal.status, { code: this.refusal.code, message: "The engine refused the call", retryable: this.refusal.retryable });
+            }
+
+            const texts = items.map((item) => FakeEngine.translated(target, item.text));
+            const route = { model: `opus-mt-${source}-${target}`, score: 0.9 };
+
+            if (this.short > 0) {
+                this.short -= 1;
+
+                return send(200, { items: texts.slice(0, -1), route, broken: 0 });
+            }
+
+            if (this.brokenItems > 0) {
+                this.brokenItems -= 1;
+
+                return send(200, { items: [...texts.slice(0, -1), ""], route, broken: 1 });
+            }
+
+            if (this.trickles > 0) {
+                this.trickles -= 1;
+
+                return this.trickle(response, JSON.stringify({ items: texts, route, broken: 0 }));
+            }
+
+            if (this.hangs > 0) {
+                this.hangs -= 1;
+
+                setTimeout(() => {
+                    if (!response.destroyed) send(200, { items: texts, route, broken: 0 });
+                }, this.hangMs);
+
+                return;
+            }
+
+            return send(200, { items: texts, route, broken: 0 });
         }
 
         return send(404, { code: "not_found", message: "No such route" });
+    }
+
+    private trickle(response: http.ServerResponse, data: string): void {
+        let at = 0;
+
+        response.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(data) });
+
+        const timer = setInterval(() => {
+            if (response.destroyed || at >= data.length) {
+                clearInterval(timer);
+
+                if (!response.destroyed) response.end();
+
+                return;
+            }
+
+            response.write(data[at]);
+            at += 1;
+        }, 100);
     }
 }

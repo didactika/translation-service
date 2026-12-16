@@ -34,7 +34,8 @@ describe("the background work", () => {
         const kept = "0d0f4a8e-3c55-4a43-9d57-6f6a1b2c3d4e";
 
         await prisma.processQueue.create({ data: { type: ProcessType.TRANSLATION_PLAN, status: ProcessStatus.COMPLETED, details: { requestUuid: kept }, updatedAt: old } });
-        await prisma.engineCall.create({ data: { operation: "translate", status: "completed", createdAt: old } });
+        await prisma.engineCall.create({ data: { operation: "translate", status: "completed", createdAt: old, updatedAt: old } });
+        await prisma.engineCall.create({ data: { operation: "translate", status: "retrying", createdAt: old } });
         await prisma.auditLog.create({ data: { subject: "key:admin", action: "request_translation", target: "translation", result: "ok", createdAt: old } });
         await prisma.request.create({ data: request(REQUEST_UUID, "COMPLETED", old) });
         await prisma.request.create({ data: request(kept, "COMPLETED", new Date()) });
@@ -43,7 +44,7 @@ describe("the background work", () => {
 
         await drainQueue(app, [ProcessType.RETENTION_CLEANUP]);
 
-        expect(await prisma.engineCall.count()).toBe(0);
+        expect(await prisma.engineCall.findMany({ select: { status: true } })).toEqual([{ status: "retrying" }]);
         expect(await prisma.auditLog.count({ where: { createdAt: old } })).toBe(0);
         expect(await prisma.processQueue.count({ where: { type: ProcessType.TRANSLATION_PLAN } })).toBe(0);
         expect(await prisma.result.count()).toBe(0);

@@ -5,8 +5,11 @@ import { EventStores } from "../events/event-stores";
 import { MessageGuard } from "../events/security/message-guard";
 import ResilientMqLoggingAdapter from "../events/resilient-mq-logging.adapter";
 import { CancelTranslationOrderSchema, TranslateContentOrderSchema } from "../requests/request.schemas";
+import StorableTextUtils from "../../shared/utils/storable-text.utils";
 import { OrderIntake } from "./order-intake";
+import { StorableInbox } from "./storable-inbox";
 import type { z } from "zod";
+import type { CheckedOrderIntakeDetails } from "../../types/orders/order-intake.types";
 import type { OrderIntakeDetails } from "../../types/queue/process-details.types";
 
 /** The orders the service takes, by name; the type of each is `<EVENT_NAMESPACE>.<name>`. */
@@ -75,6 +78,7 @@ export class OrderSubscriberService implements OnApplicationShutdown {
             ignoreUnknownEvents: true,
             middleware: [this.guard.middleware({})],
             ...stores.consumerOptions,
+            store: StorableInbox.over(stores.consumerOptions.store),
             eventsToProcess: this.handlers(namespace),
         });
 
@@ -124,11 +128,38 @@ export class OrderSubscriberService implements OnApplicationShutdown {
      * Records a valid order for the worker, which applies it with others in a
      * batch. The message is acknowledged once the order is stored.
      *
+     * An order that holds a character the database cannot store (NUL, half of
+     * a surrogate pair) is recorded as a copy with those characters replaced
+     * by U+FFFD and with its problem, so that the worker fails its request at
+     * once with `content_invalid` and publishes `translation_failed`. Stored
+     * as it came, it would make the statement that records the whole batch of
+     * the subscriber fail, and every order of that batch with it.
+     *
      * @param name - The order.
      * @param order - The order, validated.
      */
     private async take(name: OrderIntakeDetails["name"], order: { uuid: string }): Promise<void> {
-        await this.intake.accept({ orderUuid: order.uuid, name, order: order as unknown as Record<string, unknown> });
+        await this.intake.accept(OrderSubscriberService.recordOf(name, order as unknown as Record<string, unknown>));
+    }
+
+    /**
+     * What is recorded of an order.
+     *
+     * @param name - The order.
+     * @param order - The order, validated.
+     * @returns The record, with the problem of an order that cannot be stored as it came.
+     */
+    public static recordOf(name: OrderIntakeDetails["name"], order: Record<string, unknown>): CheckedOrderIntakeDetails {
+        const orderUuid = String(order.uuid);
+
+        if (StorableTextUtils.isStorable(order)) return { orderUuid, name, order };
+
+        return {
+            orderUuid,
+            name,
+            order: StorableTextUtils.sanitize(order),
+            problem: { reason_code: "content_invalid", message: "The content holds a character that cannot be stored: NUL (U+0000) or half of a surrogate pair.", retryable: false, attempts: 0 },
+        };
     }
 
     private parse<T extends z.ZodType>(schema: T, event: EventMessage): z.infer<T> {

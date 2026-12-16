@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { EngineCallStatus, type Prisma } from "@prisma/client";
+import { EngineCallStatus, Prisma } from "@prisma/client";
 import { readFileSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
@@ -9,34 +9,43 @@ import { EngineError } from "./engine.error";
 import { EngineGate } from "./engine-gate";
 import type { EngineCapacity, EngineItem, EngineRoute, EngineTranslation, RawAnswer } from "../../types/engine/engine.types";
 
-/** Answers that mean the engine is not there now (a restart, a rollout), not that a call failed. */
-const OUTAGE_STATUSES: ReadonlySet<number> = new Set([502, 503, 504]);
+/**
+ * Answers that mean the engine cannot be used now, not that a call failed:
+ * a gateway that finds no engine (a restart, a rollout), and a token or a path
+ * the engine does not take (a configuration being changed on one side).
+ */
+const OUTAGE_STATUSES: ReadonlySet<number> = new Set([401, 403, 404, 502, 503, 504]);
 
-/** Network failures that mean nothing answered at the address of the engine. */
-const OUTAGE_CODES: ReadonlySet<string> = new Set(["ECONNREFUSED", "ECONNRESET", "EHOSTUNREACH", "ENETUNREACH", "ENOTFOUND", "EAI_AGAIN", "EPIPE"]);
+/** Network failures that mean nothing answered at the address of the engine, or it stopped answering. */
+const OUTAGE_CODES: ReadonlySet<string> = new Set(["ECONNREFUSED", "ECONNRESET", "EHOSTUNREACH", "ENETUNREACH", "ENOTFOUND", "EAI_AGAIN", "EPIPE", "ENGINE_DEADLINE"]);
 
 /** How long a job waits before asking again while the engine does not answer. */
-const OUTAGE_RETRY_MS = 5000;
+export const OUTAGE_RETRY_MS = 5000;
 
 /**
  * The client of the translation engine (`engine/v1`). Every answer that is not
  * a success becomes an {@link EngineError} that says what the job should do.
  *
- * Translations go through an {@link EngineGate} as wide as the slots the engine
- * says it has, read from `/engine/v1/capacity` every
- * `ENGINE_CAPACITY_REFRESH_MS`: they wait here for a free slot instead of being
- * refused. An urgent one (an immediate translation someone waits for through
- * the API) goes ahead of the waiting ones and asks the engine with
- * `X-Engine-Priority: urgent`, so the engine gives it its next free slot.
+ * Translations go through an {@link EngineGate} as wide as this process's
+ * share of the slots of the engine: the slots it says it has, read from
+ * `/engine/v1/capacity` every `ENGINE_CAPACITY_REFRESH_MS`, divided by
+ * `ENGINE_PROCESSES`, the processes that call it (worker replicas and API
+ * replicas). They wait here for a free slot instead of being refused. An
+ * urgent one (an immediate translation someone waits for through the API) goes
+ * ahead of the waiting ones, waits at most `ENGINE_URGENT_WAIT_MS` and asks the
+ * engine with `X-Engine-Priority: urgent`, so the engine gives it its next free
+ * slot.
+ *
+ * Every call has a deadline of `ENGINE_TIMEOUT_MS` from the moment it is sent
+ * to the end of its answer, not only between two packets: an engine that
+ * hangs is an engine that does not answer.
  *
  * Each translation the service means to make has one row in
- * `operations.engine_call`, named by its key: a failed attempt leaves it
- * `retrying` and counts the attempt, a later success turns it `completed`, and
- * it turns `failed` only when nothing will ask for it again. An answer that the
- * engine is full is not written (it is logged once a minute), nor are the
- * calls made while the engine does not answer (no connection, 502, 503, 504)
- * for less than `ENGINE_UNAVAILABLE_GRACE_MS`: meanwhile jobs wait without
- * spending attempts, and the log says when it stopped and came back.
+ * `operations.engine_call`, named by its key. The row is written `started`
+ * before each attempt, counting it, and the attempt writes its outcome only on
+ * a row still `started`: `completed`, or `retrying` when it will be asked again
+ * (`failed` for an immediate translation, which never is). A request that
+ * closes turns its open rows `failed`, so a late attempt changes nothing.
  *
  * It uses `node:http` rather than `fetch` because a large block can take
  * longer than the five minutes `fetch` waits for the headers.
@@ -55,7 +64,9 @@ export class EngineClient {
 
     private readonly capacityRefreshMs: number;
 
-    private readonly outageGraceMs: number;
+    private readonly processes: number;
+
+    private readonly urgentWaitMs: number;
 
     private readonly gate = new EngineGate(1);
 
@@ -65,10 +76,6 @@ export class EngineClient {
 
     private outageSince: number | null = null;
 
-    private busyAnswers = 0;
-
-    private busyReportedAt = Date.now();
-
     public constructor(
         config: ConfigService,
         private readonly prisma: PrismaService,
@@ -77,7 +84,8 @@ export class EngineClient {
         this.timeoutMs = config.getOrThrow<number>("ENGINE_TIMEOUT_MS");
         this.busyRetryMs = config.getOrThrow<number>("ENGINE_BUSY_RETRY_MS");
         this.capacityRefreshMs = config.getOrThrow<number>("ENGINE_CAPACITY_REFRESH_MS");
-        this.outageGraceMs = config.getOrThrow<number>("ENGINE_UNAVAILABLE_GRACE_MS");
+        this.processes = config.getOrThrow<number>("ENGINE_PROCESSES");
+        this.urgentWaitMs = config.getOrThrow<number>("ENGINE_URGENT_WAIT_MS");
 
         const file = config.get<string>("ENGINE_TOKEN_FILE");
 
@@ -94,21 +102,26 @@ export class EngineClient {
      * @param kind - `segments` keeps the times of timed segments; `texts` translates each text on its own.
      * @param items - The items.
      * @param callKey - The key of the call in `engine_call`: {@link EngineCallKeys}.
-     * @param urgent - Someone waits for it through the API: it goes ahead of everything else.
+     * @param urgent - Someone waits for it through the API: it goes ahead of everything else, and waits at most `ENGINE_URGENT_WAIT_MS` for a slot.
      * @returns One translated text per item, the route used and how many came out broken.
      */
     public async translate(source: string, target: string, kind: "texts" | "segments", items: readonly EngineItem[], callKey: string, urgent = false): Promise<EngineTranslation> {
         await this.refreshCapacity();
 
-        return await this.gate.run(async () => await this.call<EngineTranslation>("translate", "POST", "/engine/v1/translate", { source, target, kind, items }, callKey, urgent), urgent);
+        return await this.gate.run(
+            async () => await this.call<EngineTranslation>("translate", "POST", "/engine/v1/translate", { source, target, kind, items }, callKey, urgent),
+            urgent,
+            urgent ? this.urgentWaitMs : undefined,
+        );
     }
 
     /**
-     * How many calls the engine takes at once, as it last said; reads it again
-     * in the background when the last reading is older than
+     * How many calls this process sends to the engine at once: its share of
+     * the slots the engine last said it has; reads them again in the
+     * background when the last reading is older than
      * `ENGINE_CAPACITY_REFRESH_MS`. One until the engine has answered.
      *
-     * @returns The slots of the engine.
+     * @returns The slots this process may use.
      */
     public get slots(): number {
         void this.refreshCapacity();
@@ -126,18 +139,20 @@ export class EngineClient {
     }
 
     /**
-     * Reads the capacity of the engine and its models.
+     * Reads the capacity of the engine and its models, and sizes the share of
+     * this process.
      *
      * @returns The capacity.
      */
     public async capacity(): Promise<EngineCapacity> {
         const capacity = await this.call<EngineCapacity>("capacity", "GET", "/engine/v1/capacity", undefined, null);
+        const share = Math.max(1, Math.floor(capacity.slots / this.processes));
 
         this.capacityReadAt = Date.now();
 
-        if (capacity.slots > 0 && capacity.slots !== this.gate.limit) {
-            this.logger.log(`The engine has ${capacity.slots} slots (${capacity.threads_per_slot} threads each); translations are sent ${capacity.slots} at a time`);
-            this.gate.resize(capacity.slots);
+        if (capacity.slots > 0 && share !== this.gate.limit) {
+            this.logger.log(`The engine has ${capacity.slots} slots (${capacity.threads_per_slot} threads each) shared by ${this.processes} processes; this one sends ${share} at a time`);
+            this.gate.resize(share);
         }
 
         return capacity;
@@ -159,25 +174,11 @@ export class EngineClient {
         await this.capacityReading;
     }
 
-    private noteBusy(): void {
-        this.busyAnswers += 1;
+    private noteOutage(error: EngineError): void {
+        if (this.outageSince !== null) return;
 
-        if (Date.now() - this.busyReportedAt < 60_000) return;
-
-        this.logger.log(`The engine answered full ${this.busyAnswers} times in the last minute; the jobs wait for a slot without spending attempts`);
-        this.busyAnswers = 0;
-        this.busyReportedAt = Date.now();
-    }
-
-    private withinGrace(error: EngineError): boolean {
-        const now = Date.now();
-
-        if (this.outageSince === null) {
-            this.outageSince = now;
-            this.logger.warn(`The engine does not answer (${error.message}); the jobs wait up to ${Math.round(this.outageGraceMs / 1000)} s without spending attempts`);
-        }
-
-        return now - this.outageSince < this.outageGraceMs;
+        this.outageSince = Date.now();
+        this.logger.warn(`The engine cannot be used (${error.code}: ${error.message}); the jobs wait for it without spending attempts`);
     }
 
     private answered(): void {
@@ -195,17 +196,16 @@ export class EngineClient {
 
     private async call<T>(operation: string, method: string, path: string, body: unknown, key: string | null, urgent = false): Promise<T> {
         const started = Date.now();
-        let outage = false;
+
+        if (key) await this.start(key, operation, path);
 
         try {
             const answer = await this.send(method, path, body, urgent);
 
-            outage = OUTAGE_STATUSES.has(answer.status);
-
-            if (!outage) this.answered();
-
             if (answer.status >= 200 && answer.status < 300) {
-                if (key) await this.record(key, operation, path, EngineCallStatus.completed, started, { status: answer.status });
+                this.answered();
+
+                if (key) await this.finish(key, EngineCallStatus.completed, started, { status: answer.status });
 
                 return answer.body as T;
             }
@@ -214,18 +214,14 @@ export class EngineClient {
         } catch (caught) {
             const error = caught instanceof EngineError
                 ? caught
-                : new EngineError("unavailable", "engine_unavailable", caught instanceof Error ? caught.message : String(caught), true);
+                : new EngineError("unavailable", EngineClient.isNetworkFailure(caught) ? "engine_unavailable" : "engine_error", caught instanceof Error ? caught.message : String(caught), true, OUTAGE_RETRY_MS, EngineClient.isNetworkFailure(caught));
 
-            if ((outage || EngineClient.isNetworkFailure(caught)) && this.withinGrace(error)) {
-                throw new EngineError("unavailable", "engine_unavailable", error.message, true, OUTAGE_RETRY_MS, true);
-            }
+            if (error.outage) this.noteOutage(error);
+            else this.answered();
 
-            if (error.kind === "busy") {
-                this.capacityReadAt = 0;
-                this.noteBusy();
-            } else if (key) {
-                await this.record(key, operation, path, key.startsWith("immediate:") ? EngineCallStatus.failed : EngineCallStatus.retrying, started, { code: error.code, kind: error.kind, message: error.message.slice(0, 300) });
-            }
+            if (error.kind === "busy") this.capacityReadAt = 0;
+
+            if (key) await this.finish(key, key.startsWith("immediate:") ? EngineCallStatus.failed : EngineCallStatus.retrying, started, { code: error.code, kind: error.kind, message: error.message.slice(0, 300) });
 
             throw error;
         }
@@ -242,6 +238,7 @@ export class EngineClient {
             return new EngineError("busy", code, message, true, Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : this.busyRetryMs);
         }
 
+        if (OUTAGE_STATUSES.has(answer.status)) return new EngineError("unavailable", answer.status >= 500 ? "engine_unavailable" : code, message, true, OUTAGE_RETRY_MS, true);
         if (answer.status >= 400 && answer.status < 500) return new EngineError("rejected", code, message, body.retryable === true);
 
         return new EngineError("unavailable", code, message, true);
@@ -251,8 +248,18 @@ export class EngineClient {
         const url = new URL(path, this.base);
         const payload = body === undefined ? undefined : Buffer.from(JSON.stringify(body));
         const transport = url.protocol === "https:" ? https : http;
+        const overdue = (): Error => Object.assign(new Error(`The engine did not answer within ${this.timeoutMs} ms`), { code: "ENGINE_DEADLINE" });
 
         return new Promise<RawAnswer>((resolve, reject) => {
+            let deadline: NodeJS.Timeout | null = null;
+            const settle = <A>(done: (value: A) => void) => (value: A): void => {
+                if (deadline) clearTimeout(deadline);
+
+                deadline = null;
+                done(value);
+            };
+            const succeed = settle(resolve);
+            const fail = settle(reject);
             const request = transport.request(url, {
                 method,
                 headers: {
@@ -267,18 +274,17 @@ export class EngineClient {
 
                 response.on("data", (chunk: Buffer) => chunks.push(chunk));
                 response.on("end", () => {
-                    const text = Buffer.concat(chunks).toString("utf8");
-                    const parsed = EngineClient.parse(text);
-
                     const retryAfter = response.headers["retry-after"];
 
-                    resolve({ status: response.statusCode ?? 0, body: parsed, retryAfter: Array.isArray(retryAfter) ? retryAfter[0] : retryAfter });
+                    succeed({ status: response.statusCode ?? 0, body: EngineClient.parse(Buffer.concat(chunks).toString("utf8")), retryAfter: Array.isArray(retryAfter) ? retryAfter[0] : retryAfter });
                 });
-                response.on("error", reject);
+                response.on("error", fail);
+                response.on("aborted", () => fail(overdue()));
             });
 
-            request.on("timeout", () => request.destroy(new Error(`The engine did not answer within ${this.timeoutMs} ms`)));
-            request.on("error", reject);
+            deadline = setTimeout(() => request.destroy(overdue()), this.timeoutMs);
+            request.on("timeout", () => request.destroy(overdue()));
+            request.on("error", fail);
             request.end(payload);
         });
     }
@@ -294,25 +300,50 @@ export class EngineClient {
     }
 
     /**
-     * Writes the outcome of an attempt on the row of its call, creating the
-     * row at the first attempt and counting the others. Awaited, so that the
-     * job that closes a call always finds its row.
+     * Writes that an attempt starts, before it is sent: the row of the call is
+     * created at the first attempt, and later attempts count on it. A row
+     * already `completed` or `failed` (its request closed) is left as it is.
+     *
+     * Raw SQL because the row is created or counted in one statement only
+     * when its status allows it, which an upsert of Prisma cannot condition.
      *
      * @param key - The key of the call.
      * @param operation - `translate`.
      * @param path - The path asked for.
+     */
+    private async start(key: string, operation: string, path: string): Promise<void> {
+        const details = JSON.stringify({ request: { path } });
+
+        try {
+            await this.prisma.$executeRaw(Prisma.sql`
+                INSERT INTO "operations"."engine_call" ("call_key", "operation", "status", "attempts", "details", "created_at", "updated_at")
+                VALUES (${key}, ${operation}, 'started'::"operations"."EngineCallStatus", 1, ${details}::jsonb, now(), now())
+                ON CONFLICT ("call_key") DO UPDATE
+                SET "status" = 'started'::"operations"."EngineCallStatus",
+                    "attempts" = "engine_call"."attempts" + 1,
+                    "details" = EXCLUDED."details",
+                    "updated_at" = now()
+                WHERE "engine_call"."status" IN ('started'::"operations"."EngineCallStatus", 'retrying'::"operations"."EngineCallStatus")`);
+        } catch (error) {
+            this.logger.warn(`Could not write the call to the engine: ${error instanceof Error ? error.message : String(error)}`);
+        }
+    }
+
+    /**
+     * Writes the outcome of an attempt on the row of its call, only while the
+     * row is `started`: a call its request closed meanwhile stays `failed`.
+     * Awaited, so that the job that closes a call always finds its row.
+     *
+     * @param key - The key of the call.
      * @param status - `completed`, `retrying` or, for an immediate translation, `failed`.
      * @param started - When the attempt started.
      * @param result - What came back.
      */
-    private async record(key: string, operation: string, path: string, status: EngineCallStatus, started: number, result: Prisma.InputJsonObject): Promise<void> {
-        const details = { request: { path }, result, durationMs: Date.now() - started };
-
+    private async finish(key: string, status: EngineCallStatus, started: number, result: Prisma.InputJsonObject): Promise<void> {
         try {
-            await this.prisma.engineCall.upsert({
-                where: { callKey: key },
-                create: { callKey: key, operation, status, details },
-                update: { status, details, attempts: { increment: 1 } },
+            await this.prisma.engineCall.updateMany({
+                where: { callKey: key, status: EngineCallStatus.started },
+                data: { status, details: { request: { path: "/engine/v1/translate" }, result, durationMs: Date.now() - started } },
             });
         } catch (error) {
             this.logger.warn(`Could not write the call to the engine: ${error instanceof Error ? error.message : String(error)}`);

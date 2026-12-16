@@ -59,3 +59,42 @@ export async function runTransaction<T>(
         options,
     );
 }
+
+let savepoints = 0;
+
+/**
+ * Runs a callback inside a savepoint of the transaction in progress: when it
+ * throws, only what it wrote is rolled back, the transaction goes on, and the
+ * error is thrown again for the caller to account for. A statement that fails
+ * inside a PostgreSQL transaction aborts the whole of it otherwise, so one bad
+ * item of a batch would undo every other.
+ *
+ * Raw SQL because Prisma has no savepoints of its own.
+ *
+ * @param work - What to run.
+ * @returns What the callback gives.
+ * @throws Error when no transaction is open, or what the callback threw.
+ */
+export async function runSavepoint<T>(work: () => Promise<T>): Promise<T> {
+    const transaction = transactionStorage.getStore();
+
+    if (!transaction) throw new Error("A savepoint needs a transaction in progress");
+
+    savepoints = (savepoints + 1) % 1_000_000;
+
+    const name = `savepoint_${savepoints}`;
+
+    await transaction.$executeRawUnsafe(`SAVEPOINT ${name}`);
+
+    try {
+        const result = await work();
+
+        await transaction.$executeRawUnsafe(`RELEASE SAVEPOINT ${name}`);
+
+        return result;
+    } catch (error) {
+        await transaction.$executeRawUnsafe(`ROLLBACK TO SAVEPOINT ${name}`);
+
+        throw error;
+    }
+}

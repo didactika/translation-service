@@ -42,6 +42,8 @@ export interface TranslationView {
     priority: string;
     source: string;
     status: string;
+    /** What an open request waits for besides its own work: `none`, `engine_capacity` or `engine_unavailable`. */
+    waiting_for: string;
     source_language: string;
     kind: string;
     units: number;

@@ -1,18 +1,20 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { ProcessType, RequestStatus, TargetStatus, type Prisma, type ProcessQueue, type Request } from "@prisma/client";
+import { ProcessType, RequestStatus, TargetStatus, WaitingFor, type Prisma, type ProcessQueue, type Request } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
 import { activeClient, runTransaction } from "../../database/transaction-context";
 import BlockPlanner from "../content/block-planner";
 import ContentUnitsBuilder from "../content/content-units";
 import { EngineClient } from "../engine/engine.client";
-import type { EngineRoute } from "../../types/engine/engine.types";
 import { ProcessQueueService } from "../queue/process-queue.service";
 import { RequestLedger } from "../requests/request-ledger";
 import QueuePriority from "../requests/queue-priority";
 import EngineOutcomes from "./engine-outcomes";
+import type { EngineItem, EngineRoute } from "../../types/engine/engine.types";
 import type { RequestJobDetails } from "../../types/queue/process-details.types";
 import type { ProcessOutcome, ProcessRunner } from "../../types/queue/process-queue.types";
+import type { ClosedReason, JobProgress } from "../../types/translation/job-progress.types";
+import type { EngineWaitPolicy } from "../../types/translation/engine-outcomes.types";
 import type { Content, Unit } from "../../types/translation/translation.types";
 import type { TargetPlan } from "../../types/translation/plan.types";
 
@@ -20,14 +22,17 @@ import type { TargetPlan } from "../../types/translation/plan.types";
  * `TRANSLATION_PLAN`: for every target language and every source language of
  * the content, finds the route of the engine; sets aside what is already in the
  * target language (copied) and what is in a secondary language without a route
- * (left as it is); cuts the rest into blocks of one source language and queues
- * one job per block. A target language with no route from the main language
- * fails at once with `pair_unsupported`; one with nothing to translate goes
- * straight to its assembly.
+ * (left as it is); cuts the rest into blocks of one source language, writes
+ * each block with the items it sends to the engine, and queues one job per
+ * block. A target language with no route from the main language fails at once
+ * with `pair_unsupported`; one with nothing to translate goes straight to its
+ * assembly. While the engine cannot be read, the request says it waits for it.
  */
 @Injectable()
 export class PlanRunner implements ProcessRunner {
     private readonly blockUnits: number;
+
+    private readonly policy: EngineWaitPolicy;
 
     public constructor(
         config: ConfigService,
@@ -37,6 +42,7 @@ export class PlanRunner implements ProcessRunner {
         private readonly queue: ProcessQueueService,
     ) {
         this.blockUnits = config.getOrThrow<number>("BLOCK_UNITS");
+        this.policy = { outageGraceMs: config.getOrThrow<number>("ENGINE_UNAVAILABLE_GRACE_MS"), notResidentLimit: config.getOrThrow<number>("ENGINE_NOT_RESIDENT_LIMIT") };
     }
 
     /**
@@ -46,13 +52,11 @@ export class PlanRunner implements ProcessRunner {
      * @returns How it went.
      */
     public async run(process: ProcessQueue): Promise<ProcessOutcome> {
-        const { requestUuid } = process.details as unknown as RequestJobDetails;
-        const request = await this.prisma.request.findUnique({ where: { uuid: requestUuid }, include: { targets: true } });
+        const details = process.details as unknown as RequestJobDetails;
+        const request = await this.prisma.request.findUnique({ where: { uuid: details.requestUuid }, include: { targets: true } });
 
-        if (!request || !request.content) return { id: process.id, result: "skipped", reason: "the request no longer exists or is closed" };
-        if (request.status !== RequestStatus.QUEUED && request.status !== RequestStatus.PLANNING) {
-            return { id: process.id, result: "skipped", reason: `the request is ${request.status.toLowerCase()}` };
-        }
+        if (!request || !request.content) return this.closed(process, request ? "request_closed" : "request_gone", "the request no longer exists or is closed");
+        if (request.status !== RequestStatus.QUEUED && request.status !== RequestStatus.PLANNING) return this.closed(process, "request_closed", `the request is ${request.status.toLowerCase()}`);
 
         if (request.status === RequestStatus.QUEUED) await this.ledger.move(request.uuid, [RequestStatus.QUEUED], RequestStatus.PLANNING);
 
@@ -61,19 +65,20 @@ export class PlanRunner implements ProcessRunner {
         try {
             routes = (await this.engine.routes()).routes;
         } catch (error) {
-            const verdict = EngineOutcomes.judge(process, error);
+            const verdict = EngineOutcomes.judge(process, error, this.policy);
 
+            if (verdict.action === "wait") await this.ledger.waiting(request.uuid, verdict.waitingFor);
             if (verdict.action !== "fail") return verdict.outcome;
 
             await this.ledger.fail(request.uuid, { reason_code: verdict.code, message: verdict.message, retryable: verdict.retryable, attempts: process.attempts + 1 });
 
-            return { id: process.id, result: "skipped", reason: `the request failed: ${verdict.code}` };
+            return this.closed(process, "request_failed", `the request failed: ${verdict.code}`);
         }
 
         const { units } = ContentUnitsBuilder.of(request.content as unknown as Content, request.sourceLanguage);
         const plans = request.targets.filter((target) => target.status === TargetStatus.PENDING).map((target) => this.planTarget(request, target.language, units, routes));
 
-        return await this.commit(process, request, plans);
+        return await this.commit(process, request, units, plans);
     }
 
     private planTarget(request: Request, language: string, units: readonly Unit[], routes: readonly EngineRoute[]): TargetPlan {
@@ -94,10 +99,18 @@ export class PlanRunner implements ProcessRunner {
         };
     }
 
-    private async commit(process: ProcessQueue, request: Request, plans: readonly TargetPlan[]): Promise<ProcessOutcome> {
+    private async commit(process: ProcessQueue, request: Request, units: readonly Unit[], plans: readonly TargetPlan[]): Promise<ProcessOutcome> {
         const priority = QueuePriority.of(request);
+        const timed = request.kind === "segments";
+        const itemOf = (position: number): EngineItem => {
+            const unit = units[position]!;
+
+            return timed ? { start_ms: unit.start_ms!, end_ms: unit.end_ms!, text: unit.text } : { text: unit.text };
+        };
         const planned = await runTransaction(async () => {
-            const moved = await this.ledger.move(request.uuid, [RequestStatus.PLANNING], RequestStatus.TRANSLATING);
+            await this.ledger.lock(request.uuid);
+
+            const moved = await this.ledger.move(request.uuid, [RequestStatus.PLANNING], RequestStatus.TRANSLATING, { waitingFor: WaitingFor.none });
 
             if (!moved) return false;
 
@@ -107,7 +120,7 @@ export class PlanRunner implements ProcessRunner {
                 await activeClient().target.update({
                     where: { requestUuid_language: { requestUuid: request.uuid, language: plan.language } },
                     data: {
-                        status: TargetStatus.TRANSLATING,
+                        status: plan.blocks.length > 0 ? TargetStatus.TRANSLATING : TargetStatus.ASSEMBLING,
                         blocksTotal: plan.blocks.length,
                         blocksDone: 0,
                         copied: plan.copied,
@@ -122,6 +135,7 @@ export class PlanRunner implements ProcessRunner {
                         index: block.index,
                         source: block.source,
                         units: block.units as unknown as Prisma.InputJsonValue,
+                        items: block.units.map(itemOf) as unknown as Prisma.InputJsonValue,
                     })),
                 });
 
@@ -144,8 +158,14 @@ export class PlanRunner implements ProcessRunner {
             return true;
         });
 
-        if (!planned) return { id: process.id, result: "skipped", reason: "the request was canceled while it was planned" };
+        if (!planned) return this.closed(process, "request_closed", "the request was closed while it was planned");
 
         return { id: process.id, result: "succeeded", reason: plans.map((plan) => `${plan.language}: ${plan.unsupported ? "unsupported" : `${plan.blocks.length} blocks`}`).join(", ") };
+    }
+
+    private closed(process: ProcessQueue, closedReason: ClosedReason, reason: string): ProcessOutcome {
+        const details: RequestJobDetails & JobProgress = { ...(process.details as unknown as RequestJobDetails), closedReason };
+
+        return { id: process.id, result: "skipped", reason, newDetails: EngineOutcomes.details(details) };
     }
 }

@@ -1,10 +1,21 @@
+/// Where a request is. `COMPLETED`: every target language is done; `PARTIALLY_COMPLETED`: at least one is done and at least one failed; `FAILED`: none is done, and `failure` says why.
 enum RequestStatus {
   QUEUED
   PLANNING
   TRANSLATING
   COMPLETED
+  PARTIALLY_COMPLETED
   FAILED
   CANCELED
+
+  @@schema("translation")
+}
+
+/// What an open request waits for besides its own work: nothing, a free slot of the engine, or an engine that does not answer.
+enum WaitingFor {
+  none
+  engine_capacity
+  engine_unavailable
 
   @@schema("translation")
 }
@@ -43,9 +54,13 @@ enum ContentKind {
   @@schema("translation")
 }
 
+/// Where a block is: waiting for its turn, in the engine, translated, or closed with its target language.
 enum BlockStatus {
   PENDING
+  TRANSLATING
   DONE
+  FAILED
+  CANCELED
 
   @@schema("translation")
 }
@@ -63,6 +78,7 @@ model Request {
   unitCount      Int             @default(0) @map("unit_count")
   characters     Int             @default(0)
   status         RequestStatus
+  waitingFor     WaitingFor      @default(none) @map("waiting_for")
   history        Json
   failure        Json?
   startedAt      DateTime?       @map("started_at") @db.Timestamptz(3)
@@ -109,6 +125,8 @@ model Block {
   index        Int
   source       String      @db.VarChar(16)
   units        Json
+  /// The items sent to the engine, written by the plan so that the job of the block reads nothing else of the content; erased once the block is closed.
+  items        Json?
   status       BlockStatus @default(PENDING)
   translations Json?
   route        Json?

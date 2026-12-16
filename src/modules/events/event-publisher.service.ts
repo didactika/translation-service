@@ -2,6 +2,7 @@ import { Injectable, Logger, type OnApplicationShutdown } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { ResilientEventPublisher } from "@resilientmq/core";
 import { EventStores } from "./event-stores";
+import { OutboxAbandonment } from "./outbox-abandonment";
 import { OutboxSettlement } from "./outbox-settlement";
 import ResilientMqLoggingAdapter from "./resilient-mq-logging.adapter";
 
@@ -9,7 +10,8 @@ import ResilientMqLoggingAdapter from "./resilient-mq-logging.adapter";
  * Sends the facts of the outbox to the broker, in batches, with the delivery
  * guarantees of the messaging library: claim with a lease, retries with backoff
  * and a fencing token so that two replicas never publish the same row twice.
- * A fact nobody listens to is settled as published; see {@link OutboxSettlement}.
+ * A fact nobody listens to is settled as published, and an order nobody takes
+ * is given up on after `OUTBOX_ORDER_MAX_AGE_MS`; see {@link OutboxSettlement}.
  */
 @Injectable()
 export class EventPublisherService implements OnApplicationShutdown {
@@ -20,6 +22,7 @@ export class EventPublisherService implements OnApplicationShutdown {
     public constructor(
         private readonly config: ConfigService,
         private readonly stores: EventStores,
+        private readonly abandonment: OutboxAbandonment,
     ) {}
 
     /**
@@ -47,6 +50,8 @@ export class EventPublisherService implements OnApplicationShutdown {
             store: OutboxSettlement.over(stores.publisherOptions.store, {
                 namespace: this.config.getOrThrow<string>("EVENT_NAMESPACE"),
                 orderRetryMs: this.config.getOrThrow<number>("OUTBOX_ORDER_RETRY_MS"),
+                orderMaxAgeMs: this.config.getOrThrow<number>("OUTBOX_ORDER_MAX_AGE_MS"),
+                abandon: async (request) => await this.abandonment.abandon(request),
             }),
             instantPublish: false,
             pendingEventsCheckIntervalMs: this.config.getOrThrow<number>("PUBLISH_INTERVAL_MS"),

@@ -5,17 +5,20 @@ import { PrismaService } from "../../database/prisma.service";
 import { activeClient, runTransaction } from "../../database/transaction-context";
 import EngineCallKeys from "../engine/engine-call-keys";
 import { EngineClient } from "../engine/engine.client";
-import { EventOutbox } from "../events/event-outbox";
 import { ProcessQueueService } from "../queue/process-queue.service";
 import { RoutedWorker } from "../queue/routed.worker";
+import { JobFailureNotice } from "../requests/job-failure-notice";
 import { OrderIntakeRunner } from "../requests/order-intake.runner";
 import { RequestLedger } from "../requests/request-ledger";
 import { AssemblyRunner } from "../translation/assembly.runner";
 import { BlockRunner } from "../translation/block.runner";
 import { PlanRunner } from "../translation/plan.runner";
 import { RetentionRunner } from "./runners/retention.runner";
+import type { CheckedOrderIntakeDetails } from "../../types/orders/order-intake.types";
 import type { BlockJobDetails, RetentionCleanupDetails } from "../../types/queue/process-details.types";
 import type { ProcessRoutes, ProcessUpdate } from "../../types/queue/process-queue.types";
+import type { FailureBody } from "../../types/events/event.types";
+import type { JobProgress } from "../../types/translation/job-progress.types";
 
 const RETENTION_TARGETS: readonly RetentionCleanupDetails["target"][] = [
     "finished_job",
@@ -42,7 +45,12 @@ const TARGET_JOBS: ReadonlySet<ProcessType> = new Set([ProcessType.TRANSLATION_B
  *
  * A job that ends in FAILED publishes `notification_generated` in the same
  * transaction that records the failure, and fails what it belongs to: a block
- * or an assembly fails its target language, a plan fails the whole request.
+ * or an assembly fails its target language, a plan fails the whole request,
+ * an order becomes a failed request. A job of a translation that ends SKIPPED
+ * without saying why (`details.closedReason`) was given up on by the worker
+ * after waiting as long as it allows, for an engine that never came back: it
+ * fails what it belongs to with `engine_unavailable` in the same way, so
+ * that no target language is left open with nothing to finish it.
  */
 @Injectable()
 export class ServiceWorker extends RoutedWorker {
@@ -61,10 +69,10 @@ export class ServiceWorker extends RoutedWorker {
     public constructor(
         queue: ProcessQueueService,
         private readonly config: ConfigService,
-        private readonly outbox: EventOutbox,
+        private readonly notice: JobFailureNotice,
         private readonly ledger: RequestLedger,
         private readonly prisma: PrismaService,
-        intake: OrderIntakeRunner,
+        private readonly intake: OrderIntakeRunner,
         plan: PlanRunner,
         block: BlockRunner,
         assembly: AssemblyRunner,
@@ -88,60 +96,56 @@ export class ServiceWorker extends RoutedWorker {
     }
 
     /**
-     * Writes the result of a job; a job that ran out of attempts also fails its
-     * request and raises an alert, all in one transaction.
+     * Writes the result of a job; a job that ran out of attempts, or that the
+     * worker gave up waiting on, also fails what it belongs to and raises an
+     * alert, all in one transaction.
      *
      * @param process - The job.
      * @param update - What to write.
      */
     protected override async saveResult(process: ProcessQueue, update: ProcessUpdate): Promise<void> {
-        if (update.status !== ProcessStatus.FAILED) {
+        const details = (update.details ?? process.details) as unknown as Partial<BlockJobDetails> & JobProgress;
+        const gaveUp = update.status === ProcessStatus.SKIPPED && details.closedReason === undefined && (TARGET_JOBS.has(process.type) || process.type === ProcessType.TRANSLATION_PLAN);
+
+        if (update.status !== ProcessStatus.FAILED && !gaveUp) {
             await super.saveResult(process, update);
 
             return;
         }
 
-        const details = (update.details ?? process.details) as unknown as Partial<BlockJobDetails>;
-        const failure = {
-            reason_code: details.failureCode ?? "retries_exhausted",
-            message: "The translation could not be completed after several attempts.",
-            retryable: true,
-            attempts: update.attempts,
-        };
+        if (process.type === ProcessType.ORDER_INTAKE) {
+            await runTransaction(async () => {
+                await super.saveResult(process, update);
+                await this.intake.giveUp(details as unknown as CheckedOrderIntakeDetails, update.attempts);
+            });
+
+            return;
+        }
+
+        const failure: FailureBody = gaveUp
+            ? { reason_code: "engine_unavailable", message: "The engine did not come back while the job waited for it.", retryable: true, attempts: update.attempts }
+            : { reason_code: details.failureCode ?? "retries_exhausted", message: "The translation could not be completed after several attempts.", retryable: details.failureCode !== "translation_broken", attempts: update.attempts };
 
         await runTransaction(async () => {
             await super.saveResult(process, update);
 
             const callKey = EngineCallKeys.ofJob(process);
 
-            if (callKey) await activeClient().engineCall.updateMany({ where: { callKey, status: EngineCallStatus.retrying }, data: { status: EngineCallStatus.failed } });
+            if (callKey) await activeClient().engineCall.updateMany({ where: { callKey, status: { in: [EngineCallStatus.started, EngineCallStatus.retrying] } }, data: { status: EngineCallStatus.failed } });
 
             if (details.requestUuid && TARGET_JOBS.has(process.type) && details.language) {
-                const request = await this.prisma.request.findUnique({ where: { uuid: details.requestUuid } });
+                const request = await this.prisma.request.findUnique({ where: { uuid: details.requestUuid }, select: { uuid: true, reference: true } });
 
                 if (request) await this.ledger.failTarget(request, details.language, failure);
             } else if (details.requestUuid && process.type === ProcessType.TRANSLATION_PLAN) {
                 await this.ledger.fail(details.requestUuid, failure);
             }
 
-            await this.outbox.record([{
-                name: "notification_generated",
-                body: {
-                    notification: {
-                        kind: "translation_job_failed",
-                        severity: "error",
-                        details_version: 1,
-                        details: {
-                            job_type: process.type,
-                            ...(details.requestUuid ? { request_uuid: details.requestUuid } : {}),
-                            ...(details.language ? { target_language: details.language } : {}),
-                            ...(typeof details.index === "number" ? { block: details.index } : {}),
-                            reason_code: failure.reason_code,
-                            attempts: update.attempts,
-                        },
-                    },
-                },
-            }]);
+            await this.notice.record(process.type, {
+                ...(details.requestUuid ? { request_uuid: details.requestUuid } : {}),
+                ...(details.language ? { target_language: details.language } : {}),
+                ...(typeof details.index === "number" ? { block: details.index } : {}),
+            }, failure.reason_code, update.attempts);
         });
     }
 

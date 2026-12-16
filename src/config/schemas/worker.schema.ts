@@ -12,6 +12,7 @@ export const WorkerEnvironmentSchema: EnvironmentSection = {
         WORKER_MAX_ATTEMPTS: EnvironmentValues.integer(10, 1, 50),
         WORKER_CONCURRENCY: EnvironmentValues.integer(0, 0, 256),
         WORKER_PLAN_CONCURRENCY: EnvironmentValues.integer(2, 1, 64),
+        BLOCK_BROKEN_RETRIES: EnvironmentValues.integer(2, 0, 20),
         RETENTION_INTERVAL_MS: EnvironmentValues.integer(3_600_000, 1000),
         RETENTION_FINISHED_JOB_DAYS: EnvironmentValues.integer(7, 1),
         RETENTION_FAILED_JOB_DAYS: EnvironmentValues.integer(30, 1),
