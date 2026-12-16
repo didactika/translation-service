@@ -108,6 +108,8 @@ paths:
                     status: 409
                     detail: Another requester already used this request.uuid.
                     code: request_uuid_taken
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '422': { $ref: '#/components/responses/TooLarge' }
         '429': { $ref: '#/components/responses/RateLimited' }
     get:
@@ -188,10 +190,10 @@ paths:
                         created_at: '2026-12-11T09:00:01.000Z'
                         started_at: '2026-12-11T09:00:01.400Z'
                         finished_at: null
-                    pagination: { page: 1, limit: 1, hasNext: true, hasPrev: false, nextCursor: eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMS4wMDBaIn0 }
+                    pagination: { page: 1, limit: 1, hasNext: true, hasPrev: false, nextCursor: eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMS4wMDBaIiwidXVpZCI6IjBkMGY0YThlLTNjNTUtNGE0My05ZDU3LTZmNmExYjJjM2Q0ZSJ9 }
                     _links:
                       self: { href: 'https://translation.example.org/v1/translations?cursor=&limit=1' }
-                      next: { href: 'https://translation.example.org/v1/translations?cursor=eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMS4wMDBaIn0&limit=1' }
+                      next: { href: 'https://translation.example.org/v1/translations?cursor=eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMS4wMDBaIiwidXVpZCI6IjBkMGY0YThlLTNjNTUtNGE0My05ZDU3LTZmNmExYjJjM2Q0ZSJ9&limit=1' }
         '400': { $ref: '#/components/responses/Invalid' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -401,6 +403,8 @@ paths:
         '400': { $ref: '#/components/responses/Invalid' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '422':
           description: Too much to translate at once, or no route for the pair.
           content:
@@ -886,8 +890,34 @@ components:
                 status: 422
                 detail: The content has 60000 pieces to translate; at most 50000.
                 code: content_too_large
+    PayloadTooLarge:
+      description: The body is larger than `BODY_LIMIT_BYTES`.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            tooLarge:
+              value:
+                type: 'https://translation.example.org/problems/payload-too-large'
+                title: Payload too large
+                status: 413
+                detail: Request body is too large
+                code: payload_too_large
+    UnsupportedMediaType:
+      description: The body is not sent as `application/json`.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            notJson:
+              value:
+                type: 'https://translation.example.org/problems/unsupported-media-type'
+                title: Unsupported media type
+                status: 415
+                detail: Unsupported Media Type
+                code: unsupported_media_type
     RateLimited:
-      description: Too many requests from this identity or address.
+      description: Too many requests from this identity, or from this address for a call without a valid credential.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -973,12 +1003,15 @@ components:
     TextItem:
       type: object
       required: [text]
+      additionalProperties: false
       properties:
         text: { type: string }
         language: { $ref: '#/components/schemas/LanguageCode' }
     SegmentItem:
       type: object
       required: [start_ms, end_ms, text]
+      additionalProperties: false
+      description: '`end_ms` is never before `start_ms`.'
       properties:
         start_ms: { type: integer, minimum: 0 }
         end_ms: { type: integer, minimum: 0 }

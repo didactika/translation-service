@@ -168,6 +168,31 @@ describe("the orders", () => {
         expect(dead.messageCount).toBe(0);
     });
 
+    it("records once and acknowledges a message whose payload or id holds NUL or half of a surrogate pair, without ever putting it back", async () => {
+        const prisma = app.get(PrismaService);
+        const requestUuid = randomUUID();
+        const type = `${NAMESPACE}.translate_content`;
+        const poisoned = order(requestUuid, { type: "texts", items: ["Hola\u0000", "\ud800"] });
+        const offSchemaId = `example-\u0000-${randomUUID()}`;
+
+        channel.publish(EXCHANGE, type, Buffer.from(JSON.stringify(poisoned)), { type, messageId: poisoned.uuid, contentType: "application/json", persistent: true });
+        channel.publish(EXCHANGE, type, Buffer.from(JSON.stringify({ uuid: "not-a-uuid", ["k\u0000"]: "\udc00" })), { type, messageId: offSchemaId, contentType: "application/json", persistent: true });
+        await applied(async () => (await prisma.request.count({ where: { uuid: requestUuid } })) === 1);
+        await until(async () => (await prisma.resilientMqInboxEvent.count()) === 2 && (await channel.checkQueue(queue)).messageCount === 0 && (await channel.checkQueue(`${queue}-retry-queue`)).messageCount === 0);
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+
+        const rows = await prisma.resilientMqInboxEvent.findMany({ select: { messageId: true, status: true, attempt: true, payloadJson: true }, orderBy: { createdAt: "asc" } });
+
+        const recorded = new Map(rows.map((row) => [row.messageId, row]));
+
+        expect(rows.map((row) => row.attempt)).toEqual([1, 1]);
+        expect([...recorded.keys()].sort()).toEqual([poisoned.uuid, offSchemaId.replace("\u0000", "\ufffd")].sort());
+        expect(rows.every((row) => row.status !== "PROCESSING" && row.status !== "RETRY")).toBe(true);
+        expect(JSON.stringify(recorded.get(poisoned.uuid)!.payloadJson)).toContain("Hola\ufffd");
+        expect((await prisma.request.findUniqueOrThrow({ where: { uuid: requestUuid } })).status).toBe("FAILED");
+        expect((await channel.checkQueue(`${queue}-dead-letter-queue`)).messageCount).toBe(0);
+    });
+
     const intakeJob = async (requestUuid: string, status: ProcessStatus = ProcessStatus.PENDING, attempts = 0): Promise<ProcessQueue> => {
         const message = order(requestUuid);
 

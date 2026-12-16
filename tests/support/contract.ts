@@ -3,11 +3,15 @@ import addFormats from "ajv-formats";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { parse } from "yaml";
+import ClosedSchemas from "./closed-schemas";
 import type { Json } from "./types/common.types";
 import type { RecordedAnswer } from "./types/contract.types";
 
 /**
- * The OpenAPI contract of the repository, with a validator per answer.
+ * The OpenAPI contract of the repository, with a validator per answer. Its
+ * object schemas are closed, so that a field the contract does not describe
+ * fails the check, and an answer must come in a content type the contract
+ * lists for its status.
  */
 export class OpenApiContract {
     public readonly document: Json;
@@ -20,7 +24,7 @@ export class OpenApiContract {
         this.document = parse(readFileSync(file, "utf8")) as Json;
         this.ajv = new Ajv2020({ strict: false, allErrors: true });
         addFormats(this.ajv);
-        this.ajv.addSchema({ $id: "contract", components: (this.document.components as Json | undefined) ?? {} });
+        this.ajv.addSchema({ $id: "contract", components: ClosedSchemas.of((this.document.components as Json | undefined) ?? {}) });
     }
 
     /**
@@ -53,9 +57,13 @@ export class OpenApiContract {
 
         const content = response.content as Record<string, { schema?: Json }> | undefined;
 
-        if (!content || answer.body === null || answer.body === "") return [];
+        if (!content) return answer.body === null || answer.body === "" ? [] : [`${answer.method} ${answer.route} ${answer.status} has a body the contract does not describe`];
 
-        const type = Object.keys(content).find((one) => answer.contentType.includes(one)) ?? Object.keys(content)[0]!;
+        const type = Object.keys(content).find((one) => answer.contentType.split(";")[0]!.trim() === one);
+
+        if (!type) return [`${answer.method} ${answer.route} ${answer.status} answers ${answer.contentType}, which the contract does not list`];
+        if (answer.body === null || answer.body === "") return [];
+
         const schema = content[type]?.schema;
 
         if (!schema || !type.includes("json")) return [];
@@ -64,7 +72,7 @@ export class OpenApiContract {
         let validate = this.validators.get(key);
 
         if (!validate) {
-            validate = this.ajv.compile(this.rewrite(schema) as Json);
+            validate = this.ajv.compile(this.rewrite(ClosedSchemas.of(schema)) as Json);
             this.validators.set(key, validate);
         }
 

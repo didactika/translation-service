@@ -17,7 +17,7 @@ La API HTTP es la versión 1, bajo `/v1`, más dos rutas de estado de salud. El 
 | Códigos de idioma | Dos o tres letras minúsculas, ISO 639-1 cuando existe, con una región opcional: `es`, `pt-br` |
 | Listas | HAL, como las escribe @didactika/prisma-autoread: `page`, `limit` o `cursor` de entrada; `data`, `pagination` y `_links` de salida |
 | Errores | `application/problem+json` con un `code` estable; véase [Errores](page:reference/errors) |
-| Límites | `RATE_LIMIT_PER_MINUTE` llamadas por identidad; por encima, `429 rate_limited` |
+| Límites | `RATE_LIMIT_PER_MINUTE` llamadas por identidad, sumando todas las rutas; por encima, `429 rate_limited`. Las rutas de estado de salud no cuentan |
 | Cabeceras de todas las respuestas | `cache-control: no-store`, `x-content-type-options: nosniff`, `referrer-policy: no-referrer` y una `content-security-policy` restrictiva |
 
 ## Traducciones
@@ -50,7 +50,7 @@ El mismo cuerpo que la orden `translate_content`, sin su sobre.
 | `201` | La solicitud se ha guardado y puesto en cola. El cuerpo es la traducción, en el estado `queued` |
 | `200` | El `request.uuid` ya existía: el cuerpo es esa traducción tal como está, y no se ha creado trabajo nuevo |
 | `400 invalid_request` | El cuerpo no cumple el contrato |
-| `409 request_uuid_taken` | Otro solicitante ya ha usado este `request.uuid` |
+| `409 request_uuid_taken` | Otro solicitante ya ha usado este `request.uuid`, también cuando quien llama tiene `translations:read_all` |
 | `422 content_too_large` | Se supera `MAX_TARGETS`, `MAX_UNITS`, `MAX_CHARACTERS` o `UNIT_MAX_CHARACTERS`; no se guarda nada |
 
 ### `GET /v1/translations`
@@ -71,7 +71,7 @@ Responde `200` con la traducción, o `404 not_found`. Sus campos se describen en
 
 ### `DELETE /v1/translations/{uuid}`
 
-Responde `202` con la traducción en el estado `canceled`. Se cancelan los idiomas abiertos, se retiran los trabajos aún en cola y se borran el contenido, los textos de los bloques y todos los resultados. Una traducción que ya ha terminado (`completed`, `partially_completed`, `failed` o `canceled`) recibe `202` tal como está, sin cambios y con sus resultados. `404 not_found` cuando no existe o no es suya.
+Responde `202` con la traducción en el estado `canceled`. Se cancelan los idiomas abiertos, se retiran los trabajos aún en cola, su plan incluido, y se borran el contenido, los textos de los bloques y todos los resultados. Una traducción que ya ha terminado (`completed`, `partially_completed`, `failed` o `canceled`) recibe `202` tal como está, sin cambios y con sus resultados. `404 not_found` cuando no existe o no es suya, también con `translations:read_all`, que lee las traducciones de otros pero nunca las cancela.
 
 ### `GET /v1/translations/{uuid}/targets/{language}/result`
 
@@ -84,7 +84,7 @@ Responde `202` con la traducción en el estado `canceled`. Se cancelan los idiom
 | `200` | El resultado: JSON, WebVTT (`text/vtt`), SubRip (`application/x-subrip`), texto plano o el documento con su propio tipo de contenido |
 | `404 not_found` | La traducción o el idioma no existen, o la traducción no es suya |
 | `409 result_not_ready` | El idioma no está `done` |
-| `410 result_expired` | El resultado superó `RESULT_RETENTION_HOURS` y se ha borrado |
+| `410 result_expired` | El resultado superó `RESULT_RETENTION_HOURS`: desde su `expires_at`, aunque aún no se haya borrado |
 | `410 result_canceled` | La traducción se canceló antes de terminar |
 | `410 result_failed` | Este idioma ha fallado y no tiene resultado |
 | `422 format_unsupported` | `vtt` o `srt` para textos sueltos o un documento |
@@ -148,9 +148,10 @@ Véase [Operación](page:guides/operations).
 
 | Respuesta | Cuándo |
 |---|---|
-| `400 invalid_request` | Un cuerpo, una ruta o una consulta no cumple el contrato; `detail` da el primer problema |
+| `400 invalid_request` | Un cuerpo, una ruta o una consulta no cumple el contrato, un parámetro de consulta que la ruta no admite o un `cursor` que el servicio no escribió; `detail` da el primer problema |
 | `401 unauthorized` | No hay una credencial válida |
 | `403 insufficient_scope` | A la credencial le falta el ámbito de la ruta |
-| `413` | El cuerpo supera `BODY_LIMIT_BYTES` |
-| `429 rate_limited` | Demasiadas llamadas desde esta identidad o dirección |
+| `413 payload_too_large` | El cuerpo supera `BODY_LIMIT_BYTES` |
+| `415 unsupported_media_type` | El cuerpo no se envía como `application/json` |
+| `429 rate_limited` | Demasiadas llamadas desde esta identidad, o demasiadas autenticaciones fallidas desde esta dirección |
 | `500 internal_error` | Un error inesperado; se escribe en el registro de la API |

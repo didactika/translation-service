@@ -41,7 +41,8 @@ export class OperationsController {
     }
 
     /**
-     * The process is up.
+     * The process is up. Public, so never counted by the limit of requests:
+     * a probe that shares its address with busy callers never reads a `429`.
      *
      * @returns Always ok.
      */
@@ -52,7 +53,8 @@ export class OperationsController {
     }
 
     /**
-     * The process can serve: its database answers.
+     * The process can serve: its database answers. Public, so never counted
+     * by the limit of requests, like `/health/live`.
      *
      * @param reply - The reply.
      */

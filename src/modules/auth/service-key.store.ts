@@ -28,7 +28,8 @@ const CACHE_LIMIT = 10_000;
  * Checking an Argon2id fingerprint costs tens of milliseconds on purpose. A key
  * that passed is remembered for a minute by the SHA-256 of the whole key, so a
  * busy client does not pay that on every call; a revoked key stops working at
- * most a minute later.
+ * most a minute later, and a key that reaches its expiry stops working then,
+ * remembered or not.
  */
 @Injectable()
 export class ServiceKeyStore {
@@ -84,7 +85,7 @@ export class ServiceKeyStore {
 
         if (this.passed.size >= CACHE_LIMIT) this.passed.clear();
 
-        this.passed.set(fingerprint, { identity, until: Date.now() + CACHE_SECONDS * 1000 });
+        this.passed.set(fingerprint, { identity, until: Math.min(Date.now() + CACHE_SECONDS * 1000, entry.expires_at ? Date.parse(entry.expires_at) : Number.POSITIVE_INFINITY) });
 
         return identity;
     }

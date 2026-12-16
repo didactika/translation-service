@@ -49,7 +49,7 @@ Cada proceso fija `RUNTIME_NAME` por sí mismo al arrancar, como `api`, `worker`
 |---|---|---|---|---|
 | `PUBLIC_BASE_URL` | Obligatoria | `api` | Una dirección `http://` o `https://` | La dirección a la que llegan los clientes al servicio. Construye el `type` de cada error, como `https://translation.example.org/problems/not-found` |
 | `APP_PORT` | `3000` | `api` | 1 a 65535 | Puerto en el que escucha la API |
-| `RATE_LIMIT_PER_MINUTE` | `600` | `api` | Número entero, como mínimo 1 | Peticiones por minuto permitidas a una identidad, o a una dirección en las llamadas sin credencial. Por encima, la API responde `429 rate_limited` |
+| `RATE_LIMIT_PER_MINUTE` | `600` | `api` | Número entero, como mínimo 1 | Peticiones por minuto permitidas a una identidad, sumando todas las rutas, y autenticaciones fallidas por minuto permitidas a una dirección. Las rutas de estado de salud no cuentan. Por encima, la API responde `429 rate_limited` |
 | `BODY_LIMIT_BYTES` | `16777216` | `api` | Número entero, como mínimo 1024 | Cuerpo de petición más grande, 16 MiB por defecto. Súbalo solo para documentos que no quepan |
 | `TRUST_PROXY` | `false` | `api` | `true`, `false` | Leer la dirección del cliente de las cabeceras que añade un proxy inverso. Fíjela en `true` solo cuando la API esté detrás de un proxy que usted controle; de lo contrario, quienes llaman podrían falsificar su dirección |
 | `CORS_ORIGINS` | Vacío | `api` | Orígenes separados por comas | Orígenes web cuyas páginas pueden llamar a la API desde un navegador. Vacío mantiene ese acceso desactivado |

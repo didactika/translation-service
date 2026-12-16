@@ -149,7 +149,7 @@ It needs `translations:write`. The answer is `202 Accepted` with the translation
 
 What a cancellation does:
 
-- the languages still open move to `canceled`, and the blocks still queued are withdrawn and never translated;
+- the languages still open move to `canceled`, and its plan and the blocks still queued are withdrawn and never run;
 - the content, the texts of the blocks and every result of the request are deleted at once, also those of languages that were already done;
 - the event `translation_canceled` is published.
 

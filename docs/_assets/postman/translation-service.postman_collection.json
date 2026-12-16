@@ -318,6 +318,90 @@
               "body": "{\n  \"type\": \"https://translation.example.org/problems/request-uuid-taken\",\n  \"title\": \"Conflict\",\n  \"status\": 409,\n  \"detail\": \"Another requester already used this request.uuid.\",\n  \"code\": \"request_uuid_taken\"\n}"
             },
             {
+              "name": "413 tooLarge",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations"
+                  ]
+                },
+                "description": "The same body as the order `translate_content`, without its envelope. Stores the request and queues its plan in one transaction. A repeated `request.uuid` answers `200` with the request that already exists and creates no new work; one used by another requester answers `409`.\n\nScope: translations:write.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"request\": {\n    \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n    \"reference\": \"course-2026/unit-01\",\n    \"priority\": \"normal\"\n  },\n  \"source_language\": \"es\",\n  \"target_languages\": [\n    \"en\",\n    \"fr\"\n  ],\n  \"content\": {\n    \"type\": \"segments\",\n    \"items\": [\n      {\n        \"start_ms\": 1200,\n        \"end_ms\": 4380,\n        \"text\": \"Bienvenidos a la primera sesión del curso.\"\n      },\n      {\n        \"start_ms\": 8400,\n        \"end_ms\": 11900,\n        \"text\": \"Let us start with the reading list.\",\n        \"language\": \"en\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Content Too Large",
+              "code": 413,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/payload-too-large\",\n  \"title\": \"Payload too large\",\n  \"status\": 413,\n  \"detail\": \"Request body is too large\",\n  \"code\": \"payload_too_large\"\n}"
+            },
+            {
+              "name": "415 notJson",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translations"
+                  ]
+                },
+                "description": "The same body as the order `translate_content`, without its envelope. Stores the request and queues its plan in one transaction. A repeated `request.uuid` answers `200` with the request that already exists and creates no new work; one used by another requester answers `409`.\n\nScope: translations:write.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"request\": {\n    \"uuid\": \"5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11\",\n    \"reference\": \"course-2026/unit-01\",\n    \"priority\": \"normal\"\n  },\n  \"source_language\": \"es\",\n  \"target_languages\": [\n    \"en\",\n    \"fr\"\n  ],\n  \"content\": {\n    \"type\": \"segments\",\n    \"items\": [\n      {\n        \"start_ms\": 1200,\n        \"end_ms\": 4380,\n        \"text\": \"Bienvenidos a la primera sesión del curso.\"\n      },\n      {\n        \"start_ms\": 8400,\n        \"end_ms\": 11900,\n        \"text\": \"Let us start with the reading list.\",\n        \"language\": \"en\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unsupported Media Type",
+              "code": 415,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/unsupported-media-type\",\n  \"title\": \"Unsupported media type\",\n  \"status\": 415,\n  \"detail\": \"Unsupported Media Type\",\n  \"code\": \"unsupported_media_type\"\n}"
+            },
+            {
               "name": "422 invalid",
               "originalRequest": {
                 "method": "POST",
@@ -679,7 +763,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"data\": [\n    {\n      \"uuid\": \"0d0f4a8e-3c55-4a43-9d57-6f6a1b2c3d4e\",\n      \"reference\": \"example-100005\",\n      \"priority\": \"normal\",\n      \"source\": \"order\",\n      \"status\": \"translating\",\n      \"waiting_for\": \"engine_capacity\",\n      \"source_language\": \"es\",\n      \"kind\": \"texts\",\n      \"units\": 1,\n      \"characters\": 4,\n      \"targets\": [\n        {\n          \"language\": \"en\",\n          \"status\": \"translating\",\n          \"blocks\": {\n            \"total\": 1,\n            \"done\": 0\n          },\n          \"copied\": 0,\n          \"untranslated\": 0,\n          \"routes\": [\n            {\n              \"source\": \"es\",\n              \"model\": \"from_romance\",\n              \"score\": null\n            }\n          ],\n          \"failure\": null,\n          \"finished_at\": null\n        }\n      ],\n      \"failure\": null,\n      \"history\": [\n        {\n          \"status\": \"queued\",\n          \"at\": \"2026-12-11T09:00:01.000Z\"\n        },\n        {\n          \"status\": \"planning\",\n          \"at\": \"2026-12-11T09:00:01.100Z\"\n        },\n        {\n          \"status\": \"translating\",\n          \"at\": \"2026-12-11T09:00:01.300Z\"\n        }\n      ],\n      \"created_at\": \"2026-12-11T09:00:01.000Z\",\n      \"started_at\": \"2026-12-11T09:00:01.400Z\",\n      \"finished_at\": null\n    }\n  ],\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 1,\n    \"hasNext\": true,\n    \"hasPrev\": false,\n    \"nextCursor\": \"eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMS4wMDBaIn0\"\n  },\n  \"_links\": {\n    \"self\": {\n      \"href\": \"https://translation.example.org/v1/translations?cursor=&limit=1\"\n    },\n    \"next\": {\n      \"href\": \"https://translation.example.org/v1/translations?cursor=eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMS4wMDBaIn0&limit=1\"\n    }\n  }\n}"
+              "body": "{\n  \"data\": [\n    {\n      \"uuid\": \"0d0f4a8e-3c55-4a43-9d57-6f6a1b2c3d4e\",\n      \"reference\": \"example-100005\",\n      \"priority\": \"normal\",\n      \"source\": \"order\",\n      \"status\": \"translating\",\n      \"waiting_for\": \"engine_capacity\",\n      \"source_language\": \"es\",\n      \"kind\": \"texts\",\n      \"units\": 1,\n      \"characters\": 4,\n      \"targets\": [\n        {\n          \"language\": \"en\",\n          \"status\": \"translating\",\n          \"blocks\": {\n            \"total\": 1,\n            \"done\": 0\n          },\n          \"copied\": 0,\n          \"untranslated\": 0,\n          \"routes\": [\n            {\n              \"source\": \"es\",\n              \"model\": \"from_romance\",\n              \"score\": null\n            }\n          ],\n          \"failure\": null,\n          \"finished_at\": null\n        }\n      ],\n      \"failure\": null,\n      \"history\": [\n        {\n          \"status\": \"queued\",\n          \"at\": \"2026-12-11T09:00:01.000Z\"\n        },\n        {\n          \"status\": \"planning\",\n          \"at\": \"2026-12-11T09:00:01.100Z\"\n        },\n        {\n          \"status\": \"translating\",\n          \"at\": \"2026-12-11T09:00:01.300Z\"\n        }\n      ],\n      \"created_at\": \"2026-12-11T09:00:01.000Z\",\n      \"started_at\": \"2026-12-11T09:00:01.400Z\",\n      \"finished_at\": null\n    }\n  ],\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 1,\n    \"hasNext\": true,\n    \"hasPrev\": false,\n    \"nextCursor\": \"eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMS4wMDBaIiwidXVpZCI6IjBkMGY0YThlLTNjNTUtNGE0My05ZDU3LTZmNmExYjJjM2Q0ZSJ9\"\n  },\n  \"_links\": {\n    \"self\": {\n      \"href\": \"https://translation.example.org/v1/translations?cursor=&limit=1\"\n    },\n    \"next\": {\n      \"href\": \"https://translation.example.org/v1/translations?cursor=eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMS4wMDBaIiwidXVpZCI6IjBkMGY0YThlLTNjNTUtNGE0My05ZDU3LTZmNmExYjJjM2Q0ZSJ9&limit=1\"\n    }\n  }\n}"
             },
             {
               "name": "400 invalid",
@@ -2528,6 +2612,90 @@
                 }
               ],
               "body": "{\n  \"type\": \"https://translation.example.org/problems/insufficient-scope\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"detail\": \"This operation needs the scope translations:write.\",\n  \"code\": \"insufficient_scope\"\n}"
+            },
+            {
+              "name": "413 tooLarge",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translate",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translate"
+                  ]
+                },
+                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Content Too Large",
+              "code": 413,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/payload-too-large\",\n  \"title\": \"Payload too large\",\n  \"status\": 413,\n  \"detail\": \"Request body is too large\",\n  \"code\": \"payload_too_large\"\n}"
+            },
+            {
+              "name": "415 notJson",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/translate",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "translate"
+                  ]
+                },
+                "description": "Like an online translator: the texts are translated while the call waits and nothing is stored. At most `IMMEDIATE_MAX_TEXTS` texts and `IMMEDIATE_MAX_CHARACTERS` characters; larger content goes through `POST /v1/translations`.\n\nScope: translations:write.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"source_language\": \"es\",\n  \"target_language\": \"en\",\n  \"texts\": [\n    \"Guardar\",\n    \"Cancelar\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unsupported Media Type",
+              "code": 415,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://translation.example.org/problems/unsupported-media-type\",\n  \"title\": \"Unsupported media type\",\n  \"status\": 415,\n  \"detail\": \"Unsupported Media Type\",\n  \"code\": \"unsupported_media_type\"\n}"
             },
             {
               "name": "422 tooLarge",

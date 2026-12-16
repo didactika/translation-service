@@ -31,7 +31,7 @@ Análisis: [README](../../../analysis/use-cases/readResult/README.md)
 
 | Operación | Entrada | Salida | Errores |
 | --- | --- | --- | --- |
-| `GET /v1/translations/{uuid}/targets/{language}/result` | `format` (`json`, `vtt`, `srt`, `text`, `document`) | `200` el contenido | `404`, `409 result_not_ready`, `410 result_expired`, `422 format_unsupported` |
+| `GET /v1/translations/{uuid}/targets/{language}/result` | `format` (`json`, `vtt`, `srt`, `text`) | `200` el contenido | `404`, `409 result_not_ready`, `410 result_expired`, `422 format_unsupported` |
 
 ## Datos que toca
 

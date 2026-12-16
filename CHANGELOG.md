@@ -8,6 +8,50 @@ Every change that matters to whoever deploys or calls the service. The format fo
 
 ### Fixed
 
+- Documents: the Markdown inline markup, the separator rows of Markdown tables and the tags of HTML
+  were found with regular expressions that took polynomial time on crafted input (50 000 `<!--`
+  took seconds); they are now found by scanners that run in linear time and give the same pieces.
+- Orders: a message whose id holds a NUL character came back from the queue for ever, because the
+  inbox could not record it. The inbox (`StorableInbox`, now in `src/modules/events/`, as in the
+  other media services) records a copy with NUL and halves of surrogate pairs written as U+FFFD in
+  the payload, the properties, the id, the type, the routing key and the error of a transition.
+  `StorableTextUtils` is now `StorableText`.
+- API limit of requests: `RATE_LIMIT_PER_MINUTE` is now kept by the auth guard (`RequestLimiter`),
+  per identity over every route together once its credential is checked, and per address for failed
+  authentications; an address past it is refused before any credential is checked. The limit ran
+  before authentication, so it counted every caller behind one address (a gateway, an ingress) in
+  one budget, and it counted each route apart. The health routes are never counted.
+  `@nestjs/throttler` is no longer a dependency.
+- API: `translations:read_all` let a caller cancel the translations of others, those of orders
+  included; canceling now requires being the requester (`404` otherwise).
+- API: a NUL character or broken UTF-16 in the `reference` filter of `GET /v1/translations` answers
+  `400` instead of `500`; `page` and `limit` take decimal digits only (`0x10`, `1e1` answer `400`).
+- Orders: when the database refuses a batch of orders recorded together, each is written alone, so
+  that one order it refuses never sends the others of its batch to the dead-letter queue.
+- API: a service key stops working at its `expires_at` even while it is remembered; it worked up to
+  a minute longer.
+- API: a `cursor` whose position is not one the service writes (a `created_at` that is not a date, a
+  `uuid` that is not a uuid) answers `400 invalid_request` instead of `500`.
+- API: a body sent as `text/plain` or `application/x-www-form-urlencoded` answers
+  `415 unsupported_media_type`, as documented, instead of being read and refused field by field;
+  `413` and `415` are in the OpenAPI document.
+- API: a `request.uuid` used by another requester answers `409 request_uuid_taken` also to a caller
+  with `translations:read_all`, which got `200` with the request of someone else.
+- API: a result past its `expires_at` answers `410 result_expired` at once; it was served until the
+  retention job deleted it.
+- API: `GET` and `DELETE /v1/translations/{uuid}`, `POST /v1/translations` and `POST /v1/translate`
+  refuse a query parameter they do not take with `400`, like the other routes.
+- A cancellation withdraws the plan of a request still `queued`, with its other queued jobs.
+- Events give back an empty `request.reference` unchanged; it was left out.
+- Orders are read tolerantly at every level: a field the schema does not have inside `request`,
+  `content` or its items is ignored, as at the root and as the AsyncAPI document allows, instead of
+  making the order be dropped without an answer. The API body stays strict. AsyncAPI gives the
+  pattern of a language code. The example cursor of
+  the OpenAPI document is one the service writes.
+- Tests: the application under test is built as the service builds it (query string parser, JSON
+  only, security headers), and the contract checks refuse an answer, an event or a content type the
+  contracts do not describe.
+
 - Worker: a kind of work may have a maximum runtime (`maxRuntimeMsFor`); a run past it has its
   signal aborted, so work that can stop does, and counts as a failed attempt, so a stuck call never
   holds a slot for ever. Runners receive the signal. Queueing takes a delay measured by the database

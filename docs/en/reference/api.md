@@ -17,7 +17,7 @@ The HTTP API is version 1, under `/v1`, plus two health routes. The [OpenAPI doc
 | Language codes | Two or three lower-case letters, ISO 639-1 where it exists, with an optional region: `es`, `pt-br` |
 | Lists | HAL, as @didactika/prisma-autoread writes it: `page`, `limit` or `cursor` in; `data`, `pagination` and `_links` out |
 | Errors | `application/problem+json` with a stable `code`; see [Errors](page:reference/errors) |
-| Limits | `RATE_LIMIT_PER_MINUTE` calls per identity; above it, `429 rate_limited` |
+| Limits | `RATE_LIMIT_PER_MINUTE` calls per identity, over every route together; above it, `429 rate_limited`. The health routes are not counted |
 | Headers of every answer | `cache-control: no-store`, `x-content-type-options: nosniff`, `referrer-policy: no-referrer` and a restrictive `content-security-policy` |
 
 ## Translations
@@ -50,7 +50,7 @@ The same body as the order `translate_content`, without its envelope.
 | `201` | The request was stored and queued. The body is the translation, in the status `queued` |
 | `200` | The `request.uuid` already existed: the body is that translation as it is, and no new work was created |
 | `400 invalid_request` | The body does not match the contract |
-| `409 request_uuid_taken` | Another requester already used this `request.uuid` |
+| `409 request_uuid_taken` | Another requester already used this `request.uuid`, also when the caller has `translations:read_all` |
 | `422 content_too_large` | Over `MAX_TARGETS`, `MAX_UNITS`, `MAX_CHARACTERS` or `UNIT_MAX_CHARACTERS`; nothing is stored |
 
 ### `GET /v1/translations`
@@ -71,7 +71,7 @@ Answers `200` with the translation, or `404 not_found`. Its fields are described
 
 ### `DELETE /v1/translations/{uuid}`
 
-Answers `202` with the translation in the status `canceled`. Open languages are canceled, the jobs still queued are withdrawn, and the content, the texts of the blocks and every result are deleted. A translation that has already ended (`completed`, `partially_completed`, `failed` or `canceled`) is answered `202` as it is, unchanged, results included. `404 not_found` when it does not exist or is not yours.
+Answers `202` with the translation in the status `canceled`. Open languages are canceled, the jobs still queued, its plan included, are withdrawn, and the content, the texts of the blocks and every result are deleted. A translation that has already ended (`completed`, `partially_completed`, `failed` or `canceled`) is answered `202` as it is, unchanged, results included. `404 not_found` when it does not exist or is not yours, also with `translations:read_all`, which reads the translations of others but never cancels them.
 
 ### `GET /v1/translations/{uuid}/targets/{language}/result`
 
@@ -84,7 +84,7 @@ Answers `202` with the translation in the status `canceled`. Open languages are 
 | `200` | The result: JSON, WebVTT (`text/vtt`), SubRip (`application/x-subrip`), plain text, or the document in its own content type |
 | `404 not_found` | The translation or the language does not exist, or the translation is not yours |
 | `409 result_not_ready` | The language is not `done` |
-| `410 result_expired` | The result passed `RESULT_RETENTION_HOURS` and was deleted |
+| `410 result_expired` | The result passed `RESULT_RETENTION_HOURS`: from its `expires_at` on, even before it is deleted |
 | `410 result_canceled` | The translation was canceled before it ended |
 | `410 result_failed` | This language failed and has no result |
 | `422 format_unsupported` | `vtt` or `srt` for loose texts or a document |
@@ -148,9 +148,10 @@ See [Operations](page:guides/operations).
 
 | Answer | When |
 |---|---|
-| `400 invalid_request` | A body, path or query does not match the contract; `detail` gives the first problem |
+| `400 invalid_request` | A body, path or query does not match the contract, a query parameter the route does not take, or a `cursor` the service did not write; `detail` gives the first problem |
 | `401 unauthorized` | No valid credential |
 | `403 insufficient_scope` | The credential lacks the scope of the route |
-| `413` | The body is larger than `BODY_LIMIT_BYTES` |
-| `429 rate_limited` | Too many calls from this identity or address |
+| `413 payload_too_large` | The body is larger than `BODY_LIMIT_BYTES` |
+| `415 unsupported_media_type` | The body is not sent as `application/json` |
+| `429 rate_limited` | Too many calls from this identity, or too many failed authentications from this address |
 | `500 internal_error` | An unexpected error; it is written to the log of the API |

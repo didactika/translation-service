@@ -8,7 +8,7 @@ import { EngineError } from "../../src/modules/engine/engine.error";
 import { TranslateContentOrderSchema, TranslationBodySchema } from "../../src/modules/requests/request.schemas";
 import EngineOutcomes from "../../src/modules/translation/engine-outcomes";
 import { BlockRunner } from "../../src/modules/translation/block.runner";
-import StorableTextUtils from "../../src/shared/utils/storable-text.utils";
+import StorableText from "../../src/shared/utils/storable-text.utils";
 import type { DocumentFormat, Unit } from "../../src/types/translation/translation.types";
 
 const roundTrip = (format: DocumentFormat, text: string, translate: (slot: string) => string = (slot) => slot.toUpperCase()) => {
@@ -53,7 +53,7 @@ describe("documents", () => {
         const { parsed } = roundTrip("html", "<p>a&#x110000;b &#0; c&#xD800;d &#99999999999999999999; e&#233;</p>");
 
         expect(parsed.slots).toEqual(["a\uFFFDb \uFFFD c\uFFFDd \uFFFD e\u00e9"]);
-        expect(StorableTextUtils.isStorable(parsed.slots)).toBe(true);
+        expect(StorableText.within(parsed.slots)).toBe(true);
     });
 
     it("takes apart a line with long runs of spaces in linear time", () => {
@@ -75,10 +75,10 @@ describe("storable text", () => {
     it("finds and replaces NUL and lone halves of surrogate pairs, in strings and keys, and leaves whole pairs", () => {
         const bad = { items: [{ text: `a${String.fromCharCode(0)}b` }, "\ud800x"], ["k\udc00"]: 1 };
 
-        expect(StorableTextUtils.isStorable({ items: ["Hola", "😀"] })).toBe(true);
-        expect(StorableTextUtils.isStorable(bad)).toBe(false);
-        expect(StorableTextUtils.sanitize(bad)).toEqual({ items: [{ text: "a\uFFFDb" }, "\uFFFDx"], ["k\uFFFD"]: 1 });
-        expect(StorableTextUtils.isStorable(StorableTextUtils.sanitize(bad))).toBe(true);
+        expect(StorableText.within({ items: ["Hola", "😀"] })).toBe(true);
+        expect(StorableText.within(bad)).toBe(false);
+        expect(StorableText.cleaned(bad)).toEqual({ items: [{ text: "a\uFFFDb" }, "\uFFFDx"], ["k\uFFFD"]: 1 });
+        expect(StorableText.within(StorableText.cleaned(bad))).toBe(true);
     });
 });
 

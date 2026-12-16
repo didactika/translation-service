@@ -22,6 +22,7 @@ Design: [README](../../../design/use-cases/translateContent/README.md)
 | `PlanRunner` | runner | `src/modules/translation/plan.runner.ts:29` | yes |
 | `ContentUnitsBuilder` | domain | `src/modules/content/content-units.ts` | yes |
 | `DocumentCodec` | domain | `src/modules/content/document-codec.ts` | yes |
+| `MarkdownInlineScanner`, `MarkdownTableSeparator`, `HtmlTokenScanner`, `SortedPositions` | domain | `src/modules/content/` | yes |
 | `BlockPlanner` | domain | `src/modules/content/block-planner.ts` | yes |
 | `BlockRunner` | runner | `src/modules/translation/block.runner.ts:25` | yes |
 | `EngineOutcomes` | domain | `src/modules/translation/engine-outcomes.ts` | yes |

@@ -4,6 +4,7 @@ import type { Identity } from "./identity.types";
 export interface RequestLike {
     headers: Record<string, string | string[] | undefined>;
     identity?: Identity;
+    ip?: string;
     method?: string;
     routeOptions?: { url?: string };
 }

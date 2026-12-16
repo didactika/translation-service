@@ -1,4 +1,4 @@
-import { Logger, type INestApplicationContext } from "@nestjs/common";
+import { Logger, type INestApplicationContext, type NestApplicationOptions, type Type } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
 import qs from "qs";
@@ -49,15 +49,35 @@ export default class RuntimeContext {
      */
     public static async createHttp(runtime: RuntimeName): Promise<NestFastifyApplication> {
         const { AppModule } = await RuntimeContext.prepare(runtime);
+        const app = await RuntimeContext.buildHttp(AppModule, { bufferLogs: false });
+
+        app.enableShutdownHooks();
+
+        return app;
+    }
+
+    /**
+     * Builds an HTTP application on Fastify as every HTTP process does: the
+     * query string read with `qs`, the body limit of `BODY_LIMIT_BYTES`, the
+     * proxy trust of `TRUST_PROXY`, a body taken only as JSON (any other
+     * content type answers `415`) and the security headers on every answer.
+     * The tests build their application with it too, so that they read a
+     * request exactly as the service does.
+     *
+     * @param module - The root module.
+     * @param options - The options of the application, such as its logger.
+     * @returns The HTTP application, not yet initialised.
+     */
+    public static async buildHttp(module: Type, options: NestApplicationOptions = {}): Promise<NestFastifyApplication> {
         const adapter = new FastifyAdapter({
             routerOptions: { querystringParser: (str: string) => qs.parse(str) },
             bodyLimit: Number(process.env.BODY_LIMIT_BYTES ?? 16 * 1024 * 1024),
             trustProxy: process.env.TRUST_PROXY === "true",
         });
-        const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, { bufferLogs: false });
+        const app = await NestFactory.create<NestFastifyApplication>(module, adapter, { ...options, bodyParser: false });
 
+        app.getHttpAdapter().getInstance().removeContentTypeParser("text/plain");
         SecurityHeaders.apply(app);
-        app.enableShutdownHooks();
 
         return app;
     }

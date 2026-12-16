@@ -67,7 +67,7 @@ Asks for texts, segments or a document to be translated. Its body is that of `PO
 | `target_languages` | Yes | At least one |
 | `content` | Yes | `texts`, `segments` or `document`; see [Content kinds](page:concepts/content-kinds) |
 
-What happens: the request is stored and its plan queued. Content over the limits fails the request at once with `translation_failed`. An order that does not follow its schema is acknowledged and logged, never retried. So is an order whose signature does not pass the checks of `EVENT_SIGNATURE_CHECK`, and no event answers it.
+What happens: the request is stored and its plan queued. Content over the limits fails the request at once with `translation_failed`. An order that does not follow its schema is acknowledged and logged, never retried. A field the schema does not have, at any level, is ignored, so that a sender may add fields before this service reads them. So is an order whose signature does not pass the checks of `EVENT_SIGNATURE_CHECK`, and no event answers it.
 
 ```json
 {
