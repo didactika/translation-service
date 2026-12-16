@@ -29,6 +29,21 @@ Every change that matters to whoever deploys or calls the service. The format fo
 - Worker: when the slots of the engine are not a multiple of `ENGINE_WORKER_REPLICAS`, the worker
   warns that slots stay idle (4 slots and 3 replicas: one) or that calls will be refused (2 slots and
   3 replicas); each replica sends the slots divided by the replicas, rounded down.
+- Publisher: the messaging library closed and opened its AMQP connection again for every message
+  the broker returned for having no queue bound, which is every event nobody listens to: hundreds of
+  reconnections and heartbeat errors in a bulk of 2 000, and publications in flight failed with the
+  connection. `SteadyEventPublisher` reconnects only when the connection is really down, as in the
+  captioning service.
+- `DB_CONNECTION_LIMIT` and `DB_POOL_TIMEOUT` now apply also with `DATABASE_URL` set, before the
+  `connection_limit` and `pool_timeout` of the address.
+- Worker: a job that failed for good read its request through the shared client inside the
+  transaction that fails it, holding one connection and waiting for a second; it reads through the
+  transaction now.
+- Database pool: `connection_limit` and `pool_timeout` of the address (`DB_CONNECTION_LIMIT`,
+  `DB_POOL_TIMEOUT`) were ignored by `pg`, which opened ten connections whatever they said and let
+  a query wait for one for ever. The pool now takes both from the address.
+- `tools/bench.mjs` read pages as `{ items, next_cursor }`, which the API no longer answers, and
+  waited an hour for requests it could not see; it reads the HAL pages by cursor.
 - Documents: the Markdown inline markup, the separator rows of Markdown tables and the tags of HTML
   were found with regular expressions that took polynomial time on crafted input (50 000 `<!--`
   took seconds); they are now found by scanners that run in linear time and give the same pieces.
@@ -196,6 +211,33 @@ Every change that matters to whoever deploys or calls the service. The format fo
 
 ### Changed
 
+- Queue and database at bulk volumes, measured with 2 000, 20 000 and 100 000 rows in
+  `process_queue` and a bulk of 2 000 orders against a fake engine (see
+  [Queue and database performance](docs/en/guides/queue-performance.md)):
+  - The fair share of the claim of a block walks the requests with blocks waiting along a new
+    partial index `process_queue_block_request_idx` (`CONCURRENTLY`) and reads only the first
+    blocks of each that can still fit in its cap: 2.9 / 17 / 125 ms become 1.7 / 3.8 / 7.3 ms at
+    2 000 / 20 000 / 100 000 rows, with the same shares.
+  - Every connection opens with `jit=off`: the planner priced the claims past `jit_above_cost` and
+    PostgreSQL compiled them at every call. Not set behind PgBouncer (`pgbouncer=true`) or when the
+    address sets `options`.
+  - A pass of the worker stops asking for a kind of work that came back short within `refillMs`;
+    each route names the kinds it feeds (`feeds`), which are asked for again as soon as one of its
+    jobs ends.
+  - The result of a job is written with one statement, without a transaction of its own.
+  - `/v1/operations/queue` and the metrics count only the jobs that wait, run or failed, and reuse
+    the counts for five seconds, as the transcription service does: a scrape no longer reads every
+    finished job.
+  - `process_queue`, `request`, `target`, `block`, `outbox_events` and `inbox_events` are analyzed
+    after 2 % and vacuumed after 5 % of their rows change, so the statistics follow a bulk.
+  - A worker claims every kind of work in one statement (`claimEach`: one `LATERAL` per kind, each
+    up to its own room, `FOR UPDATE SKIP LOCKED`), and writes the results of the jobs that ended
+    together in one statement (`saveMany`); a failed job is still written on its own, in the
+    transaction that fails what it belongs to. As in the captioning service.
+  - The outbox is claimed in one statement and the publications confirmed together are written
+    together (`BatchedOutbox`), and the metric events of the bus are written in batches of up to
+    500 a second (`BatchedMetricsSink`), instead of one statement and one commit each. As in the
+    captioning service.
 - Code layout: every `interface` and `type` lives in a declaration file
   (`src/types/<feature>/<name>.types.d.ts`, tests: `tests/support/types/<name>.types.d.ts`); zod schemas
   and constants that types derive from stay in their module (`src/shared/http/page-query.schema.ts`,
