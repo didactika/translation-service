@@ -1,7 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { EngineCallStatus, Prisma, ProcessStatus, ProcessType, type ProcessQueue } from "@prisma/client";
-import { PrismaService } from "../../database/prisma.service";
 import { activeClient, runTransaction } from "../../database/transaction-context";
 import EngineCallKeys from "../engine/engine-call-keys";
 import { EngineClient } from "../engine/engine.client";
@@ -75,7 +74,6 @@ export class ServiceWorker extends RoutedWorker {
         private readonly config: ConfigService,
         private readonly notice: JobFailureNotice,
         private readonly ledger: RequestLedger,
-        private readonly prisma: PrismaService,
         private readonly intake: OrderIntakeRunner,
         plan: PlanRunner,
         block: BlockRunner,
@@ -119,6 +117,19 @@ export class ServiceWorker extends RoutedWorker {
     }
 
     /**
+     * A job that did not fail is written with the others that ended with it;
+     * a failed job is written on its own, in the transaction that fails what
+     * it belongs to.
+     *
+     * @param _process - The job.
+     * @param update - What its run decided.
+     * @returns The update to write with the others, or null for a failed job.
+     */
+    protected override writtenWithOthers(_process: ProcessQueue, update: ProcessUpdate): ProcessUpdate | null {
+        return update.status === ProcessStatus.FAILED ? null : update;
+    }
+
+    /**
      * Writes the result of a job; a job that ran out of attempts, or out of the
      * time it may wait, also fails what it belongs to and raises an alert, all
      * in one transaction.
@@ -157,7 +168,7 @@ export class ServiceWorker extends RoutedWorker {
             if (callKey) await activeClient().engineCall.updateMany({ where: { callKey, status: { in: [EngineCallStatus.started, EngineCallStatus.retrying] } }, data: { status: EngineCallStatus.failed } });
 
             if (details.requestUuid && TARGET_JOBS.has(process.type) && details.language) {
-                const request = await this.prisma.request.findUnique({ where: { uuid: details.requestUuid }, select: { uuid: true, reference: true } });
+                const request = await activeClient().request.findUnique({ where: { uuid: details.requestUuid }, select: { uuid: true, reference: true } });
 
                 if (request) await this.ledger.failTarget(request, details.language, failure);
             } else if (details.requestUuid && process.type === ProcessType.TRANSLATION_PLAN) {
