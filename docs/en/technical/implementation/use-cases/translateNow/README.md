@@ -19,15 +19,15 @@ Design: [README](../../../design/use-cases/translateNow/README.md)
 
 | Element | Kind | Location | Verified |
 | --- | --- | --- | --- |
-| `TranslationsController.translate` | controller | `src/modules/requests/translations.controller.ts:116` | yes |
+| `TranslationsController.translate` | controller | `src/modules/requests/translations.controller.ts:131` | yes |
 | `ImmediateTranslationService.translate` | service | `src/modules/requests/immediate-translation.service.ts:35` | yes |
-| `ImmediateTranslationSchema` | schema | `src/modules/requests/request.schemas.ts:71` | yes |
+| `ImmediateTranslationSchema` | schema | `src/modules/requests/request.schemas.ts:96` | yes |
 | `EngineClient` | client | `src/modules/engine/engine.client.ts` | yes |
 
 ## Tests
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| translates loose texts at once, without storing anything | main flow, RN-014 | `tests/integration/translations.spec.ts:161` |
+| translates loose texts at once, without storing anything | main flow, RN-014 | `tests/integration/translations.spec.ts:165` |
 | answers every operation as the contract describes | contract | `tests/contract/openapi.spec.ts:51` |
-| texts are translated one by one | main flow | `engine/tests/test_server.py:56` |
+| texts are translated one by one | main flow | `engine/tests/test_server.py:57` |

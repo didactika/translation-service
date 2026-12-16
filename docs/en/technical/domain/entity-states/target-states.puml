@@ -8,7 +8,7 @@ pending --> translating : planned, blocks queued
 pending --> assembling : planned, nothing to translate
 pending --> failed : no route from the main language
 translating --> assembling : last block done
-translating --> failed : a block cannot be translated,\nthe engine refuses it for good,\nor its attempts or waits run out
+translating --> failed : a block cannot be translated (every text\nbroken, translation_broken), the engine refuses it for good,\nor its attempts or waits run out
 assembling --> done : result stored,\ntranslation_completed
 assembling --> failed : result too large for events,\nor attempts run out
 pending --> canceled

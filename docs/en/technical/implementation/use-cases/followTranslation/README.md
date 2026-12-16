@@ -19,15 +19,15 @@ Design: [README](../../../design/use-cases/followTranslation/README.md)
 
 | Element | Kind | Location | Verified |
 | --- | --- | --- | --- |
-| `TranslationsController.get`, `list` | controller | `src/modules/requests/translations.controller.ts:55`, `:68` | yes |
+| `TranslationsController.get`, `list` | controller | `src/modules/requests/translations.controller.ts:77`, `:63` | yes |
 | `RequestsService.get` | service | `src/modules/requests/requests.service.ts:162` | yes |
-| `RequestsService.list` | service | `src/modules/requests/requests.service.ts:173` | yes |
-| `RequestsService.visible` | rule | `src/modules/requests/requests.service.ts:318` | yes |
+| `RequestsService.list` | service | `src/modules/requests/requests.service.ts:177` | yes |
+| `RequestsService.visible` | rule | `src/modules/requests/requests.service.ts:461` | yes |
 | `RequestViews` | view | `src/modules/requests/request.views.ts` | yes |
 
 ## Tests
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| lists by status and by reference, page by page, and shows each requester only its own | main flow, RN-008 | `tests/integration/translations.spec.ts:251` |
-| writes and reads cursors and refuses foreign ones | A2 | `tests/unit/shared.spec.ts:57` |
+| lists by status and by reference, page by page, and shows each requester only its own | main flow, RN-008 | `tests/integration/translations.spec.ts:258` |
+| writes and reads cursors and refuses foreign ones | A2 | `tests/unit/shared.spec.ts:35` |

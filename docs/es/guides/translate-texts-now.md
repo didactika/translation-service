@@ -45,7 +45,7 @@ El cuerpo no acepta nada más: un campo que no está en esta tabla se rechaza co
 
 `route` indica el modelo que ha traducido los textos y la puntuación de su ruta; véase [Rutas y modelos](page:concepts/routes-and-models). Cuando `source_language` y `target_language` son el mismo, los textos vuelven tal como estaban y la ruta es `{ "model": "copy", "score": null }`.
 
-Cada texto se traduce por separado, sin el contexto de los demás. Un texto de más de 220 caracteres se corta en trozos al final de una frase, se traduce y se vuelve a unir. Una traducción que sale rota se traduce una vez más; véase [Segmentos y alineación](page:concepts/segments-and-alignment).
+Cada texto se traduce por separado, sin el contexto de los demás. Un texto de más de 220 caracteres se corta en trozos al final de una frase, se traduce y se vuelve a unir. Una traducción que sale rota se traduce una vez más. Si sigue rota, ese texto vuelve vacío (o tal como estaba, si es una sola palabra corta), y la respuesta no lo indica: la respuesta inmediata no tiene `review`. Pida la traducción con `POST /v1/translations` cuando necesite saber qué fragmentos quedaron; véase [Segmentos y alineación](page:concepts/segments-and-alignment).
 
 ## Límites
 
@@ -75,7 +75,7 @@ La llamada usa una ranura del motor, las mismas ranuras que usan los bloques de 
 | `400 invalid_request` | El cuerpo no cumple el contrato: falta un campo, una lista está vacía, un código de idioma no es válido o sobra un campo | Corregir el cuerpo; `detail` indica el campo |
 | `422 content_too_large` | Se superan los límites | Enviar menos textos o usar `POST /v1/translations` |
 | `422 pair_unsupported` | Ninguna ruta traduce el idioma de origen al idioma de destino | Consultar los pares con `GET /v1/languages` |
-| `422 translation_broken` | El motor no ha conseguido producir una traducción utilizable de los textos | Revisar los textos; probarlos uno a uno |
+| `422 translation_broken` | Todos los textos salieron rotos, incluso tras un segundo intento | Revisar los textos; probarlos uno a uno |
 | `503 engine_busy` | Todas las ranuras del motor están ocupadas | Volver a intentarlo al cabo de unos segundos |
 | `503 engine_unavailable` | El motor no responde | Volver a intentarlo más tarde; los operadores lo ven en las métricas de las llamadas al motor |
 | `429 rate_limited` | Más de `RATE_LIMIT_PER_MINUTE` llamadas en un minuto | Reducir el ritmo |

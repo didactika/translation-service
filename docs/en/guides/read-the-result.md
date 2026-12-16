@@ -39,6 +39,7 @@ curl -H "authorization: Bearer svk_ingest.…" \
     "routes": [{ "source": "es", "model": "from_romance", "score": null }],
     "copied": 1,
     "untranslated": 0,
+    "review": [],
     "item_count": 2,
     "sha256": "91aba74923a6ef5c5c6c4d173cf5ea13d4963a26624b8de4bb006a99bf7bb59e",
     "bytes": 164,
@@ -62,6 +63,7 @@ curl -H "authorization: Bearer svk_ingest.…" \
 | `target.routes` | The routes used: one per source language that was translated, with the model and its score |
 | `target.copied` | Pieces already in the target language, copied as they were |
 | `target.untranslated` | Pieces in a language without a route into the target language, left as they were |
+| `target.review` | Pieces left without translation for review, `[{index, reason: "broken"}]`: empty, or the original when it is one short word. Check them before you publish the result |
 | `target.item_count` | Items of the content; 1 for a document |
 | `target.sha256` | The fingerprint of the content; see below |
 | `target.bytes` | The size, in bytes, of what the fingerprint covers |

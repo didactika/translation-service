@@ -19,10 +19,10 @@ Design: [README](../../../design/use-cases/orderTranslation/README.md)
 
 | Element | Kind | Location | Verified |
 | --- | --- | --- | --- |
-| `OrderSubscriberService` | consumer | `src/modules/orders/order-subscriber.service.ts:24` | yes |
-| `OrderSubscriberService.handlers` | consumer | `src/modules/orders/order-subscriber.service.ts:104` | yes |
-| `RequestsService.submitOrder` | service | `src/modules/requests/requests.service.ts:75` | yes |
-| `TranslateContentOrderSchema` | schema | `src/modules/requests/request.schemas.ts:58` | yes |
+| `OrderSubscriberService` | consumer | `src/modules/orders/order-subscriber.service.ts:29` | yes |
+| `OrderSubscriberService.handlers` | consumer | `src/modules/orders/order-subscriber.service.ts:110` | yes |
+| `RequestsService.submitOrder` | service | `src/modules/requests/requests.service.ts:80` | yes |
+| `TranslateContentOrderSchema` | schema | `src/modules/requests/request.schemas.ts:83` | yes |
 | `MessageGuard` | security | `src/modules/events/security/message-guard.ts` | yes |
 | `EventOutbox.record` | outbox | `src/modules/events/event-outbox.ts` | yes |
 | `EventPublisherService` | relay | `src/modules/events/event-publisher.service.ts` | yes |
@@ -32,10 +32,10 @@ Design: [README](../../../design/use-cases/orderTranslation/README.md)
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| stores a translate_content order as a request and queues its plan, once however often it arrives | main flow, RN-001 | `tests/integration/orders.spec.ts:92` |
-| fails an order over the limits and tells it with an event | A2 | `tests/integration/orders.spec.ts:127` |
-| acknowledges and ignores an order that does not follow its schema | A1 | `tests/integration/orders.spec.ts:140` |
-| sends the facts of the outbox to the exchange with their routing key, once, signed | RN-012 | `tests/integration/publisher.spec.ts:31` |
-| cuts a result too large for one event into ordered parts that join back into the whole | RN-011 | `tests/integration/translations.spec.ts:281` |
+| stores a translate_content order as a request and queues its plan, once however often it arrives | main flow, RN-001 | `tests/integration/orders.spec.ts:107` |
+| fails an order over the limits and tells it with an event | A2 | `tests/integration/orders.spec.ts:144` |
+| acknowledges and ignores an order that does not follow its schema | A1 | `tests/integration/orders.spec.ts:157` |
+| sends the facts of the outbox to the exchange with their routing key, once, signed | RN-012 | `tests/integration/publisher.spec.ts:35` |
+| cuts a result too large for one event into ordered parts that join back into the whole | RN-011 | `tests/integration/translations.spec.ts:296` |
 | rejects an altered, unsigned or foreign message when signatures are required, and only the first two when verified | RN-017 | `tests/unit/message-security.spec.ts:46` |
-| describes every event the service publishes, as it publishes it | contract | `tests/contract/asyncapi.spec.ts:71` |
+| describes every event the service publishes, as it publishes it | contract | `tests/contract/asyncapi.spec.ts:118` |

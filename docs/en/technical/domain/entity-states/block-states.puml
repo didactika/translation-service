@@ -5,8 +5,8 @@ hide empty description
 
 [*] --> pending : planned with its items
 pending --> translating : sent to the engine
-translating --> pending : the engine is full, away,\nor answered short or broken
-translating --> done : one translation per item,\nnone broken
+translating --> pending : the engine is full, away, answered short,\nor left a blank it did not report
+translating --> done : one translation per item; the items\nthe engine reports broken are kept empty\nand listed in broken
 pending --> failed : its language failed
 translating --> failed : its language failed
 pending --> canceled : its request was canceled

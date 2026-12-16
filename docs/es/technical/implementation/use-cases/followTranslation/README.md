@@ -19,15 +19,15 @@ Diseño: [README](../../../design/use-cases/followTranslation/README.md)
 
 | Elemento | Tipo | Ubicación | Verificado |
 | --- | --- | --- | --- |
-| `TranslationsController.get`, `list` | controlador | `src/modules/requests/translations.controller.ts:55`, `:68` | sí |
+| `TranslationsController.get`, `list` | controlador | `src/modules/requests/translations.controller.ts:77`, `:63` | sí |
 | `RequestsService.get` | servicio | `src/modules/requests/requests.service.ts:162` | sí |
-| `RequestsService.list` | servicio | `src/modules/requests/requests.service.ts:173` | sí |
-| `RequestsService.visible` | regla | `src/modules/requests/requests.service.ts:318` | sí |
+| `RequestsService.list` | servicio | `src/modules/requests/requests.service.ts:177` | sí |
+| `RequestsService.visible` | regla | `src/modules/requests/requests.service.ts:461` | sí |
 | `RequestViews` | vista | `src/modules/requests/request.views.ts` | sí |
 
 ## Pruebas
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
-| lists by status and by reference, page by page, and shows each requester only its own | flujo principal, RN-008 | `tests/integration/translations.spec.ts:251` |
-| writes and reads cursors and refuses foreign ones | A2 | `tests/unit/shared.spec.ts:57` |
+| lists by status and by reference, page by page, and shows each requester only its own | flujo principal, RN-008 | `tests/integration/translations.spec.ts:258` |
+| writes and reads cursors and refuses foreign ones | A2 | `tests/unit/shared.spec.ts:35` |

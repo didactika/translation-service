@@ -28,6 +28,6 @@ Diseño: [README](../../../design/use-cases/listRoutes/README.md)
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
-| tells its routes, its languages and the capacity of the engine | flujo principal | `tests/integration/translations.spec.ts:303` |
+| tells its routes, its languages and the capacity of the engine | flujo principal | `tests/integration/translations.spec.ts:318` |
 | the default engine translates between five languages with two opus mt models | RN-016 | `engine/tests/test_catalogue.py:14` |
 | a many to many model translates between every pair of its languages | RN-016 | `engine/tests/test_catalogue.py:24` |

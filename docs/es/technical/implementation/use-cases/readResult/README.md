@@ -19,13 +19,13 @@ Diseño: [README](../../../design/use-cases/readResult/README.md)
 
 | Elemento | Tipo | Ubicación | Verificado |
 | --- | --- | --- | --- |
-| `TranslationsController.result` | controlador | `src/modules/requests/translations.controller.ts:83` | sí |
-| `RequestsService.result` | servicio | `src/modules/requests/requests.service.ts:204` | sí |
+| `TranslationsController.result` | controlador | `src/modules/requests/translations.controller.ts:47` | sí |
+| `RequestsService.result` | servicio | `src/modules/requests/requests.service.ts:218` | sí |
 | `TimedTextFormats` | formatos | `src/modules/assembly/timed-text-formats.ts` | sí |
 
 ## Pruebas
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
-| gives segments as WebVTT, SubRip and text | flujo principal | `tests/integration/translations.spec.ts:89` |
-| answers 409 for a result not ready yet, 404 for a language not asked for and 410 for one past its retention | A1, A2, A3, RN-009 | `tests/integration/translations.spec.ts:269` |
+| gives segments as WebVTT, SubRip and text | flujo principal | `tests/integration/translations.spec.ts:91` |
+| answers 409 for a result not ready yet, 404 for a language not asked for and 410 for one past its retention | A1, A2, A3, RN-009 | `tests/integration/translations.spec.ts:284` |

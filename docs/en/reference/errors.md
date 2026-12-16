@@ -49,7 +49,7 @@ A problem never carries a stack trace or internal data.
 | 422 | `content_too_large` | Over `MAX_TARGETS`, `MAX_UNITS`, `MAX_CHARACTERS` or `UNIT_MAX_CHARACTERS`, or, for `POST /v1/translate`, over `IMMEDIATE_MAX_TEXTS` or `IMMEDIATE_MAX_CHARACTERS` | No | Split the content, or use `POST /v1/translations` |
 | 422 | `format_unsupported` | The `format` asked for does not fit the kind of content | No | Use `json` or `text` |
 | 422 | `pair_unsupported` | `POST /v1/translate`: no route for the pair | No | Check `GET /v1/languages` |
-| 422 | `translation_broken` | `POST /v1/translate`: the engine could not produce a usable translation | No | Check the texts |
+| 422 | `translation_broken` | `POST /v1/translate`: every text came out broken, even after a second try. A single text that stays broken comes back empty instead | No | Check the texts |
 | 422 | Another code of the engine, such as `unauthorized` or `invalid_request` | `POST /v1/translate`: the engine refused the call; the code is the one of the engine, listed below | No | Tell whoever runs the service: with `unauthorized`, the API and the engine do not share the same token |
 | 429 | `rate_limited` | More than `RATE_LIMIT_PER_MINUTE` calls in a minute from this identity, to every route together, or more failed authentications from this address, which then is refused before any credential is checked. The health routes are not counted | Yes, later | Slow down |
 | 500 | `internal_error` | An unexpected error; the API writes it to its log | Yes | Tell whoever runs the service if it repeats |

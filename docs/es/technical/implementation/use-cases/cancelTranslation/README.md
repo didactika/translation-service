@@ -19,15 +19,15 @@ Diseño: [README](../../../design/use-cases/cancelTranslation/README.md)
 
 | Elemento | Tipo | Ubicación | Verificado |
 | --- | --- | --- | --- |
-| `TranslationsController.cancel` | controlador | `src/modules/requests/translations.controller.ts:99` | sí |
-| `RequestsService.cancel` | servicio | `src/modules/requests/requests.service.ts:109` | sí |
-| `RequestsService.cancelOrder` | servicio | `src/modules/requests/requests.service.ts:123` | sí |
-| `RequestLedger.cancel` | registro | `src/modules/requests/request-ledger.ts:162` | sí |
-| `CancelTranslationOrderSchema` | esquema | `src/modules/requests/request.schemas.ts:66` | sí |
+| `TranslationsController.cancel` | controlador | `src/modules/requests/translations.controller.ts:111` | sí |
+| `RequestsService.cancel` | servicio | `src/modules/requests/requests.service.ts:110` | sí |
+| `RequestsService.cancelOrder` | servicio | `src/modules/requests/requests.service.ts:124` | sí |
+| `RequestLedger.cancel` | registro | `src/modules/requests/request-ledger.ts:232` | sí |
+| `CancelTranslationOrderSchema` | esquema | `src/modules/requests/request.schemas.ts:91` | sí |
 
 ## Pruebas
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
-| cancels a request, erases what is left of it and skips the blocks that had not started | flujo principal | `tests/integration/translations.spec.ts:214` |
-| cancels a request whichever order arrives first | RN-010, A2 | `tests/integration/orders.spec.ts:110` |
+| cancels a request, erases what is left of it and skips the blocks that had not started | flujo principal | `tests/integration/translations.spec.ts:218` |
+| cancels a request whichever order arrives first | RN-010, A2 | `tests/integration/orders.spec.ts:126` |
