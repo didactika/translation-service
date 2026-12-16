@@ -1,5 +1,4 @@
 import { Controller, Get, Headers, Res } from "@nestjs/common";
-import { SkipThrottle } from "@nestjs/throttler";
 import { PublicRoute, RequireScope } from "../auth/auth.decorators";
 import { OperationsService } from "./operations.service";
 import type { ReplyLike } from "../../types/http/http.types";
@@ -42,27 +41,25 @@ export class OperationsController {
     }
 
     /**
-     * The process is up. Not counted by the limit of requests, so that a probe
-     * that shares its address with busy callers never reads a `429`.
+     * The process is up. Public, so never counted by the limit of requests:
+     * a probe that shares its address with busy callers never reads a `429`.
      *
      * @returns Always ok.
      */
     @Get("health/live")
     @PublicRoute()
-    @SkipThrottle()
     public live(): { status: "ok" } {
         return { status: "ok" };
     }
 
     /**
-     * The process can serve: its database answers. Not counted by the limit of
-     * requests, like `/health/live`.
+     * The process can serve: its database answers. Public, so never counted
+     * by the limit of requests, like `/health/live`.
      *
      * @param reply - The reply.
      */
     @Get("health/ready")
     @PublicRoute()
-    @SkipThrottle()
     public async ready(@Res() reply: ReplyLike): Promise<void> {
         const database = await this.operations.databaseReady();
 

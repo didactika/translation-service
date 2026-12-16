@@ -31,7 +31,7 @@ describe("the limit of requests", () => {
         return { status: response.statusCode, problems: contract.check({ method: "GET", route: url, status: response.statusCode, contentType, body: JSON.parse(response.body) }), code: (JSON.parse(response.body) as { code?: string }).code };
     };
 
-    it("counts each identity apart across every route, the calls without a valid credential by their address, and never the health routes", async () => {
+    it("counts each identity apart across every route, failed authentications by address, refuses a blocked address before any credential, and never counts the health routes", async () => {
         const busy = [];
 
         for (const url of ["/v1/routes", "/v1/languages", "/v1/routes", "/v1/languages"]) busy.push(await call(url, keys.busy!.header.authorization));
@@ -49,7 +49,7 @@ describe("the limit of requests", () => {
         expect(quiet.status).toBe(200);
         expect(anonymous.map((answer) => answer.status)).toEqual([401, 401, 401, 429]);
         expect(health.map((answer) => answer.status)).toEqual([200, 200]);
-        expect(quietAgain.status).toBe(200);
+        expect([quietAgain.status, quietAgain.code]).toEqual([429, "rate_limited"]);
         expect([...busy, quiet, ...anonymous, ...health, quietAgain].flatMap((answer) => answer.problems)).toEqual([]);
     });
 });

@@ -3,7 +3,11 @@ import { Reflector } from "@nestjs/core";
 import { ProblemError } from "../../shared/http/problem.error";
 import { AuditService } from "../audit/audit.service";
 import { PUBLIC_ROUTE, REQUIRED_SCOPE } from "./auth.decorators";
-import { RequestIdentities } from "./request-identities";
+import ServiceKeyFormat from "./service-key.format";
+import { RequestLimiter } from "./request-limiter";
+import { ServiceKeyStore } from "./service-key.store";
+import { TokenVerifier } from "./token.verifier";
+import type { Identity } from "../../types/auth/identity.types";
 import type { RequestLike } from "../../types/auth/auth.types";
 
 /**
@@ -11,14 +15,23 @@ import type { RequestLike } from "../../types/auth/auth.types";
  * scope of the route. Every route needs one unless it is marked public; a route
  * that forgot to name its scope is closed, not open.
  *
+ * It also keeps to `RATE_LIMIT_PER_MINUTE`: an identity is counted by its
+ * subject once its credential is checked, over every route together, and
+ * failed authentications by the address they come from. An address past the
+ * limit of failures is answered 429 before any credential is checked, so
+ * trying keys costs nothing. The public routes, such as the health checks,
+ * are never counted, so that a probe never reads a 429.
+ *
  * Every refusal is written to the audit log.
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
     public constructor(
         private readonly reflector: Reflector,
-        private readonly identities: RequestIdentities,
+        private readonly keys: ServiceKeyStore,
+        private readonly tokens: TokenVerifier,
         private readonly audit: AuditService,
+        private readonly limiter: RequestLimiter,
     ) {}
 
     /**
@@ -26,7 +39,7 @@ export class AuthGuard implements CanActivate {
      *
      * @param context - The request.
      * @returns Whether it goes on.
-     * @throws ProblemError 401 or 403 when it does not.
+     * @throws ProblemError 401, 403 or 429 when it does not.
      */
     public async canActivate(context: ExecutionContext): Promise<boolean> {
         const targets = [context.getHandler(), context.getClass()];
@@ -36,13 +49,21 @@ export class AuthGuard implements CanActivate {
         const request = context.switchToHttp().getRequest<RequestLike>();
         const route = `${request.method ?? "?"} ${request.routeOptions?.url ?? "?"}`;
         const scope = this.reflector.getAllAndOverride<string>(REQUIRED_SCOPE, targets);
-        const identity = await this.identities.of(request);
+        const address = `address:${request.ip ?? "unknown"}`;
+
+        if (this.limiter.exceeded(address)) throw ProblemError.rateLimited();
+
+        const identity = await this.identify(request.headers.authorization);
 
         if (!identity) {
             this.audit.record({ subject: "anonymous", action: route, target: "api", result: "unauthorized" });
 
+            if (!this.limiter.hit(address)) throw ProblemError.rateLimited();
+
             throw new ProblemError(401, "unauthorized", "A valid service key or token is required.");
         }
+
+        if (!this.limiter.hit(identity.subject)) throw ProblemError.rateLimited();
 
         if (!scope || !identity.scopes.has(scope)) {
             this.audit.record({ subject: identity.subject, action: route, target: "api", result: "forbidden" });
@@ -53,5 +74,22 @@ export class AuthGuard implements CanActivate {
         request.identity = identity;
 
         return true;
+    }
+
+    /**
+     * Reads the credential of the request.
+     *
+     * @param header - The `Authorization` header.
+     * @returns The identity, or null when there is no valid credential.
+     */
+    private async identify(header: string | string[] | undefined): Promise<Identity | null> {
+        const value = Array.isArray(header) ? header[0] : header;
+        const match = value ? /^Bearer\s+(\S+)$/i.exec(value) : null;
+
+        if (!match) return null;
+
+        const credential = match[1]!;
+
+        return credential.startsWith(ServiceKeyFormat.PREFIX) ? await this.keys.identify(credential) : await this.tokens.identify(credential);
     }
 }
