@@ -193,7 +193,7 @@ All the variables of this part are read by the engine only.
 |---|---|---|---|
 | `ENGINE_MEMORY_SHARE` | `0.8` | Decimal number between 0 and 1 | Part of the memory of the container the engine plans for. Lower it if the container runs out of memory. The example overlay of Kubernetes sets `0.75` |
 | `ENGINE_SLOTS` | `0` | Whole number; `0` means planned | Blocks the engine translates at once. Set it only after measuring |
-| `ENGINE_THREADS_PER_SLOT` | `0` | Whole number; `0` means planned | Threads of each slot. Planned as 4, or the number of cores when there are fewer |
+| `ENGINE_THREADS_PER_SLOT` | `0` | Whole number; `0` means planned | Threads of each slot. Planned as the cores divided by the slots, at most 8 (on 8 cores with `ENGINE_SLOTS=2`, 4). A value set by hand above that share is cut to it, and the log says so, so that slots × threads never pass the cores |
 | `ENGINE_BATCH_TOKENS` | `0` | Whole number; `0` means the value of each model | Tokens per batch, for every model. Each model has its own otherwise: 2048 for OPUS-MT, 1024 for NLLB-200 600M and M2M100 418M, 512 for the two larger ones |
 | `ENGINE_MAX_ITEMS` | `5000` | Whole number, at least 1 | Most texts or segments in one call. Keep it at least `BLOCK_UNITS` and `IMMEDIATE_MAX_TEXTS` of the control plane |
 | `ENGINE_MAX_ITEM_CHARS` | `20000` | Whole number, at least 100 | Most characters in one text or segment. Keep it at least `UNIT_MAX_CHARACTERS` of the control plane |

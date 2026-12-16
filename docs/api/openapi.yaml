@@ -507,7 +507,7 @@ paths:
               schema: { $ref: '#/components/schemas/EngineCapacity' }
               examples:
                 capacity:
-                  value: { device: cpu, cores: 16, slots: 4, slots_free: 4, threads_per_slot: 4, batch_size: 2048, memory_budget_bytes: 12884901888, model: opus-mt, languages: [en, es, fr, it, pt], models: [from_romance, to_romance] }
+                  value: { device: cpu, cores: 16, slots: 4, slots_free: 4, threads_per_slot: 4, thread_budget: { slots: 16, total: 16, cores: 16 }, batch_size: 2048, memory_budget_bytes: 12884901888, model: opus-mt, languages: [en, es, fr, it, pt], models: [from_romance, to_romance] }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/RateLimited' }
@@ -1211,7 +1211,15 @@ components:
         cores: { type: integer }
         slots: { type: integer, description: Blocks the engine translates at once. }
         slots_free: { type: integer }
-        threads_per_slot: { type: integer }
+        threads_per_slot: { type: integer, description: Threads of each slot. }
+        thread_budget:
+          type: object
+          required: [slots, total, cores]
+          description: The threads the engine computes with; their total stays within the cores of its container.
+          properties:
+            slots: { type: integer, description: Slots times threads per slot. }
+            total: { type: integer, description: Every thread the engine computes with. }
+            cores: { type: integer, description: The cores of the container of the engine. }
         batch_size: { type: integer, description: Tokens the engine gives its model in one batch. }
         memory_budget_bytes: { type: integer }
         model: { type: [string, 'null'], description: 'The model chosen (`ENGINE_MODEL`); null when a routes file names the models.' }

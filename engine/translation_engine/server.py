@@ -5,7 +5,7 @@ Every route but `/engine/v1/health` needs `Authorization: Bearer <ENGINE_TOKEN>`
 | Route | What |
 |---|---|
 | `GET /engine/v1/health` | 200 once the engine can translate |
-| `GET /engine/v1/capacity` | Slots, free slots, threads and the models |
+| `GET /engine/v1/capacity` | Slots, free slots, threads and their total against the cores, and the models |
 | `GET /engine/v1/routes` | Every pair it translates, with its model and score |
 | `POST /engine/v1/translate` | `{source, target, kind: segments or texts, items}` |
 | `GET /metrics` | Counters in the Prometheus format |
@@ -48,7 +48,7 @@ def make_handler(engine: TranslationEngine, config: EngineConfig, ready: threadi
             if self.path == "/engine/v1/capacity":
                 plan = engine.plan
                 return self._send(200, {"device": "cpu", "cores": plan.cores, "slots": plan.slots, "slots_free": engine.slots.free,
-                                        "threads_per_slot": plan.threads_per_slot,
+                                        "threads_per_slot": plan.threads_per_slot, "thread_budget": plan.thread_budget,
                                         "batch_size": max((getattr(model, "batch_tokens", 0) for model in engine.catalogue.models.values()), default=0) or plan.batch_size,
                                         "memory_budget_bytes": plan.memory_budget_bytes,
                                         "model": "fake" if config.use_fake else (None if config.routes_file else config.model or DEFAULT_MODEL),

@@ -49,10 +49,11 @@ Al arrancar, el motor mide los núcleos de procesador y la memoria que su conten
 | Núcleos | El límite de procesador del contenedor (su cuota de CPU), o todos los núcleos de la máquina cuando no tiene ninguno |
 | Memoria | El límite de memoria del contenedor, o toda la memoria de la máquina cuando no tiene ninguno |
 | Presupuesto de memoria | Memoria × `ENGINE_MEMORY_SHARE` (0.8 por defecto) |
-| Hilos por ranura | 4, o el número de núcleos cuando hay menos de 4 |
-| Ranuras por núcleos | Núcleos divididos entre los hilos por ranura |
+| Hilos con los que se planifican las ranuras | 4, o el número de núcleos cuando hay menos de 4 |
+| Ranuras por núcleos | Núcleos divididos entre los hilos con los que se planifica |
 | Ranuras por memoria | (Presupuesto − memoria de los pesos de todos los modelos) dividido entre la memoria de una traducción, tomando el modelo que más necesita |
 | Ranuras | El menor de los dos valores, y como mínimo 1 |
+| Hilos por ranura | Los núcleos divididos entre las ranuras, como máximo 8: las ranuras se reparten todos los núcleos, también cuando `ENGINE_SLOTS` las fija |
 | Lote | El lote de tokens de cada modelo, salvo que se fije `ENGINE_BATCH_TOKENS` |
 
 Las cifras de memoria de cada modelo proceden de la biblioteca del motor:
@@ -78,6 +79,25 @@ slots            = the smaller of 2 and 9        = 2
 batch            = 2048 tokens (OPUS-MT)
 ```
 
+### Adónde van los hilos
+
+Cada hilo con el que calcula el motor se cuenta contra los núcleos: `ranuras × hilos por ranura` se mantiene dentro de ellos. Cada modelo mantiene un equipo con los hilos de una ranura por cada ranura (`inter_threads` e `intra_threads` de CTranslate2). Una llamada corta ella misma sus frases en lotes de longitud parecida y los entrega a su modelo uno tras otro, así que usa un solo equipo a la vez: usen las llamadas los modelos que usen, el motor nunca calcula con más equipos que ranuras tiene. Los tokenizadores, la aritmética de NumPy y OpenMP sin configurar usan un solo hilo.
+
+Un ejemplo en un contenedor limitado a 8 núcleos y 3.5 GiB con `ENGINE_SLOTS=2`, la configuración de producción:
+
+```text
+budget           = 3584 MiB × 0.8                = 2867 MiB
+slots            = ENGINE_SLOTS                  = 2
+threads per slot = 8 / 2                         = 4
+threads          = 2 × 4                         = 8 of 8 cores
+```
+
+Cada modelo tiene entonces 2 equipos de 4 hilos, y como máximo 2 llamadas, un equipo cada una, calculan a la vez. La primera línea del registro del motor dice lo mismo:
+
+```text
+[engine] 8 cores, 3.5 GiB: 2 slots x 4 threads; 8 threads for 8 cores, batches of up to 2048 tokens
+```
+
 `GET /v1/operations/engine` muestra el plan en uso. Con 16 núcleos y un presupuesto de 12 GiB:
 
 ```json
@@ -87,6 +107,7 @@ batch            = 2048 tokens (OPUS-MT)
   "slots": 4,
   "slots_free": 4,
   "threads_per_slot": 4,
+  "thread_budget": { "slots": 16, "total": 16, "cores": 16 },
   "batch_size": 2048,
   "memory_budget_bytes": 12884901888,
   "model": "opus-mt",
@@ -95,7 +116,7 @@ batch            = 2048 tokens (OPUS-MT)
 }
 ```
 
-`batch_size` es el lote en tokens; `model` es el valor de `ENGINE_MODEL`, o `null` cuando un archivo de rutas indica los modelos.
+`batch_size` es el lote en tokens; `thread_budget` indica los hilos de las ranuras y su total frente a los núcleos; `model` es el valor de `ENGINE_MODEL`, o `null` cuando un archivo de rutas indica los modelos.
 
 ### Fijar el plan a mano
 
@@ -104,7 +125,7 @@ Tres variables del motor sustituyen los valores planificados. `0`, el valor pred
 | Variable | Sustituye |
 |---|---|
 | `ENGINE_SLOTS` | El número de ranuras |
-| `ENGINE_THREADS_PER_SLOT` | Los hilos de cada ranura |
+| `ENGINE_THREADS_PER_SLOT` | Los hilos de cada ranura, recortados a los núcleos divididos entre las ranuras cuando no caben; el registro lo indica |
 | `ENGINE_BATCH_TOKENS` | El lote de tokens de todos los modelos |
 
 Un valor fijado a mano se usa tal cual: el motor no comprueba que quepa en la memoria. [Despliegue y dimensionamiento](page:guides/deployment-and-sizing) explica cuándo fijarlos y da los valores que midió el estudio.

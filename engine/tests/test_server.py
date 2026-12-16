@@ -50,6 +50,7 @@ def test_the_capacity_names_the_model_and_its_languages(engine_url):
     base, _engine = engine_url
     status, capacity = call("GET", f"{base}/engine/v1/capacity")
     assert status == 200 and capacity["slots"] == 1
+    assert capacity["thread_budget"] == {"slots": 1, "total": 1, "cores": 2}
     assert (capacity["model"], capacity["models"], capacity["languages"]) == ("fake", ["fake"], ["en", "es", "fr", "it", "pt"])
 
 

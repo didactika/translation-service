@@ -8,6 +8,14 @@ Every change that matters to whoever deploys or calls the service. The format fo
 
 ### Fixed
 
+- Engine threads: slots × threads per slot stay within the cores of the container. The threads
+  per slot are planned as the cores divided by the slots, at most 8 (with `ENGINE_SLOTS=2` on 8
+  cores, 2 × 4), and `ENGINE_THREADS_PER_SLOT` set by hand is cut when it does not fit. A call
+  now cuts its sentences into batches of similar length itself and hands them to its CTranslate2
+  model one at a time, so it uses one of the model's teams of threads: two calls on two models no
+  longer take every team of both. The tokenizers, NumPy and OpenMP run on one thread unless the
+  environment says otherwise. The first line of the log and `GET /engine/v1/capacity` (and so
+  `GET /v1/operations/engine`) give `thread_budget`.
 - Worker: the result of a job is written only while its worker still holds the lease, in the
   same statement that checks it; a worker whose lease expired, or that handed its work back on
   shutdown, has its result and everything written with it discarded (`LeaseLostError`). Recovering

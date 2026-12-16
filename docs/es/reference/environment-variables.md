@@ -193,7 +193,7 @@ Todas las variables de esta parte las lee solo el motor.
 |---|---|---|---|
 | `ENGINE_MEMORY_SHARE` | `0.8` | Número decimal entre 0 y 1 | Parte de la memoria del contenedor para la que planifica el motor. Redúzcala si el contenedor se queda sin memoria. El overlay de ejemplo de Kubernetes fija `0.75` |
 | `ENGINE_SLOTS` | `0` | Número entero; `0` significa planificado | Bloques que el motor traduce a la vez. Fíjela solo después de medir |
-| `ENGINE_THREADS_PER_SLOT` | `0` | Número entero; `0` significa planificado | Hilos de cada ranura. Se planifica como 4, o el número de núcleos cuando hay menos |
+| `ENGINE_THREADS_PER_SLOT` | `0` | Número entero; `0` significa planificado | Hilos de cada ranura. Se planifican como los núcleos divididos entre las ranuras, como máximo 8 (en 8 núcleos con `ENGINE_SLOTS=2`, 4). Un valor fijado a mano por encima de ese reparto se recorta a él, y el registro lo indica, para que ranuras × hilos nunca superen los núcleos |
 | `ENGINE_BATCH_TOKENS` | `0` | Número entero; `0` significa el valor de cada modelo | Tokens por lote, para todos los modelos. Si no, cada modelo tiene el suyo: 2048 para OPUS-MT, 1024 para NLLB-200 600M y M2M100 418M, y 512 para los dos más grandes |
 | `ENGINE_MAX_ITEMS` | `5000` | Número entero, como mínimo 1 | Máximo de textos o segmentos en una llamada. Manténgala como mínimo en `BLOCK_UNITS` e `IMMEDIATE_MAX_TEXTS` del plano de control |
 | `ENGINE_MAX_ITEM_CHARS` | `20000` | Número entero, como mínimo 100 | Máximo de caracteres en un texto o segmento. Manténgala como mínimo en `UNIT_MAX_CHARACTERS` del plano de control |

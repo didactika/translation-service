@@ -232,7 +232,7 @@ nothing is downloaded while it works.
 | `ENGINE_LANGUAGES` | `en,es,fr,it,pt` | The languages a many-to-many model translates between; `opus-mt` has its own fixed pairs |
 | `ROUTES_FILE`, `MODEL_DIR` | built-in, `/models` | A catalogue of your own models and routes, and where the models live |
 | `ENGINE_MEMORY_SHARE` | `0.8` | Part of the memory of the container used as budget |
-| `ENGINE_SLOTS`, `ENGINE_THREADS_PER_SLOT`, `ENGINE_BATCH_TOKENS` | measured | Set by hand what the engine otherwise plans from its cores, its memory and its models |
+| `ENGINE_SLOTS`, `ENGINE_THREADS_PER_SLOT`, `ENGINE_BATCH_TOKENS` | measured | Set by hand what the engine otherwise plans from its cores, its memory and its models; slots × threads stay within the cores, and threads per slot that do not fit are cut |
 | `ENGINE_MAX_ITEMS`, `ENGINE_MAX_ITEM_CHARS` | `5000`, `20000` | Largest call it takes |
 
 ### Models
