@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { EngineCallStatus, ProcessStatus, ProcessType, type ProcessQueue } from "@prisma/client";
+import { EngineCallStatus, Prisma, ProcessStatus, ProcessType, type ProcessQueue } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
 import { activeClient, runTransaction } from "../../database/transaction-context";
 import EngineCallKeys from "../engine/engine-call-keys";
@@ -14,6 +14,7 @@ import { AssemblyRunner } from "../translation/assembly.runner";
 import { BlockRunner } from "../translation/block.runner";
 import { PlanRunner } from "../translation/plan.runner";
 import { RetentionRunner } from "./runners/retention.runner";
+import BlockFairShare from "./block-fair-share";
 import type { CheckedOrderIntakeDetails } from "../../types/orders/order-intake.types";
 import type { BlockJobDetails, RetentionCleanupDetails } from "../../types/queue/process-details.types";
 import type { ProcessRoutes, ProcessUpdate } from "../../types/queue/process-queue.types";
@@ -41,7 +42,10 @@ const TARGET_JOBS: ReadonlySet<ProcessType> = new Set([ProcessType.TRANSLATION_B
  * slots, or `WORKER_CONCURRENCY` when it is set and smaller: the calls still
  * go to the engine only as many at a time as it has slots, and the other
  * blocks do their reading and writing meanwhile, so a slot never waits for
- * the database. Plans run up to `WORKER_PLAN_CONCURRENCY`.
+ * the database. Plans run up to `WORKER_PLAN_CONCURRENCY`. The blocks claimed
+ * share the slots of the engine fairly between the requests that have blocks
+ * to translate ({@link BlockFairShare}), or at most `WORKER_BLOCKS_PER_REQUEST`
+ * per request when it is set.
  *
  * A job that ends in FAILED publishes `notification_generated` in the same
  * transaction that records the failure, and fails what it belongs to: a block
@@ -64,6 +68,8 @@ export class ServiceWorker extends RoutedWorker {
 
     private lastRetentionAt = 0;
 
+    private readonly blocksPerRequest: number;
+
     public constructor(
         queue: ProcessQueueService,
         private readonly config: ConfigService,
@@ -75,9 +81,11 @@ export class ServiceWorker extends RoutedWorker {
         block: BlockRunner,
         assembly: AssemblyRunner,
         retention: RetentionRunner,
-        engine: EngineClient,
+        private readonly engine: EngineClient,
     ) {
         super(queue);
+
+        this.blocksPerRequest = config.getOrThrow<number>("WORKER_BLOCKS_PER_REQUEST");
 
         const cap = config.getOrThrow<number>("WORKER_CONCURRENCY");
 
@@ -91,6 +99,19 @@ export class ServiceWorker extends RoutedWorker {
             [ProcessType.TRANSLATION_ASSEMBLY]: { runner: assembly, concurrency: 2 },
             [ProcessType.RETENTION_CLEANUP]: { runner: retention, concurrency: 1 },
         };
+    }
+
+    /**
+     * Claims blocks within the fair share of each request; every other kind
+     * of work as it comes.
+     *
+     * @param type - The kind of work about to be claimed.
+     * @returns The condition, as SQL over the candidate.
+     */
+    protected override claimCondition(type: ProcessType): Prisma.Sql {
+        if (type !== ProcessType.TRANSLATION_BLOCK) return Prisma.sql`TRUE`;
+
+        return BlockFairShare.condition(this.engine.totalSlots, this.blocksPerRequest);
     }
 
     /**

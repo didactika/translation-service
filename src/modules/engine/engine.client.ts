@@ -71,6 +71,8 @@ export class EngineClient {
 
     private readonly gate = new EngineGate(1);
 
+    private engineSlots = 1;
+
     private capacityReadAt = 0;
 
     private capacityReading: Promise<void> | null = null;
@@ -131,6 +133,16 @@ export class EngineClient {
     }
 
     /**
+     * Every slot the engine said it has, whichever process uses them; one
+     * until the engine has answered.
+     *
+     * @returns The slots of the engine.
+     */
+    public get totalSlots(): number {
+        return this.engineSlots;
+    }
+
+    /**
      * Reads every pair the engine translates, with its model and score.
      *
      * @returns The routes and the languages.
@@ -150,6 +162,8 @@ export class EngineClient {
         const share = Math.max(1, Math.floor(capacity.slots / this.sharers));
 
         this.capacityReadAt = Date.now();
+
+        if (capacity.slots > 0) this.engineSlots = capacity.slots;
 
         if (capacity.slots > 0 && share !== this.gate.limit) {
             this.logger.log(`The engine has ${capacity.slots} slots (${capacity.threads_per_slot} threads each) shared by ${this.sharers} worker replicas; this process sends ${share} at a time`);

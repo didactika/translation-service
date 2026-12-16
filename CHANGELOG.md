@@ -94,6 +94,11 @@ Every change that matters to whoever deploys or calls the service. The format fo
 
 ### Changed
 
+- The slots of the engine are shared fairly between requests: with S slots and N requests with
+  blocks running or due, each runs at most `ceil(S / N)` calls in the engine (twice that many blocks),
+  enforced in the claim of `TRANSLATION_BLOCK`; priority and age still decide the order, and every
+  request of a priority gets its first block before any gets a second. `WORKER_BLOCKS_PER_REQUEST`
+  (new, 0 = fair share) sets a fixed cap instead. Before, one large request could take every slot.
 - The worker reads the slots of the engine (`/engine/v1/capacity`, every `ENGINE_CAPACITY_REFRESH_MS`)
   and never sends it more translations at once: blocks wait in the worker. `WORKER_CONCURRENCY` is
   `0` by default and follows the slots. An answer that the engine is full is no longer written to
