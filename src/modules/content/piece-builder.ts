@@ -38,15 +38,14 @@ export default class PieceBuilder {
             return;
         }
 
-        const leading = /^\s*/.exec(text)![0];
-        const trailing = /\s*$/.exec(text)![0];
-        const originalLeading = /^\s*/.exec(original)![0];
-        const originalTrailing = /\s*$/.exec(original)![0];
+        const trimmed = text.trim();
+        const originalStart = original.length - original.trimStart().length;
+        const originalEnd = original.trimEnd().length;
 
-        this.literal(originalLeading);
+        this.literal(original.slice(0, originalStart));
         this.pieces.push(this.slots.length);
-        this.slots.push(text.slice(leading.length, text.length - trailing.length).replace(/\s+/g, " "));
-        this.literal(originalTrailing);
+        this.slots.push(trimmed.replace(/\s+/g, " "));
+        this.literal(original.slice(originalEnd));
     }
 
     /**

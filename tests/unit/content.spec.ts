@@ -56,6 +56,16 @@ describe("documents", () => {
         expect(StorableTextUtils.isStorable(parsed.slots)).toBe(true);
     });
 
+    it("takes apart a line with long runs of spaces in linear time", () => {
+        const text = `Hola${" ".repeat(100_000)}x${" ".repeat(100_000)}!`;
+        const started = Date.now();
+        const { parsed, rendered } = roundTrip("plain", text, (slot) => slot);
+
+        expect(Date.now() - started).toBeLessThan(1000);
+        expect(parsed.slots).toEqual(["Hola x !"]);
+        expect(rendered).toBe("Hola x !");
+    });
+
     it("keeps pieces without letters as they are", () => {
         expect(DocumentCodec.parse("plain", "2026\n---\nOne").slots).toEqual(["One"]);
     });
