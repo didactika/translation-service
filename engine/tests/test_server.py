@@ -95,3 +95,32 @@ def test_malformed_requests_are_refused(engine_url):
     assert call("POST", f"{base}/engine/v1/translate", {"source": "en", "target": "es", "kind": "poems", "items": [{"text": "x"}]})[0] == 400
     assert call("POST", f"{base}/engine/v1/translate", {"source": "en", "target": "es", "kind": "segments", "items": [{"text": "x", "start_ms": 5, "end_ms": 1}]})[0] == 400
     assert call("POST", f"{base}/engine/v1/translate", {"source": "en", "target": "es", "kind": "texts", "items": []})[0] == 400
+
+
+def test_a_text_that_stays_broken_is_left_empty_and_its_position_returned(engine_url):
+    base, _engine = engine_url
+    items = [{"text": "first sentence"}, {"text": "it is STUCK here"}, {"text": "it is STUCK again"}, {"text": "it is STUCK once more"}, {"text": "last one"}]
+    status, body = call("POST", f"{base}/engine/v1/translate", {"source": "en", "target": "es", "kind": "texts", "items": items})
+    assert status == 200
+    assert body["items"] == ["es:first es:sentence", "", "", "", "es:last es:one"]
+    assert (body["broken"], body["broken_items"]) == (3, [1, 2, 3])
+
+
+def test_broken_sentences_name_every_segment_they_cover(engine_url):
+    base, _engine = engine_url
+    segments = [
+        {"start_ms": 0, "end_ms": 3000, "text": "Good morning everyone and welcome to this new lesson of the course."},
+        {"start_ms": 3100, "end_ms": 5000, "text": "Today we are going to talk"},
+        {"start_ms": 5100, "end_ms": 7000, "text": "about something that is STUCK in the decoder."},
+        {"start_ms": 7100, "end_ms": 10000, "text": "Thank you very much for watching and see you in the next lesson."},
+    ]
+    status, body = call("POST", f"{base}/engine/v1/translate", {"source": "en", "target": "es", "kind": "segments", "items": segments})
+    assert status == 200
+    assert body["broken_items"] == [1, 2] and body["items"][1:3] == ["", ""]
+    assert body["items"][0] and body["items"][3]
+
+
+def test_a_call_whose_every_text_is_broken_fails(engine_url):
+    base, _engine = engine_url
+    status, body = call("POST", f"{base}/engine/v1/translate", {"source": "en", "target": "es", "kind": "texts", "items": [{"text": "STUCK one"}, {"text": ""}, {"text": "STUCK two"}]})
+    assert status == 422 and body["code"] == "translation_broken"

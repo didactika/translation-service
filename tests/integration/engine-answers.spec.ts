@@ -47,7 +47,7 @@ describe("the answers of the engine", () => {
 
     const blockJob = async (): Promise<ProcessQueue> => await app.get(PrismaService).processQueue.findFirstOrThrow({ where: { type: ProcessType.TRANSLATION_BLOCK } });
 
-    const planned = async (texts: string[] = ["Hola", "Adiós"]): Promise<string> => {
+    const planned = async (texts: string[] = ["Hola", "AdiÃ³s"]): Promise<string> => {
         const uuid = await ask({ source_language: "es", target_languages: ["en"], content: { type: "texts", items: texts } });
 
         await drainQueue(app, [ProcessType.TRANSLATION_PLAN]);
@@ -75,11 +75,11 @@ describe("the answers of the engine", () => {
         vi.restoreAllMocks();
     });
 
-    it("keeps no short or broken answer: asks again up to BLOCK_BROKEN_RETRIES times, then fails the target with translation_broken", async () => {
+    it("keeps no short answer, nor broken items the engine does not name: asks again up to BLOCK_BROKEN_RETRIES times, then fails the target with translation_broken", async () => {
         const uuid = await planned();
 
         engine.short = 1;
-        engine.brokenItems = 2;
+        engine.unnamedBroken = 2;
 
         const outcomes = [...await drainQueue(app), ...await drainQueue(app), ...await drainQueue(app)];
         const request = await read(uuid);
@@ -88,6 +88,32 @@ describe("the answers of the engine", () => {
         expect(request).toMatchObject({ status: "failed", targets: [{ language: "en", status: "failed", failure: { reason_code: "translation_broken", retryable: false } }] });
         expect(await app.get(PrismaService).result.count()).toBe(0);
         expect((await outboxEvents(app)).map((event) => event.name)).not.toContain("translation_completed");
+    });
+
+    it("keeps an answer whose broken items the engine names, leaves them empty and lists them for review instead of failing the language", async () => {
+        const uuid = await planned(["Hola", "AdiÃ³s", "bla bla bla"]);
+
+        engine.brokenItems = 1;
+
+        const outcomes = await drainQueue(app);
+        const request = await read(uuid);
+        const completed = (await outboxEvents(app)).filter((event) => event.name === "translation_completed");
+        const result = JSON.parse((await app.inject({ method: "GET", url: `/v1/translations/${uuid}/targets/en/result`, headers: writer.header })).body) as Json;
+
+        expect(outcomes.filter((one) => one.type === ProcessType.TRANSLATION_BLOCK).map((one) => one.result)).toEqual(["succeeded"]);
+        expect(request).toMatchObject({ status: "completed", targets: [{ language: "en", status: "done", failure: null, review: [{ index: 2, reason: "broken" }] }] });
+        expect(completed.map((event) => (event.payload as Json).target.review)).toEqual([[{ index: 2, reason: "broken" }]]);
+        expect(result.target.review).toEqual([{ index: 2, reason: "broken" }]);
+        expect(result.target.content.items[2].text).toBe("");
+    });
+
+    it("lists nothing for review when every item is translated", async () => {
+        const uuid = await planned();
+
+        await drainQueue(app);
+
+        expect(await read(uuid)).toMatchObject({ status: "completed", targets: [{ status: "done", review: [] }] });
+        expect((await outboxEvents(app)).filter((event) => event.name === "translation_completed").map((event) => (event.payload as Json).target.review)).toEqual([[]]);
     });
 
     it("fails the target at once when the engine refuses a call it says cannot work again, whatever the code", async () => {
@@ -191,7 +217,7 @@ describe("the answers of the engine", () => {
 
         const result = JSON.parse((await app.inject({ method: "GET", url: `/v1/translations/${uuid}/targets/en/result`, headers: writer.header })).body) as Json;
 
-        expect(result.target.content.items).toEqual([{ text: "en: Hola" }, { text: "en: Adiós" }]);
+        expect(result.target.content.items).toEqual([{ text: "en: Hola" }, { text: "en: AdiÃ³s" }]);
     });
 
     it("with 2 slots and 1 worker replica, sends the engine 2 calls at once and runs 4 blocks", async () => {

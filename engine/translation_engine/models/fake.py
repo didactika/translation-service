@@ -1,8 +1,8 @@
 """A model that answers without weights, for tests and for trying the service.
 
 It writes each word with the target language in front (`es:hola`), so that a test sees
-exactly which words went where, and a text containing `LOOP` comes out as a broken loop
-unless repetition is avoided.
+exactly which words went where. A text containing `LOOP` comes out as a broken loop
+unless repetition is avoided, and one containing `STUCK` comes out broken every time.
 """
 
 import numpy as np
@@ -29,7 +29,7 @@ class FakeModel:
         results = []
         for text in texts:
             words = text.split()
-            if "LOOP" in text and not avoid_repetition:
+            if "STUCK" in text or ("LOOP" in text and not avoid_repetition):
                 results.append(Translation(" ".join(["again"] * 12)))
                 continue
             translated = [f"{target}:{word}" for word in words]

@@ -30,11 +30,14 @@ const REQUEST_COLUMNS = { uuid: true, reference: true, status: true, source: tru
  * last block of a target language moves it to `assembling` and queues its
  * assembly.
  *
- * An answer of the engine is kept only when it has one translation per item
- * and none came out broken. A short or broken answer is asked again, spending
- * an attempt, up to `BLOCK_BROKEN_RETRIES` times; then the target language
- * fails with `translation_broken`, so that no blank or untranslated text is
- * ever given as a translation.
+ * An answer of the engine is kept when it has one translation per item. The
+ * items the engine says came out broken, after it tried them twice, are kept
+ * as it left them (empty, or the source when it is a single short word) and
+ * their positions are written on the block, so that the assembly lists them
+ * for review instead of failing the whole language for a few units. A short
+ * answer, or a blank translation the engine did not report, is asked again,
+ * spending an attempt, up to `BLOCK_BROKEN_RETRIES` times; then the target
+ * language fails with `translation_broken`.
  */
 @Injectable()
 export class BlockRunner implements ProcessRunner {
@@ -124,10 +127,33 @@ export class BlockRunner implements ProcessRunner {
     public static problemOf(items: readonly EngineItem[], answer: EngineTranslation, timed: boolean): string | null {
         if (!Array.isArray(answer.items) || answer.items.length !== items.length) return `the engine gave ${Array.isArray(answer.items) ? answer.items.length : 0} translations for ${items.length} items`;
         if (answer.items.some((text) => typeof text !== "string")) return "the engine gave a translation that is not text";
-        if ((answer.broken ?? 0) > 0) return `${answer.broken} translations came out broken`;
-        if (!timed && answer.items.some((text, at) => text.trim() === "" && items[at]!.text.trim() !== "")) return "the engine gave a blank translation for a text that is not blank";
+
+        const broken = BlockRunner.brokenOf(answer, items.length);
+
+        if (broken === null) return `${answer.broken} translations came out broken`;
+        if (!timed && answer.items.some((text, at) => text.trim() === "" && items[at]!.text.trim() !== "" && !broken.has(at))) return "the engine gave a blank translation for a text that is not blank";
 
         return null;
+    }
+
+    /**
+     * The positions of the items the engine reports broken: none when it
+     * reports none, or null when it reports some without naming them (an
+     * engine older than `broken_items`) or names positions out of range, and
+     * the answer cannot be kept.
+     *
+     * @param answer - The answer.
+     * @param count - How many items were sent.
+     * @returns The positions, or null.
+     */
+    public static brokenOf(answer: EngineTranslation, count: number): Set<number> | null {
+        const named = answer.broken_items ?? [];
+
+        if ((answer.broken ?? 0) === 0 && named.length === 0) return new Set();
+        if (named.length !== (answer.broken ?? 0)) return null;
+        if (named.some((at) => !Number.isInteger(at) || at < 0 || at >= count)) return null;
+
+        return new Set(named);
     }
 
     private async broken(process: ProcessQueue, request: Pick<Request, "uuid" | "reference">, problem: string): Promise<ProcessOutcome> {
@@ -187,6 +213,8 @@ export class BlockRunner implements ProcessRunner {
 
     private async save(request: Pick<Request, "uuid" | "source" | "priority">, block: Block, answer: EngineTranslation, computeMs: number): Promise<void> {
         const { requestUuid, language, index } = block;
+        const positions = block.units as unknown as number[];
+        const broken = [...(BlockRunner.brokenOf(answer, positions.length) ?? [])].sort((a, b) => a - b).map((at) => positions[at]!);
 
         await runTransaction(async () => {
             await this.ledger.lock(requestUuid);
@@ -194,7 +222,7 @@ export class BlockRunner implements ProcessRunner {
             /** Raw SQL because `done_at` is stamped by the clock of the database, which Prisma cannot do. */
             const count = await activeClient().$executeRaw(Prisma.sql`
                 UPDATE "translation"."block"
-                SET "status" = 'DONE'::"translation"."BlockStatus", "translations" = ${JSON.stringify(answer.items)}::jsonb,
+                SET "status" = 'DONE'::"translation"."BlockStatus", "translations" = ${JSON.stringify(answer.items)}::jsonb, "broken" = ${JSON.stringify(broken)}::jsonb,
                     "route" = ${JSON.stringify(answer.route)}::jsonb, "compute_ms" = ${computeMs}, "done_at" = now()
                 WHERE "request_uuid" = ${requestUuid}::uuid AND "language" = ${language} AND "index" = ${index}
                   AND "status" IN ('PENDING'::"translation"."BlockStatus", 'TRANSLATING'::"translation"."BlockStatus")`);

@@ -2,7 +2,7 @@ import type { ContentKind, Request, RequestPriority, RequestSource } from "@pris
 import type { z } from "zod";
 import type { CancelTranslationOrderSchema, ImmediateTranslationSchema, ResultQuerySchema, TranslateContentOrderSchema, TranslationBodySchema, TranslationListQuerySchema } from "../../modules/requests/request.schemas";
 import type { FailureBody } from "../events/event.types";
-import type { RouteUsed, TranslatedContent } from "../translation/translation.types";
+import type { ReviewItem, RouteUsed, TranslatedContent } from "../translation/translation.types";
 import type { HistoryEntry } from "./request-ledger.types";
 
 /** What {@link TranslationBodySchema} accepts, once validated. */
@@ -30,6 +30,8 @@ export interface TargetView {
     blocks: { total: number; done: number };
     copied: number;
     untranslated: number;
+    /** The units left without translation, for review. */
+    review: ReviewItem[];
     routes: RouteUsed[];
     failure: FailureBody | null;
     finished_at: string | null;
@@ -64,6 +66,7 @@ export interface ResultView {
         routes: RouteUsed[];
         copied: number;
         untranslated: number;
+        review: ReviewItem[];
         item_count: number;
         sha256: string;
         bytes: number;

@@ -13,7 +13,7 @@ import type { FailureBody, ServiceEvent } from "../../types/events/event.types";
 import type { TargetJobDetails } from "../../types/queue/process-details.types";
 import type { ProcessOutcome, ProcessRunner } from "../../types/queue/process-queue.types";
 import type { ClosedReason } from "../../types/translation/job-progress.types";
-import type { Content, RouteUsed, TranslatedContent } from "../../types/translation/translation.types";
+import type { Content, ReviewItem, RouteUsed, TranslatedContent } from "../../types/translation/translation.types";
 
 /** The statuses a target is assembled from: `assembling`, or `translating` for a target whose blocks were done before the status existed. */
 const ASSEMBLED_FROM: readonly TargetStatus[] = [TargetStatus.ASSEMBLING, TargetStatus.TRANSLATING];
@@ -22,7 +22,8 @@ const ASSEMBLED_FROM: readonly TargetStatus[] = [TargetStatus.ASSEMBLING, Target
  * `TRANSLATION_ASSEMBLY`: once every block of a target language is done, puts
  * the translated units back into a content of the same kind as the one asked
  * for (texts, segments with their times, or the document in its format),
- * keeps it with its fingerprint, publishes `translation_completed` in as many
+ * keeps it with its fingerprint and the units left for review (those whose
+ * every translation came out broken), publishes `translation_completed` in as many
  * ordered parts as `EVENT_MAX_BYTES` needs, and closes the request when it was
  * the last open language. A language that fails does not hold back the others.
  *
@@ -65,7 +66,7 @@ export class AssemblyRunner implements ProcessRunner {
         if (request.status !== RequestStatus.TRANSLATING || !request.content) return this.closed(process, "request_closed", `the request is ${request.status.toLowerCase()}`);
         if (!target || !ASSEMBLED_FROM.includes(target.status)) return this.closed(process, "target_closed", `the target is ${target?.status.toLowerCase() ?? "gone"}`);
 
-        const blocks = await this.prisma.block.findMany({ where: { requestUuid, language }, orderBy: { index: "asc" }, select: { index: true, units: true, status: true, translations: true, computeMs: true } });
+        const blocks = await this.prisma.block.findMany({ where: { requestUuid, language }, orderBy: { index: "asc" }, select: { index: true, units: true, status: true, translations: true, broken: true, computeMs: true } });
 
         if (blocks.length < target.blocksTotal || blocks.some((block) => block.status !== BlockStatus.DONE)) {
             return { id: process.id, result: "notYet", reason: "some blocks are not done yet" };
@@ -90,13 +91,14 @@ export class AssemblyRunner implements ProcessRunner {
             });
         }
 
+        const review: ReviewItem[] = blocks.flatMap((block) => (block.broken ?? []) as unknown as number[]).sort((a, b) => a - b).map((index) => ({ index, reason: "broken" as const }));
         const kept = new Map(units.units.filter((unit) => unit.language !== language && !translated.has(unit.index)).map((unit) => [unit.index, unit.language] as const));
         const result = ContentUnitsBuilder.assemble(content, units, texts, kept);
         const fingerprint = ContentParts.fingerprint(result);
         const routes = (target.routes ?? []) as unknown as RouteUsed[];
         const shell = {
             request: RequestLedger.referenceOf(request),
-            target: { language, routes, copied: target.copied, untranslated: target.untranslated, ...fingerprint, part: { index: 999_999, count: 999_999 } },
+            target: { language, routes, copied: target.copied, untranslated: target.untranslated, review, ...fingerprint, part: { index: 999_999, count: 999_999 } },
             metrics: { duration_ms: Date.now() - (request.startedAt ?? request.createdAt).getTime() },
         };
         let parts: ReturnType<typeof ContentParts.split>;
@@ -113,14 +115,14 @@ export class AssemblyRunner implements ProcessRunner {
             name: "translation_completed",
             body: { request: shell.request, target: { ...shell.target, part: { index, count: parts.length }, content: part }, metrics: shell.metrics },
         }));
-        const done = await this.commit(target, result, fingerprint, routes, blocks.reduce((sum, block) => sum + (block.computeMs ?? 0), 0), events);
+        const done = await this.commit(target, result, fingerprint, routes, review, blocks.reduce((sum, block) => sum + (block.computeMs ?? 0), 0), events);
 
         if (!done) return this.closed(process, "target_closed", "the target was closed while it was assembled");
 
         return { id: process.id, result: "succeeded", reason: `${fingerprint.item_count} items in ${parts.length} parts` };
     }
 
-    private async commit(target: Target, result: TranslatedContent, fingerprint: ReturnType<typeof ContentParts.fingerprint>, routes: RouteUsed[], computeMs: number, events: ServiceEvent[]): Promise<boolean> {
+    private async commit(target: Target, result: TranslatedContent, fingerprint: ReturnType<typeof ContentParts.fingerprint>, routes: RouteUsed[], review: ReviewItem[], computeMs: number, events: ServiceEvent[]): Promise<boolean> {
         const { requestUuid, language } = target;
 
         return await runTransaction(async () => {
@@ -129,6 +131,8 @@ export class AssemblyRunner implements ProcessRunner {
             const count = await this.ledger.endTargets(requestUuid, [language], ASSEMBLED_FROM, TargetStatus.DONE, null);
 
             if (count === 0) return false;
+
+            if (review.length > 0) await activeClient().target.update({ where: { requestUuid_language: { requestUuid, language } }, data: { review: review as unknown as Prisma.InputJsonValue } });
 
             /** Raw SQL because the result is kept until `RESULT_RETENTION_HOURS` from now by the clock of the database, which Prisma cannot stamp. */
             await activeClient().$executeRaw(Prisma.sql`

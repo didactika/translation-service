@@ -1,5 +1,5 @@
 import type { ContentPart } from "../assembly/content-parts.types";
-import type { RouteUsed } from "../translation/translation.types";
+import type { ReviewItem, RouteUsed } from "../translation/translation.types";
 
 /** What an event says of the request it belongs to; nothing else of the request travels. */
 export interface RequestReferenceBody {
@@ -15,6 +15,8 @@ export interface TargetPartBody {
     routes: RouteUsed[];
     copied: number;
     untranslated: number;
+    /** The units left without translation, for review; empty when every unit was translated. */
+    review: ReviewItem[];
     item_count: number;
     sha256: string;
     bytes: number;

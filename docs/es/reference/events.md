@@ -131,6 +131,7 @@ Se envía para cada idioma de destino una vez terminado, con todo su contenido t
 | `target.routes` | Las rutas usadas: `source`, `model` y `score` |
 | `target.copied` | Fragmentos que ya estaban en el idioma de destino |
 | `target.untranslated` | Fragmentos en un idioma sin ruta, dejados tal como estaban |
+| `target.review` | Fragmentos que quedaron sin traducir, para revisar: `[{index, reason}]`, `reason` `broken`; vacío cuando se tradujo todo |
 | `target.item_count` | Elementos del contenido completo; 1 en un documento |
 | `target.sha256` | Huella del contenido completo; véase [Leer el resultado](page:guides/read-the-result) |
 | `target.bytes` | Tamaño de lo que cubre la huella |
@@ -148,6 +149,7 @@ Se envía para cada idioma de destino una vez terminado, con todo su contenido t
     "routes": [{ "source": "es", "model": "from_romance", "score": null }],
     "copied": 1,
     "untranslated": 0,
+    "review": [],
     "item_count": 2,
     "sha256": "91aba74923a6ef5c5c6c4d173cf5ea13d4963a26624b8de4bb006a99bf7bb59e",
     "bytes": 164,

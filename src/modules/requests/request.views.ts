@@ -2,7 +2,7 @@ import type { Request, Result, Target } from "@prisma/client";
 import ContentParts from "../assembly/content-parts";
 import type { HistoryEntry } from "../../types/requests/request-ledger.types";
 import type { FailureBody } from "../../types/events/event.types";
-import type { RouteUsed, SegmentItem, TextItem, TranslatedContent } from "../../types/translation/translation.types";
+import type { ReviewItem, RouteUsed, SegmentItem, TextItem, TranslatedContent } from "../../types/translation/translation.types";
 import type { ResultView, TargetView, TranslationView } from "../../types/requests/requests.types";
 
 /** Turns rows into what the API answers. */
@@ -48,6 +48,7 @@ export default class RequestViews {
             blocks: { total: target.blocksTotal, done: target.blocksDone },
             copied: target.copied,
             untranslated: target.untranslated,
+            review: (target.review ?? []) as unknown as ReviewItem[],
             routes: (target.routes ?? []) as unknown as RouteUsed[],
             failure: (target.failure ?? null) as unknown as FailureBody | null,
             finished_at: target.finishedAt?.toISOString() ?? null,
@@ -78,6 +79,7 @@ export default class RequestViews {
                 routes: result.routes as unknown as RouteUsed[],
                 copied: target.copied,
                 untranslated: target.untranslated,
+                review: (target.review ?? []) as unknown as ReviewItem[],
                 item_count: result.itemCount,
                 sha256: result.sha256,
                 bytes: result.bytes,
