@@ -15,6 +15,7 @@ import QueuePriority from "./queue-priority";
 import { RequestLedger } from "./request-ledger";
 import RequestViews from "./request.views";
 import type { CheckedOrderIntakeDetails } from "../../types/orders/order-intake.types";
+import type { FirstStep, NewRequestColumns } from "../../types/requests/requests.types";
 import type { CancelTranslationOrder, RenderedResult, Requester, ResultQuery, Submission, TranslateContentOrder, TranslationBody, TranslationListQuery, TranslationView } from "../../types/requests/requests.types";
 import type { PageSlice } from "../../types/http/hal.types";
 import type { FailureBody } from "../../types/events/event.types";
@@ -127,22 +128,21 @@ export class RequestsService {
                 return;
             }
 
-            const created = await activeClient().request.createManyAndReturn({
-                data: [{
-                    uuid: order.request.uuid,
-                    source: RequestSource.order,
-                    owner: ORDER_REQUESTER.subject,
-                    sourceLanguage: "und",
-                    kind: "texts",
-                    status: RequestStatus.CANCELED,
-                    finishedAt: new Date(),
-                    history: [RequestsService.step("canceled", "canceled before it arrived")] as Prisma.InputJsonValue,
-                }],
-                skipDuplicates: true,
-            });
+            const created = await this.insert({
+                uuid: order.request.uuid,
+                reference: null,
+                priority: "normal",
+                source: RequestSource.order,
+                owner: ORDER_REQUESTER.subject,
+                sourceLanguage: "und",
+                kind: "texts",
+                content: null,
+                unitCount: 0,
+                characters: 0,
+            }, RequestStatus.CANCELED, { status: "canceled", reason: "canceled before it arrived" }, null);
 
-            if (created.length > 0) {
-                await this.outbox.record([{ name: "translation_canceled", body: { request: RequestLedger.referenceOf(created[0]!) } }]);
+            if (created) {
+                await this.outbox.record([{ name: "translation_canceled", body: { request: RequestLedger.referenceOf(created) } }]);
             } else {
                 await this.ledger.cancel(order.request.uuid);
             }
@@ -257,17 +257,6 @@ export class RequestsService {
     }
 
     /**
-     * A step of the history, stamped now.
-     *
-     * @param status - The status reached.
-     * @param reason - Why, when it matters.
-     * @returns The step.
-     */
-    public static step(status: string, reason?: string): Record<string, string> {
-        return { status, at: new Date().toISOString(), ...(reason ? { reason } : {}) };
-    }
-
-    /**
      * What is wrong with a request before anything of it is stored: text the
      * database cannot hold, content that cannot be taken apart, or content
      * over the limits.
@@ -315,10 +304,7 @@ export class RequestsService {
      */
     private async store(requester: Requester, uuid: string, body: Pick<TranslationBody, "request" | "content" | "source_language" | "target_languages">): Promise<Submission> {
         return await runTransaction(async () => {
-            const [request] = await activeClient().request.createManyAndReturn({
-                data: [{ ...this.columnsOf(requester, uuid, body), status: RequestStatus.QUEUED, history: [RequestsService.step("queued")] as Prisma.InputJsonValue }],
-                skipDuplicates: true,
-            });
+            const request = await this.insert(this.columnsOf(requester, uuid, body), RequestStatus.QUEUED, { status: "queued" }, null);
 
             if (!request) return this.repeated(requester, await activeClient().request.findUniqueOrThrow({ where: { uuid } }));
 
@@ -340,16 +326,7 @@ export class RequestsService {
      */
     private async refuseOrder(order: TranslateContentOrder, failure: FailureBody): Promise<Submission> {
         return await runTransaction(async () => {
-            const [request] = await activeClient().request.createManyAndReturn({
-                data: [{
-                    ...this.summaryOf(ORDER_REQUESTER, order.request.uuid, order),
-                    status: RequestStatus.FAILED,
-                    failure: failure as unknown as Prisma.InputJsonValue,
-                    finishedAt: new Date(),
-                    history: [RequestsService.step("failed", failure.reason_code)] as Prisma.InputJsonValue,
-                }],
-                skipDuplicates: true,
-            });
+            const request = await this.insert(this.summaryOf(ORDER_REQUESTER, order.request.uuid, order), RequestStatus.FAILED, { status: "failed", reason: failure.reason_code }, failure);
 
             if (!request) return { request: await activeClient().request.findUniqueOrThrow({ where: { uuid: order.request.uuid } }), created: false };
 
@@ -367,7 +344,42 @@ export class RequestsService {
         return { request: existing, created: false };
     }
 
-    private columnsOf(requester: Requester, uuid: string, body: Pick<TranslationBody, "request" | "content" | "source_language">): Prisma.RequestCreateManyInput {
+    /**
+     * Inserts a request unless its `request.uuid` exists, with its first step
+     * of history, `created_at` and, for a request born ended, `finished_at`,
+     * all stamped by the clock of the database in the same statement.
+     *
+     * Raw SQL because "now" is the clock of the database and Prisma stamps with
+     * the clock of this host; `ON CONFLICT DO NOTHING` answers a uuid taken
+     * meanwhile by another transaction without aborting this one.
+     *
+     * @param columns - The request.
+     * @param status - Its first status.
+     * @param step - Its first step of history, without its instant.
+     * @param failure - Why it failed, for a request born failed.
+     * @returns The request, or null when its uuid already existed.
+     */
+    private async insert(columns: NewRequestColumns, status: RequestStatus, step: FirstStep, failure: FailureBody | null): Promise<Request | null> {
+        const ended = status !== RequestStatus.QUEUED;
+        const inserted = await activeClient().$executeRaw(Prisma.sql`
+            INSERT INTO "translation"."request" ("uuid", "reference", "priority", "source", "owner", "source_language", "kind", "content", "unit_count", "characters", "status", "history", "failure", "finished_at", "created_at", "updated_at")
+            VALUES (
+                ${columns.uuid}::uuid, ${columns.reference}, ${columns.priority}::"translation"."RequestPriority", ${columns.source}::"translation"."RequestSource",
+                ${columns.owner}, ${columns.sourceLanguage}, ${columns.kind}::"translation"."ContentKind",
+                ${columns.content === null ? null : JSON.stringify(columns.content)}::jsonb, ${columns.unitCount}, ${columns.characters},
+                ${status}::"translation"."RequestStatus",
+                jsonb_build_array(${JSON.stringify(step)}::jsonb || jsonb_build_object('at', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))),
+                ${failure === null ? null : JSON.stringify(failure)}::jsonb,
+                CASE WHEN ${ended} THEN now() END, now(), now()
+            )
+            ON CONFLICT ("uuid") DO NOTHING`);
+
+        if (inserted === 0) return null;
+
+        return await activeClient().request.findUniqueOrThrow({ where: { uuid: columns.uuid } });
+    }
+
+    private columnsOf(requester: Requester, uuid: string, body: Pick<TranslationBody, "request" | "content" | "source_language">): NewRequestColumns {
         const units = ContentUnitsBuilder.of(body.content as Content, body.source_language).units;
 
         return {
@@ -378,11 +390,9 @@ export class RequestsService {
             owner: requester.subject,
             sourceLanguage: body.source_language,
             kind: body.content.type,
-            content: body.content as unknown as Prisma.InputJsonValue,
+            content: body.content,
             unitCount: units.length,
             characters: units.reduce((sum, unit) => sum + unit.text.length, 0),
-            status: RequestStatus.QUEUED,
-            history: [],
         };
     }
 
@@ -395,7 +405,7 @@ export class RequestsService {
      * @param body - The request.
      * @returns The columns.
      */
-    private summaryOf(requester: Requester, uuid: string, body: Pick<TranslationBody, "request" | "content" | "source_language">): Prisma.RequestCreateManyInput {
+    private summaryOf(requester: Requester, uuid: string, body: Pick<TranslationBody, "request" | "content" | "source_language">): NewRequestColumns {
         const reference = body.request.reference ?? null;
 
         return {
@@ -406,9 +416,9 @@ export class RequestsService {
             owner: requester.subject,
             sourceLanguage: body.source_language,
             kind: body.content.type,
-            content: Prisma.DbNull,
-            status: RequestStatus.FAILED,
-            history: [],
+            content: null,
+            unitCount: 0,
+            characters: 0,
         };
     }
 

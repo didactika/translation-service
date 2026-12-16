@@ -114,13 +114,13 @@ and, with one worker, `WORKER_CONCURRENCY=4`. Values set by hand are used as the
 
 - The engine container has a memory limit of `TRANSLATION_ENGINE_MEMORY` (8 GB by default) and no processor limit: it counts every core of the machine. To give it fewer, add a processor limit to the container, or set `ENGINE_SLOTS` and `ENGINE_THREADS_PER_SLOT` in `engine.env`.
 - The example `translation-service.env` sets `WORKER_CONCURRENCY=4`; adapt it to the slots.
-- To run more workers: `docker compose up -d --scale worker=2`, and set `ENGINE_PROCESSES` to the workers plus the API replicas (3 here), so that together they never send the engine more calls than it has slots.
+- To run more workers: `docker compose up -d --scale worker=2`, and set `ENGINE_WORKER_REPLICAS=2`, so that the two workers together never send the engine more blocks than it has slots. The API is not counted: its calls are urgent.
 - Only the API publishes a port on the machine (`TRANSLATION_PORT`, 3000). Put a reverse proxy with HTTPS in front of it.
 
 ## Kubernetes
 
 - **Processor limit of the engine.** The base limits the engine to 4 cores and 8 GiB, so the engine plans from 4 cores. Change the limit in your overlay to the cores the engine should plan for.
-- **Workers.** The example overlay runs one worker with `WORKER_CONCURRENCY=1`, matching the single slot of the engine. Scale the deployment `translation-service-worker` and adapt `WORKER_CONCURRENCY` in the config map when the engine has more slots. The base sets `ENGINE_PROCESSES=3`, its two API replicas and its worker: each process sends the engine at most its share of the slots. Change it whenever you scale the API or the workers.
+- **Workers.** The example overlay runs one worker with `WORKER_CONCURRENCY=1`, matching the single slot of the engine. Scale the deployment `translation-service-worker` and adapt `WORKER_CONCURRENCY` in the config map when the engine has more slots. The base sets `ENGINE_WORKER_REPLICAS=1`: each worker sends the engine at most its slots divided by this. Change it whenever you scale the workers; the API replicas do not count, since their calls are urgent and go ahead of every block.
 - **Network policies.** The base allows traffic to the API from its own namespace and from the namespace named `ingress`, to the engine only from the API and the workers, and to the other processes from nobody. Adapt the namespace of your ingress controller. The policies only control incoming traffic: the processes must still reach PostgreSQL and, with events, RabbitMQ.
 - **Probes.** The API is ready when its database answers (`/health/ready`) and alive while it runs (`/health/live`). The engine is ready when its models are loaded (`/engine/v1/health`), with up to ten minutes to start. The worker, subscriber and publisher have no probe.
 - **Shutdown.** The base gives the worker 60 seconds to stop, and the engine 120 seconds.

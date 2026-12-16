@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { BlockStatus, ProcessType, RequestStatus, TargetStatus, WaitingFor, type Block, type Prisma, type ProcessQueue, type Request } from "@prisma/client";
+import { BlockStatus, Prisma, ProcessType, RequestStatus, TargetStatus, WaitingFor, type Block, type ProcessQueue, type Request } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service";
 import { activeClient, runTransaction } from "../../database/transaction-context";
 import ContentUnitsBuilder from "../content/content-units";
@@ -167,7 +167,9 @@ export class BlockRunner implements ProcessRunner {
         if (request.startedAt) return;
 
         await runTransaction(async () => {
-            const { count } = await activeClient().request.updateMany({ where: { uuid: request.uuid, startedAt: null }, data: { startedAt: new Date() } });
+            /** Raw SQL because `started_at` is stamped by the clock of the database, which Prisma cannot do. */
+            const count = await activeClient().$executeRaw(Prisma.sql`
+                UPDATE "translation"."request" SET "started_at" = now(), "updated_at" = now() WHERE "uuid" = ${request.uuid}::uuid AND "started_at" IS NULL`);
 
             if (count === 0) return;
 
@@ -189,16 +191,13 @@ export class BlockRunner implements ProcessRunner {
         await runTransaction(async () => {
             await this.ledger.lock(requestUuid);
 
-            const { count } = await activeClient().block.updateMany({
-                where: { requestUuid, language, index, status: { in: [BlockStatus.PENDING, BlockStatus.TRANSLATING] } },
-                data: {
-                    status: BlockStatus.DONE,
-                    translations: answer.items as unknown as Prisma.InputJsonValue,
-                    route: answer.route as unknown as Prisma.InputJsonValue,
-                    computeMs,
-                    doneAt: new Date(),
-                },
-            });
+            /** Raw SQL because `done_at` is stamped by the clock of the database, which Prisma cannot do. */
+            const count = await activeClient().$executeRaw(Prisma.sql`
+                UPDATE "translation"."block"
+                SET "status" = 'DONE'::"translation"."BlockStatus", "translations" = ${JSON.stringify(answer.items)}::jsonb,
+                    "route" = ${JSON.stringify(answer.route)}::jsonb, "compute_ms" = ${computeMs}, "done_at" = now()
+                WHERE "request_uuid" = ${requestUuid}::uuid AND "language" = ${language} AND "index" = ${index}
+                  AND "status" IN ('PENDING'::"translation"."BlockStatus", 'TRANSLATING'::"translation"."BlockStatus")`);
 
             if (count === 0) return;
 

@@ -2,11 +2,13 @@ import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { ConfigService } from "@nestjs/config";
 import { ProcessType } from "@prisma/client";
 import { Client } from "pg";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { PrismaService } from "../../src/database/prisma.service";
 import { EventOutbox } from "../../src/modules/events/event-outbox";
 import { MessageSigner } from "../../src/modules/events/security/message-signer";
 import { RequestLedger } from "../../src/modules/requests/request-ledger";
+import { RequestsService } from "../../src/modules/requests/requests.service";
+import { TranslateContentOrderSchema } from "../../src/modules/requests/request.schemas";
 import { AssemblyRunner } from "../../src/modules/translation/assembly.runner";
 import { FakeEngine } from "../support/fake-engine";
 import { drainQueue } from "../support/queue-drain";
@@ -39,6 +41,10 @@ describe("the life of a request", () => {
     beforeEach(async () => {
         await resetDatabase(app);
         engine.reset();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
     });
 
     it("refuses content it cannot store with 422 content_invalid, never 500, and stores nothing", async () => {
@@ -127,5 +133,38 @@ describe("the life of a request", () => {
         const [row] = await app.get(PrismaService).$queryRaw<{ name: string | null }[]>`SELECT to_regclass('operations.engine_call_updated_at_idx')::text AS "name"`;
 
         expect(row?.name).toBe("operations.engine_call_updated_at_idx");
+    });
+
+    it("stamps every instant of a request by the clock of the database, whatever the clock of this host says", async () => {
+        const prisma = app.get(PrismaService);
+        const requests = app.get(RequestsService);
+        const recent = (value: Date | string | null | undefined): boolean => value !== null && value !== undefined && new Date(value).getUTCFullYear() >= 2026;
+
+        engine.missing.add("es>it");
+        vi.useFakeTimers({ toFake: ["Date"], now: new Date("2001-01-01T00:00:00.000Z") });
+
+        await call("POST", "/v1/translations", { source_language: "es", target_languages: ["en", "it"], content: { type: "texts", items: ["Hola"] } });
+        const canceled = await call("POST", "/v1/translations", { source_language: "es", target_languages: ["en"], content: { type: "texts", items: ["Adiós"] } });
+
+        await drainQueue(app, [ProcessType.TRANSLATION_PLAN]);
+        await call("DELETE", `/v1/translations/${canceled.json.uuid}`);
+        await drainQueue(app);
+        await requests.cancelOrder({ uuid: "6a1f0c2e-3b4d-4e5f-8a9b-0c1d2e3f4a5b", fired_at: "2026-12-11T09:00:01.000Z", request: { uuid: "7b2e1d3f-4c5a-4b6c-9d8e-1f2a3b4c5d6e" } });
+        await requests.submitOrder(TranslateContentOrderSchema.parse({ uuid: "8c3f2e4a-5d6b-4c7d-8e9f-2a3b4c5d6e7f", fired_at: "2026-12-11T09:00:01.000Z", request: { uuid: "9d4a3f5b-6e7c-4d8e-9fa0-3b4c5d6e7f80" }, source_language: "es", target_languages: ["en"], content: { type: "texts", items: ["x".repeat(20_001)] } }));
+        vi.useRealTimers();
+
+        const rows = await prisma.request.findMany({ include: { targets: true, blocks: true, results: true } });
+        const history = rows.flatMap((row) => row.history as { at: string }[]);
+        const ended = rows.filter((row) => row.status !== "QUEUED" && row.status !== "TRANSLATING");
+
+        expect(rows).toHaveLength(4);
+        expect(rows.every((row) => recent(row.createdAt))).toBe(true);
+        expect(history.length).toBeGreaterThanOrEqual(rows.length);
+        expect(history.every((step) => recent(step.at))).toBe(true);
+        expect(ended.map((row) => recent(row.finishedAt))).toEqual(ended.map(() => true));
+        expect(rows.filter((row) => row.startedAt !== null).every((row) => recent(row.startedAt))).toBe(true);
+        expect(rows.flatMap((row) => row.targets).map((target) => [target.status, recent(target.finishedAt)]).sort()).toEqual([["CANCELED", true], ["DONE", true], ["FAILED", true]]);
+        expect(rows.flatMap((row) => row.blocks).filter((block) => block.status === "DONE").map((block) => recent(block.doneAt))).toEqual([true]);
+        expect(rows.flatMap((row) => row.results).map((result) => recent(result.expiresAt) && recent(result.createdAt))).toEqual([true]);
     });
 });

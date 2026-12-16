@@ -9,6 +9,7 @@ import { EventOutbox } from "../../src/modules/events/event-outbox";
 import { ProcessQueueService } from "../../src/modules/queue/process-queue.service";
 import { RequestLedger } from "../../src/modules/requests/request-ledger";
 import { BlockRunner } from "../../src/modules/translation/block.runner";
+import { ServiceWorker } from "../../src/modules/worker/service.worker";
 import { FakeEngine } from "../support/fake-engine";
 import { drainQueue } from "../support/queue-drain";
 import { createTestApplication, outboxEvents, resetDatabase, writeKeys } from "../support/test-application";
@@ -16,7 +17,7 @@ import type { TestKey } from "../support/types/test-application.types";
 import type { Json } from "../support/types/translations.types";
 
 /** The settings of the engine client and the block runner that a test may change. */
-const SETTINGS = ["ENGINE_URL", "ENGINE_TOKEN", "ENGINE_TIMEOUT_MS", "ENGINE_BUSY_RETRY_MS", "ENGINE_CAPACITY_REFRESH_MS", "ENGINE_UNAVAILABLE_GRACE_MS", "ENGINE_PROCESSES", "ENGINE_URGENT_WAIT_MS", "ENGINE_NOT_RESIDENT_LIMIT", "BLOCK_BROKEN_RETRIES"];
+const SETTINGS = ["ENGINE_URL", "ENGINE_TOKEN", "ENGINE_TIMEOUT_MS", "ENGINE_BUSY_RETRY_MS", "ENGINE_CAPACITY_REFRESH_MS", "ENGINE_UNAVAILABLE_GRACE_MS", "ENGINE_WORKER_REPLICAS", "ENGINE_URGENT_WAIT_MS", "ENGINE_NOT_RESIDENT_LIMIT", "BLOCK_BROKEN_RETRIES"];
 
 describe("the answers of the engine", () => {
     const engine = new FakeEngine();
@@ -36,6 +37,12 @@ describe("the answers of the engine", () => {
         const config = new ConfigService({ ...Object.fromEntries(SETTINGS.map((name) => [name, base.get(name)])), ...overrides });
 
         return new BlockRunner(config, app.get(PrismaService), new EngineClient(config, app.get(PrismaService)), app.get(RequestLedger), app.get(EventOutbox), app.get(ProcessQueueService));
+    };
+
+    const clientWith = (overrides: Record<string, unknown>): EngineClient => {
+        const base = app.get(ConfigService);
+
+        return new EngineClient(new ConfigService({ ...Object.fromEntries(SETTINGS.map((name) => [name, base.get(name)])), ...overrides }), app.get(PrismaService));
     };
 
     const blockJob = async (): Promise<ProcessQueue> => await app.get(PrismaService).processQueue.findFirstOrThrow({ where: { type: ProcessType.TRANSLATION_BLOCK } });
@@ -187,14 +194,36 @@ describe("the answers of the engine", () => {
         expect(result.target.content.items).toEqual([{ text: "en: Hola" }, { text: "en: Adiós" }]);
     });
 
-    it("sends the engine only this process's share of its slots", async () => {
-        const base = app.get(ConfigService);
-        const shared = new EngineClient(new ConfigService({ ...Object.fromEntries(SETTINGS.map((name) => [name, base.get(name)])), ENGINE_PROCESSES: 2 }), app.get(PrismaService));
-        const alone = new EngineClient(new ConfigService({ ...Object.fromEntries(SETTINGS.map((name) => [name, base.get(name)])), ENGINE_PROCESSES: 1 }), app.get(PrismaService));
+    it("with 2 slots and 1 worker replica, sends the engine 2 calls at once and runs 4 blocks", async () => {
+        const client = clientWith({ ENGINE_WORKER_REPLICAS: 1 });
 
-        await shared.capacity();
-        await alone.capacity();
+        await client.capacity();
 
-        expect([shared.slots, alone.slots]).toEqual([1, 2]);
+        engine.hangs = 4;
+        engine.hangMs = 400;
+
+        await Promise.all([0, 1, 2, 3].map(async (index) => await client.translate("es", "en", "texts", [{ text: "Hola" }], `translate:0d0f4a8e-3c55-4a43-9d57-6f6a1b2c3d4e:en:${index}`)));
+        await app.get(EngineClient).capacity();
+
+        expect(client.slots).toBe(2);
+        expect(engine.maxInFlight).toBe(2);
+        expect((app.get(ServiceWorker) as unknown as { concurrency: Record<string, number> }).concurrency[ProcessType.TRANSLATION_BLOCK]).toBe(4);
+    });
+
+    it("divides the slots among the worker replicas, and never in the API, whose calls are urgent", async () => {
+        const workers = clientWith({ ENGINE_WORKER_REPLICAS: 2 });
+        const runtime = process.env.RUNTIME_NAME;
+
+        process.env.RUNTIME_NAME = "api";
+
+        const api = clientWith({ ENGINE_WORKER_REPLICAS: 2 });
+
+        if (runtime === undefined) delete process.env.RUNTIME_NAME;
+        else process.env.RUNTIME_NAME = runtime;
+
+        await workers.capacity();
+        await api.capacity();
+
+        expect([workers.slots, api.slots]).toEqual([1, 2]);
     });
 });

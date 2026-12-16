@@ -140,10 +140,7 @@ export class RequestLedger {
 
             const open = await activeClient().target.findMany({ where: { requestUuid: uuid, status: { in: [...OPEN_TARGET_STATUSES] } }, select: { language: true } });
 
-            await activeClient().target.updateMany({
-                where: { requestUuid: uuid, status: { in: [...OPEN_TARGET_STATUSES] } },
-                data: { status: TargetStatus.FAILED, failure: failure as unknown as Prisma.InputJsonValue, finishedAt: new Date() },
-            });
+            await this.endTargets(uuid, null, OPEN_TARGET_STATUSES, TargetStatus.FAILED, failure);
             await this.close(uuid, open.map((target) => target.language), BlockStatus.FAILED, `the request failed: ${failure.reason_code}`);
             await this.outbox.record([{ name: "translation_failed", body: { request: RequestLedger.referenceOf(failed), failure } }]);
 
@@ -165,10 +162,7 @@ export class RequestLedger {
         return await runTransaction(async () => {
             await this.lock(request.uuid);
 
-            const { count } = await activeClient().target.updateMany({
-                where: { requestUuid: request.uuid, language, status: { in: [...OPEN_TARGET_STATUSES] } },
-                data: { status: TargetStatus.FAILED, failure: failure as unknown as Prisma.InputJsonValue, finishedAt: new Date() },
-            });
+            const count = await this.endTargets(request.uuid, [language], OPEN_TARGET_STATUSES, TargetStatus.FAILED, failure);
 
             if (count === 0) return false;
 
@@ -247,13 +241,38 @@ export class RequestLedger {
 
             const languages = (await activeClient().target.findMany({ where: { requestUuid: uuid }, select: { language: true } })).map((target) => target.language);
 
-            await activeClient().target.updateMany({ where: { requestUuid: uuid, status: { in: [...OPEN_TARGET_STATUSES] } }, data: { status: TargetStatus.CANCELED, finishedAt: new Date() } });
+            await this.endTargets(uuid, null, OPEN_TARGET_STATUSES, TargetStatus.CANCELED, null);
             await this.close(uuid, languages, BlockStatus.CANCELED, "the request was canceled");
             await activeClient().result.deleteMany({ where: { requestUuid: uuid } });
             await this.outbox.record([{ name: "translation_canceled", body: { request: RequestLedger.referenceOf(canceled) } }]);
 
             return canceled;
         });
+    }
+
+    /**
+     * Ends target languages of a request that are in one of the statuses
+     * given, stamping `finished_at` by the clock of the database.
+     *
+     * Raw SQL because "now" is the clock of the database and Prisma stamps
+     * with the clock of this host.
+     *
+     * @param uuid - The request.
+     * @param languages - The target languages, or null for every one.
+     * @param from - The statuses they may be in.
+     * @param to - The status they end in.
+     * @param failure - Why they failed, when they did.
+     * @returns How many ended.
+     */
+    public async endTargets(uuid: string, languages: readonly string[] | null, from: readonly TargetStatus[], to: TargetStatus, failure: FailureBody | null): Promise<number> {
+        return await activeClient().$executeRaw(Prisma.sql`
+            UPDATE "translation"."target"
+            SET "status" = ${to}::"translation"."TargetStatus",
+                "failure" = COALESCE(${failure === null ? null : JSON.stringify(failure)}::jsonb, "failure"),
+                "finished_at" = now()
+            WHERE "request_uuid" = ${uuid}::uuid
+              ${languages === null ? Prisma.empty : Prisma.sql`AND "language" = ANY(${[...languages]}::text[])`}
+              AND "status" IN (${Prisma.join(from.map((status) => Prisma.sql`${status}::"translation"."TargetStatus"`))})`);
     }
 
     /**

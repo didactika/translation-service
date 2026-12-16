@@ -26,15 +26,16 @@ export const OUTAGE_RETRY_MS = 5000;
  * The client of the translation engine (`engine/v1`). Every answer that is not
  * a success becomes an {@link EngineError} that says what the job should do.
  *
- * Translations go through an {@link EngineGate} as wide as this process's
- * share of the slots of the engine: the slots it says it has, read from
- * `/engine/v1/capacity` every `ENGINE_CAPACITY_REFRESH_MS`, divided by
- * `ENGINE_PROCESSES`, the processes that call it (worker replicas and API
- * replicas). They wait here for a free slot instead of being refused. An
- * urgent one (an immediate translation someone waits for through the API) goes
- * ahead of the waiting ones, waits at most `ENGINE_URGENT_WAIT_MS` and asks the
- * engine with `X-Engine-Priority: urgent`, so the engine gives it its next free
- * slot.
+ * Translations go through an {@link EngineGate} as wide as the slots the
+ * engine says it has, read from `/engine/v1/capacity` every
+ * `ENGINE_CAPACITY_REFRESH_MS`; in a worker, divided by
+ * `ENGINE_WORKER_REPLICAS`, so that the worker replicas together never send
+ * more blocks than the engine has slots. They wait here for a free slot instead
+ * of being refused. The API is not counted: its calls are urgent (an immediate
+ * translation someone waits for), go ahead of the waiting ones, wait at most
+ * `ENGINE_URGENT_WAIT_MS` for a slot of their process and ask the engine with
+ * `X-Engine-Priority: urgent`, which gives them its next free slot ahead of
+ * every block.
  *
  * Every call has a deadline of `ENGINE_TIMEOUT_MS` from the moment it is sent
  * to the end of its answer, not only between two packets: an engine that
@@ -64,7 +65,7 @@ export class EngineClient {
 
     private readonly capacityRefreshMs: number;
 
-    private readonly processes: number;
+    private readonly sharers: number;
 
     private readonly urgentWaitMs: number;
 
@@ -84,7 +85,7 @@ export class EngineClient {
         this.timeoutMs = config.getOrThrow<number>("ENGINE_TIMEOUT_MS");
         this.busyRetryMs = config.getOrThrow<number>("ENGINE_BUSY_RETRY_MS");
         this.capacityRefreshMs = config.getOrThrow<number>("ENGINE_CAPACITY_REFRESH_MS");
-        this.processes = config.getOrThrow<number>("ENGINE_PROCESSES");
+        this.sharers = process.env.RUNTIME_NAME === "api" ? 1 : Math.max(1, Number(config.get<number>("ENGINE_WORKER_REPLICAS") ?? 1));
         this.urgentWaitMs = config.getOrThrow<number>("ENGINE_URGENT_WAIT_MS");
 
         const file = config.get<string>("ENGINE_TOKEN_FILE");
@@ -116,8 +117,8 @@ export class EngineClient {
     }
 
     /**
-     * How many calls this process sends to the engine at once: its share of
-     * the slots the engine last said it has; reads them again in the
+     * How many calls this process sends to the engine at once: the slots the
+     * engine last said it has, in a worker divided by `ENGINE_WORKER_REPLICAS`; reads them again in the
      * background when the last reading is older than
      * `ENGINE_CAPACITY_REFRESH_MS`. One until the engine has answered.
      *
@@ -139,19 +140,19 @@ export class EngineClient {
     }
 
     /**
-     * Reads the capacity of the engine and its models, and sizes the share of
+     * Reads the capacity of the engine and its models, and sizes the gate of
      * this process.
      *
      * @returns The capacity.
      */
     public async capacity(): Promise<EngineCapacity> {
         const capacity = await this.call<EngineCapacity>("capacity", "GET", "/engine/v1/capacity", undefined, null);
-        const share = Math.max(1, Math.floor(capacity.slots / this.processes));
+        const share = Math.max(1, Math.floor(capacity.slots / this.sharers));
 
         this.capacityReadAt = Date.now();
 
         if (capacity.slots > 0 && share !== this.gate.limit) {
-            this.logger.log(`The engine has ${capacity.slots} slots (${capacity.threads_per_slot} threads each) shared by ${this.processes} processes; this one sends ${share} at a time`);
+            this.logger.log(`The engine has ${capacity.slots} slots (${capacity.threads_per_slot} threads each) shared by ${this.sharers} worker replicas; this process sends ${share} at a time`);
             this.gate.resize(share);
         }
 

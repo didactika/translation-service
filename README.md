@@ -125,7 +125,6 @@ every problem, and never asks for what it does not use. `.env.example` lists the
 | `ENGINE_URL` | `http://engine:8091` | Where the engine is |
 | `ENGINE_TOKEN_FILE` or `ENGINE_TOKEN` | | The token shared with the engine, at least 32 characters |
 | `ENGINE_TIMEOUT_MS`, `ENGINE_BUSY_RETRY_MS` | 30 minutes, `2000` | Longest a call may take, from sending it to the end of its answer; wait when the engine is full and does not say how long |
-| `ENGINE_PROCESSES` | `1` | Processes that call the engine (worker and API replicas); each sends at most its share of the slots |
 | `ENGINE_URGENT_WAIT_MS` | `5000` | Longest `POST /v1/translate` waits for a slot before `503 engine_busy` |
 | `ENGINE_NOT_RESIDENT_LIMIT` | `30` | Answers in a row that a model is not loaded before its language fails |
 | `MAX_UNITS`, `MAX_CHARACTERS`, `UNIT_MAX_CHARACTERS` | `50000`, `5000000`, `20000` | Largest request: pieces of text, characters, characters of one piece |
@@ -136,6 +135,7 @@ every problem, and never asks for what it does not use. `.env.example` lists the
 | `WORKER_CONCURRENCY`, `WORKER_PLAN_CONCURRENCY` | `0`, `2` | Blocks and plans at once per worker; `0` runs twice the slots of the engine, read from it, so that a slot never waits for the database |
 | `ENGINE_CAPACITY_REFRESH_MS`, `ENGINE_UNAVAILABLE_GRACE_MS` | `60000`, `300000` | How often the slots of the engine are read again; how long, from its own first unanswered call, a job asks every 5 seconds for an engine that does not answer (then every 30 seconds; no attempt is spent) |
 | `BLOCK_BROKEN_RETRIES` | `2` | Times a block is asked again after a short or broken answer before its language fails |
+| `ENGINE_WORKER_REPLICAS` | `1` | Worker replicas; each worker sends at most the slots of the engine divided by this. The API is not counted: its calls are urgent |
 | `WORKER_MAX_ATTEMPTS` | `10` | Attempts of a job before it fails its language or request |
 | `RETENTION_*` | | How long each kind of record is kept; `RETENTION_REQUEST_DAYS` for finished requests |
 | `EVENTS_ENABLED` | `true` | Write events to the outbox |

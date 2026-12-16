@@ -4,9 +4,7 @@ import type { EnvironmentSection } from "../../types/config/environment-section.
 
 /**
  * Where the translation engine is and how to reach it. The token is read from
- * `ENGINE_TOKEN_FILE` when it is set, otherwise from `ENGINE_TOKEN`. The
- * slots of the engine are shared by `ENGINE_PROCESSES` processes, each of
- * which sends at most its share at once.
+ * `ENGINE_TOKEN_FILE` when it is set, otherwise from `ENGINE_TOKEN`.
  */
 export const EngineEnvironmentSchema: EnvironmentSection = {
     shape: {
@@ -17,7 +15,6 @@ export const EngineEnvironmentSchema: EnvironmentSection = {
         ENGINE_BUSY_RETRY_MS: EnvironmentValues.integer(2000, 100),
         ENGINE_CAPACITY_REFRESH_MS: EnvironmentValues.integer(60_000, 1000),
         ENGINE_UNAVAILABLE_GRACE_MS: EnvironmentValues.integer(300_000, 0),
-        ENGINE_PROCESSES: EnvironmentValues.integer(1, 1, 1000),
         ENGINE_URGENT_WAIT_MS: EnvironmentValues.integer(5000, 0, 600_000),
         ENGINE_NOT_RESIDENT_LIMIT: EnvironmentValues.integer(30, 1, 10_000),
     },

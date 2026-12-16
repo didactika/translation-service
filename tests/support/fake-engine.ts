@@ -54,6 +54,12 @@ export class FakeEngine {
     /** How many of the next translations send their answer one byte every 100 ms, so that the connection never goes idle. */
     public trickles = 0;
 
+    /** Translations being answered now. */
+    public inFlight = 0;
+
+    /** The most translations answered at once since the last reset. */
+    public maxInFlight = 0;
+
     private readonly open = new Set<http.ServerResponse>();
 
     private server: http.Server | null = null;
@@ -77,7 +83,19 @@ export class FakeEngine {
             const chunks: Buffer[] = [];
 
             this.open.add(response);
-            response.on("close", () => this.open.delete(response));
+
+            const translation = request.method === "POST" && request.url === "/engine/v1/translate";
+
+            if (translation) {
+                this.inFlight += 1;
+                this.maxInFlight = Math.max(this.maxInFlight, this.inFlight);
+            }
+
+            response.on("close", () => {
+                this.open.delete(response);
+
+                if (translation) this.inFlight -= 1;
+            });
 
             request.on("data", (chunk: Buffer) => chunks.push(chunk));
             request.on("end", () => {
@@ -118,6 +136,7 @@ export class FakeEngine {
         this.hangs = 0;
         this.hangMs = 0;
         this.trickles = 0;
+        this.maxInFlight = this.inFlight;
     }
 
     /**

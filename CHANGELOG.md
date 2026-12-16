@@ -46,9 +46,11 @@ Every change that matters to whoever deploys or calls the service. The format fo
   `ENGINE_NOT_RESIDENT_LIMIT` answers in a row (new, 30) instead of waiting for ever; every wait keeps
   its reason in `details.waitReason`. A refusal the engine says cannot work again (`retryable: false`)
   fails the language at once with the code of the engine, whatever it is.
-- The slots of the engine are shared by `ENGINE_PROCESSES` processes (new, 1; the Kubernetes base sets
-  3): each sends at most its share. An immediate translation waits at most `ENGINE_URGENT_WAIT_MS` (new,
-  5000) for a slot and then answers `503 engine_busy`.
+- The slots of the engine are shared by the worker replicas, `ENGINE_WORKER_REPLICAS` (new, 1): each
+  worker sends at most its slots divided by them, and still runs twice that many blocks. The API is
+  not counted, since its calls are urgent and the engine admits them ahead of every block. An
+  immediate translation waits at most `ENGINE_URGENT_WAIT_MS` (new, 5000) for a slot of its process
+  and then answers `503 engine_busy`.
 - Every transaction that changes a request, its languages or its blocks locks the request first, so
   failing a language and canceling no longer deadlock. Failing or canceling withdraws the block and
   assembly jobs still queued (`CANCELED`, with the reason in `details.lastReason`).

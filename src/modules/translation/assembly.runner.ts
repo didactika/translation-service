@@ -126,26 +126,15 @@ export class AssemblyRunner implements ProcessRunner {
         return await runTransaction(async () => {
             await this.ledger.lock(requestUuid);
 
-            const { count } = await activeClient().target.updateMany({
-                where: { requestUuid, language, status: { in: [...ASSEMBLED_FROM] } },
-                data: { status: TargetStatus.DONE, finishedAt: new Date() },
-            });
+            const count = await this.ledger.endTargets(requestUuid, [language], ASSEMBLED_FROM, TargetStatus.DONE, null);
 
             if (count === 0) return false;
 
-            await activeClient().result.create({
-                data: {
-                    requestUuid,
-                    language,
-                    content: result as unknown as Prisma.InputJsonValue,
-                    itemCount: fingerprint.item_count,
-                    sha256: fingerprint.sha256,
-                    bytes: fingerprint.bytes,
-                    routes: routes as unknown as Prisma.InputJsonValue,
-                    computeMs,
-                    expiresAt: new Date(Date.now() + this.retentionHours * 3_600_000),
-                },
-            });
+            /** Raw SQL because the result is kept until `RESULT_RETENTION_HOURS` from now by the clock of the database, which Prisma cannot stamp. */
+            await activeClient().$executeRaw(Prisma.sql`
+                INSERT INTO "translation"."result" ("request_uuid", "language", "content", "item_count", "sha256", "bytes", "routes", "compute_ms", "created_at", "expires_at")
+                VALUES (${requestUuid}::uuid, ${language}, ${JSON.stringify(result)}::jsonb, ${fingerprint.item_count}, ${fingerprint.sha256}, ${fingerprint.bytes},
+                        ${JSON.stringify(routes)}::jsonb, ${computeMs}, now(), now() + make_interval(hours => ${this.retentionHours}))`);
             await activeClient().block.updateMany({ where: { requestUuid, language }, data: { items: Prisma.DbNull, translations: Prisma.DbNull } });
             await this.outbox.record(events);
             await this.ledger.closeIfDone(requestUuid);
