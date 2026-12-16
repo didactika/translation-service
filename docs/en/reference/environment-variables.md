@@ -76,9 +76,12 @@ Each process sets `RUNTIME_NAME` by itself when it starts, to `api`, `worker`, `
 | `ENGINE_URL` | `http://engine:8091` | `api`, `worker` | An `http://` or `https://` address | Where the engine is. The Kubernetes base sets `http://translation-service-engine:8091` |
 | `ENGINE_TOKEN_FILE` | None | `api`, `worker` | Path of a file | File with the token shared with the engine, at least 32 characters. It wins over `ENGINE_TOKEN`. One of the two is required |
 | `ENGINE_TOKEN` | None | `api`, `worker` | Text, at least 32 characters | The token itself. Prefer the file, which keeps the secret out of the environment |
-| `ENGINE_TIMEOUT_MS` | `1800000` | `api`, `worker` | Whole number, at least 1000 | Longest wait for one call to the engine, 30 minutes by default. A call that takes longer is treated as a failure of the engine and tried again |
+| `ENGINE_TIMEOUT_MS` | `1800000` | `api`, `worker` | Whole number, at least 1000 | Longest one call to the engine may take, 30 minutes by default, from the moment it is sent to the end of its answer, whether or not data keeps arriving. A call that takes longer counts as an engine that does not answer: its job waits for it without spending an attempt |
 | `ENGINE_CAPACITY_REFRESH_MS` | `60000` | `api`, `worker` | Whole number, at least 1000 | How often the slots of the engine are read again; the worker never sends it more translations at once |
-| `ENGINE_UNAVAILABLE_GRACE_MS` | `300000` | `api`, `worker` | Whole number, 0 or more | How long the engine may not answer (no connection, or 502, 503, 504) before its calls count as failures. Meanwhile the jobs wait without spending attempts and nothing is written to `engine_call`; `0` turns it off |
+| `ENGINE_UNAVAILABLE_GRACE_MS` | `300000` | `worker` | Whole number, 0 or more | While the engine cannot be used (no answer, a call past `ENGINE_TIMEOUT_MS`, 401, 403, 404, 502, 503, 504), a job waits for it without spending attempts. During this time, counted from the job's own first unanswered call, it asks again every 5 seconds; afterwards every 30 seconds. How long it waits in all is the ceiling of the worker |
+| `ENGINE_PROCESSES` | `1` | `api`, `worker` | 1 to 1000 | How many processes call the engine: worker replicas plus API replicas. Each sends at most its share of the slots of the engine at once (the slots divided by this, at least one), so that together they never send more than the engine takes |
+| `ENGINE_URGENT_WAIT_MS` | `5000` | `api`, `worker` | 0 to 600000 | Longest an immediate translation (`POST /v1/translate`) waits for a free slot of its process before it answers `503 engine_busy` |
+| `ENGINE_NOT_RESIDENT_LIMIT` | `30` | `api`, `worker` | 1 to 10000 | Answers in a row that the model of a route is not loaded (`409 model_not_resident`) after which a language fails with `model_not_resident` instead of waiting again |
 | `ENGINE_BUSY_RETRY_MS` | `2000` | `api`, `worker` | Whole number, at least 100 | How long a block waits when the engine is full and does not say for how long |
 
 ### Requests and results
@@ -100,6 +103,7 @@ Each process sets `RUNTIME_NAME` by itself when it starts, to `api`, `worker`, `
 |---|---|---|---|---|
 | `WORKER_CONCURRENCY` | `0` | `worker` | 0 to 256 | Blocks one worker runs at once at most. `0`: twice the slots of the engine, so that a slot never waits while a block reads or writes the database; the calls still go to the engine only as many at a time as it has slots. A bigger value is lowered to twice the slots |
 | `WORKER_PLAN_CONCURRENCY` | `2` | `worker` | 1 to 64 | Plans one worker runs at once |
+| `BLOCK_BROKEN_RETRIES` | `2` | `worker` | 0 to 20 | How many times a block is asked again, spending an attempt each time, when the engine answers short or with broken items. One more such answer fails the language with `translation_broken` |
 | `WORKER_MAX_ATTEMPTS` | `10` | `worker` | 1 to 50 | Attempts of a job before it fails its language or request. Every failed attempt counts, failures of the engine included; a full engine costs none. With 10, the waits between attempts add up to about 8.5 minutes on average and at most about 17 minutes, which covers a restart or an update of the engine. Raise it only if your engine takes longer to come back, for example on a first start that has to fetch its weights. See [How it works](page:concepts/how-it-works) |
 | `WORKER_POLL_MIN_MS` | `500` | `worker` | Whole number, at least 50 | Shortest wait between two looks at the queue |
 | `WORKER_POLL_MAX_MS` | `5000` | `worker` | Whole number, at least 100 | Longest wait between two looks at the queue when it is empty. The reservation of a job lasts ten times this value, and at least five minutes |
@@ -114,9 +118,9 @@ All are read by `worker`. Each is a whole number, at least 1, except `RETENTION_
 | `RETENTION_REQUEST_DAYS` | `30` | Days a finished request is kept, with its languages and history |
 | `RETENTION_FINISHED_JOB_DAYS` | `7` | Days a job that completed, was skipped or canceled is kept in the queue table |
 | `RETENTION_FAILED_JOB_DAYS` | `30` | Days a failed job is kept, to investigate it |
-| `RETENTION_ENGINE_CALL_DAYS` | `30` | Days the log of the calls to the engine is kept |
+| `RETENTION_ENGINE_CALL_DAYS` | `30` | Days the log of a call to the engine is kept after it last changed |
 | `RETENTION_AUDIT_DAYS` | `365` | Days the audit log is kept |
-| `RETENTION_MESSAGE_DAYS` | `7` | Days an event already published, or an order already handled, is kept |
+| `RETENTION_MESSAGE_DAYS` | `7` | Days an event already published, an order to another service given up on, or an order already handled, is kept |
 | `RETENTION_METRIC_DAYS` | `30` | Days the metrics of the messaging library are kept |
 
 ### Events
@@ -137,6 +141,7 @@ All are read by `worker`. Each is a whole number, at least 1, except `RETENTION_
 | `PUBLISH_INTERVAL_MS` | `2000` | `publisher` | Whole number, at least 100 | How often the publisher reads the outbox. Lower it for events that arrive sooner |
 | `PUBLISH_BATCH_SIZE` | `100` | `publisher` | 1 to 10000 | Events sent per reading of the outbox |
 | `OUTBOX_ORDER_RETRY_MS` | `60000` | `publisher` | 1000 or more | Wait before an order is sent again when its receiver has no queue yet. A fact of the service that nobody listens to is not sent again: it counts as published |
+| `OUTBOX_ORDER_MAX_AGE_MS` | `86400000` | `publisher` | 60000 or more | How long an order to another service is tried, from when it was recorded, while no queue takes it. Then it is set aside (`ABANDONED`) and `notification_generated` (`order_undeliverable`) is published |
 | `RESILIENTMQ_METRICS_ENABLED` | `true` | `publisher`, `subscriber` | `true`, `false` | Keep the figures of the messaging library that `GET /v1/operations/metrics` shows |
 | `ORDER_QUEUE` | `translation.orders` | `subscriber` | Same characters as `EVENT_NAMESPACE` | Queue the orders are read from |
 | `ORDER_RETRY_QUEUE` | `<ORDER_QUEUE>.retry` | `subscriber` | Same characters as `EVENT_NAMESPACE` | Queue where an order waits `ORDER_RETRY_DELAY_MS` before it is tried again |

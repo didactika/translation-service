@@ -90,7 +90,7 @@ Publique `translation.cancel_translation`:
 }
 ```
 
-Hace lo mismo que `DELETE /v1/translations/{uuid}`: se cancelan los idiomas abiertos, se borran el contenido y los resultados, y se publica `translation_canceled`. Si la cancelación llega antes que la orden que pide la solicitud, el servicio guarda una solicitud cancelada con ese `uuid`, publica `translation_canceled`, y el `translate_content` posterior no crea trabajo.
+Hace lo mismo que `DELETE /v1/translations/{uuid}`: se cancelan los idiomas abiertos, se borran el contenido y los resultados, y se publica `translation_canceled`; una traducción que ya ha terminado se deja como está. Si la cancelación llega antes que la orden que pide la solicitud, el servicio guarda una solicitud cancelada con ese `uuid`, publica `translation_canceled`, y el `translate_content` posterior no crea trabajo.
 
 ## Escuchar los eventos
 
@@ -154,11 +154,12 @@ Una solicitud al inglés y al francés que se completa publica:
   "fired_at": "2026-12-11T09:00:05.010Z",
   "request": { "uuid": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11", "reference": "course-2026/unit-01" },
   "status": "completed",
+  "partial": false,
   "targets": [{ "language": "en", "status": "done" }, { "language": "fr", "status": "done" }]
 }
 ```
 
-Un idioma que ha fallado aparece en `targets` con su motivo, por ejemplo `{ "language": "it", "status": "failed", "reason_code": "pair_unsupported" }`. La solicitud sigue siendo `completed` cuando al menos un idioma ha terminado; es `failed` cuando no ha terminado ninguno.
+Un idioma que ha fallado aparece en `targets` con su motivo, por ejemplo `{ "language": "it", "status": "failed", "reason_code": "pair_unsupported" }`. La solicitud es `completed` cuando todos los idiomas están hechos, `partially_completed` (con `partial: true`) cuando unos están hechos y otros han fallado, y `failed`, con un `failure`, cuando no está hecho ninguno.
 
 ### Un idioma que falla
 

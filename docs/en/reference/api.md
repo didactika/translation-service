@@ -57,13 +57,13 @@ The same body as the order `translate_content`, without its envelope.
 
 | Parameter | Meaning |
 |---|---|
-| `status` | `queued`, `planning`, `translating`, `completed`, `failed` or `canceled` |
+| `status` | `queued`, `planning`, `translating`, `completed`, `partially_completed`, `failed` or `canceled` |
 | `reference` | Exactly this `request.reference` |
 | `page` | The page, from 1; 1 by default; not with `cursor` |
 | `limit` | 1 to 200; 50 by default |
 | `cursor` | The `pagination.nextCursor` of the previous page; not with `page` |
 
-Answers `200` in HAL: `data`, the translations of the page; `pagination`, with `page`, `limit`, `total`, `totalPages`, `hasNext`, `hasPrev` and, by cursor, `nextCursor`; and `_links`, with `self`, `first`, `last`, `prev` and `next` by page, or `self` and `next` by cursor. `page` with `cursor` answers `400 invalid_request`.
+Answers `200` in HAL: `data`, the translations of the page; `pagination`, with `page`, `limit`, `hasNext`, `hasPrev`, and `total` and `totalPages` by page or `nextCursor` by cursor (a list read by cursor is not counted); and `_links`, with `self`, `first`, `last`, `prev` and `next` by page, or `self` and `next` by cursor. `page` with `cursor` answers `400 invalid_request`.
 
 ### `GET /v1/translations/{uuid}`
 
@@ -71,7 +71,7 @@ Answers `200` with the translation, or `404 not_found`. Its fields are described
 
 ### `DELETE /v1/translations/{uuid}`
 
-Answers `202` with the translation in the status `canceled`. Open languages are canceled, and the content, the blocks and every result are deleted. A translation already canceled is answered the same way, unchanged. `404 not_found` when it does not exist or is not yours.
+Answers `202` with the translation in the status `canceled`. Open languages are canceled, the jobs still queued are withdrawn, and the content, the texts of the blocks and every result are deleted. A translation that has already ended (`completed`, `partially_completed`, `failed` or `canceled`) is answered `202` as it is, unchanged, results included. `404 not_found` when it does not exist or is not yours.
 
 ### `GET /v1/translations/{uuid}/targets/{language}/result`
 
@@ -84,7 +84,9 @@ Answers `202` with the translation in the status `canceled`. Open languages are 
 | `200` | The result: JSON, WebVTT (`text/vtt`), SubRip (`application/x-subrip`), plain text, or the document in its own content type |
 | `404 not_found` | The translation or the language does not exist, or the translation is not yours |
 | `409 result_not_ready` | The language is not `done` |
-| `410 result_expired` | The result was deleted: past `RESULT_RETENTION_HOURS`, or after a cancellation |
+| `410 result_expired` | The result passed `RESULT_RETENTION_HOURS` and was deleted |
+| `410 result_canceled` | The translation was canceled before it ended |
+| `410 result_failed` | This language failed and has no result |
 | `422 format_unsupported` | `vtt` or `srt` for loose texts or a document |
 
 See [Read the result](page:guides/read-the-result).

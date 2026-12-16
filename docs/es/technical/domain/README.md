@@ -52,8 +52,8 @@ La posición vertical de una entidad expresa su importancia para el objetivo del
 | RN-003 | Cada pieza se traduce desde su propio idioma; una pieza que ya está en el idioma de destino se copia; una pieza en un idioma sin ruta se deja tal cual y se cuenta. | Unit, Target | `PlanRunner.planTarget`, `ContentUnitsBuilder` |
 | RN-004 | Un idioma de destino sin ruta desde el idioma principal falla solo con `pair_unsupported`. | Target, Route | `PlanRunner` |
 | RN-005 | Los segmentos conservan sus tiempos; los documentos conservan sus marcas. | Content, Result | `DocumentCodec`, `engine/translation_engine/sentences.py` |
-| RN-006 | Un motor lleno hace esperar a un trabajo sin gastar intento; un motor que falla se vuelve a probar, y cada fallo gasta un intento. | Job | `EngineOutcomes` |
-| RN-007 | Una solicitud termina `completed` si al menos un idioma terminó, y `failed` si fallaron todos. | Request, Target | `RequestLedger.closeIfDone` |
+| RN-006 | Un motor lleno, un motor que carga un modelo y un motor que no responde o se queda colgado hacen esperar a un trabajo sin gastar intento; un motor que falla se vuelve a probar, y cada fallo gasta un intento; un motor que rechaza una llamada para siempre hace fallar el idioma de inmediato. | Job | `EngineOutcomes` |
+| RN-007 | Una solicitud termina `completed` si todos los idiomas están hechos, `partially_completed` si unos están hechos y otros han fallado, y `failed`, siempre con un fallo, si no está hecho ninguno. | Request, Target | `RequestLedger.closeIfDone` |
 | RN-008 | Un solicitante solo ve sus propias solicitudes, salvo que tenga `translations:read_all`; cualquier otra responde `404`. | Request, Credential | `RequestsService.visible` |
 | RN-009 | Un resultado existe desde que su idioma termina hasta `RESULT_RETENTION_HOURS` después. | Result | `AssemblyRunner`, `RetentionRunner` |
 | RN-010 | Una cancelación que llega antes que su solicitud deja la solicitud cancelada, y la solicitud no crea trabajo cuando llega. | Request, Message | `RequestsService.cancelOrder` |
@@ -66,16 +66,23 @@ La posición vertical de una entidad expresa su importancia para el objetivo del
 | RN-017 | Con la comprobación de firmas activa, se rechaza una orden sin firma, alterada o ajena. | Message | `MessageGuard` |
 | RN-018 | Dos idiomas que terminan a la vez cierran su solicitud exactamente una vez: la fila de la solicitud se bloquea antes de cerrarla. | Request | `RequestLedger.closeIfDone` |
 | RN-019 | Una clave de servicio quitada de `AUTH_KEYS_FILE` deja de aceptarse sin reiniciar. | Credential | `ServiceKeyStore` |
+| RN-020 | Una respuesta del motor solo se guarda con una traducción por elemento y ninguna rota; nunca se entrega como traducción un texto en blanco o sin traducir. | Block, Target | `BlockRunner.problemOf`, `AssemblyRunner` |
+| RN-021 | Solo se puede cancelar una solicitud que aún está en curso; una que ha terminado conserva sus resultados. | Request, Result | `RequestLedger.cancel` |
+| RN-022 | Todo cambio en una solicitud, sus idiomas o sus bloques bloquea primero la solicitud. | Request, Target, Block | `RequestLedger.lock` |
 
 ## Ciclos de vida
 
-Diagrama de estados de una solicitud. `completed`, `failed` y `canceled` son finales, salvo que una solicitud completada o fallida todavía se puede cancelar.
+Diagrama de estados de una solicitud. `completed`, `partially_completed`, `failed` y `canceled` son finales.
 
 ![Ciclo de vida de una solicitud](./entity-states/entity-states.svg)
 
 Diagrama de estados de un idioma de destino. Cada idioma avanza por su cuenta.
 
 ![Ciclo de vida de un idioma de destino](./entity-states/target-states.svg)
+
+Diagrama de estados de un bloque. La API no muestra los bloques; sus filas se conservan mientras exista su solicitud.
+
+![Ciclo de vida de un bloque](./entity-states/block-states.svg)
 
 Diagrama de estados de un trabajo de la cola.
 

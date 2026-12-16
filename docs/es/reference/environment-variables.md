@@ -76,9 +76,12 @@ Cada proceso fija `RUNTIME_NAME` por sí mismo al arrancar, como `api`, `worker`
 | `ENGINE_URL` | `http://engine:8091` | `api`, `worker` | Una dirección `http://` o `https://` | Dónde está el motor. La base de Kubernetes fija `http://translation-service-engine:8091` |
 | `ENGINE_TOKEN_FILE` | Ninguno | `api`, `worker` | Ruta de un archivo | Archivo con el token compartido con el motor, de al menos 32 caracteres. Prevalece sobre `ENGINE_TOKEN`. Una de las dos es obligatoria |
 | `ENGINE_TOKEN` | Ninguno | `api`, `worker` | Texto, de al menos 32 caracteres | El propio token. Es preferible el archivo, que mantiene el secreto fuera del entorno |
-| `ENGINE_TIMEOUT_MS` | `1800000` | `api`, `worker` | Número entero, como mínimo 1000 | Espera máxima de una llamada al motor, 30 minutos por defecto. Una llamada que tarda más se trata como un fallo del motor y se reintenta |
+| `ENGINE_TIMEOUT_MS` | `1800000` | `api`, `worker` | Número entero, como mínimo 1000 | Lo más que puede durar una llamada al motor, 30 minutos por defecto, desde que se envía hasta el final de su respuesta, sigan llegando datos o no. Una llamada que dura más cuenta como un motor que no responde: su trabajo lo espera sin gastar un intento |
 | `ENGINE_CAPACITY_REFRESH_MS` | `60000` | `api`, `worker` | Número entero, como mínimo 1000 | Cada cuánto se vuelven a leer las ranuras del motor; el worker nunca le envía más traducciones a la vez |
-| `ENGINE_UNAVAILABLE_GRACE_MS` | `300000` | `api`, `worker` | Número entero, 0 o más | Cuánto puede tardar el motor en responder (sin conexión, o 502, 503, 504) antes de que sus llamadas cuenten como fallos. Mientras tanto los trabajos esperan sin gastar intentos y no se escribe nada en `engine_call`; `0` lo desactiva |
+| `ENGINE_UNAVAILABLE_GRACE_MS` | `300000` | `worker` | Número entero, 0 o más | Mientras no se puede usar el motor (sin respuesta, una llamada que supera `ENGINE_TIMEOUT_MS`, 401, 403, 404, 502, 503, 504), un trabajo lo espera sin gastar intentos. Durante este tiempo, contado desde su propia primera llamada sin respuesta, vuelve a preguntar cada 5 segundos; después, cada 30 segundos. Cuánto espera en total lo marca el límite del worker |
+| `ENGINE_PROCESSES` | `1` | `api`, `worker` | 1 a 1000 | Cuántos procesos llaman al motor: réplicas del worker más réplicas de la API. Cada uno envía a la vez como mucho su parte de las ranuras del motor (las ranuras divididas entre este valor, al menos una), para que juntos nunca envíen más de lo que el motor admite |
+| `ENGINE_URGENT_WAIT_MS` | `5000` | `api`, `worker` | 0 a 600000 | Lo más que espera una traducción inmediata (`POST /v1/translate`) a una ranura libre de su proceso antes de responder `503 engine_busy` |
+| `ENGINE_NOT_RESIDENT_LIMIT` | `30` | `api`, `worker` | 1 a 10000 | Respuestas seguidas de que el modelo de una ruta no está cargado (`409 model_not_resident`) tras las que un idioma falla con `model_not_resident` en lugar de volver a esperar |
 | `ENGINE_BUSY_RETRY_MS` | `2000` | `api`, `worker` | Número entero, como mínimo 100 | Cuánto espera un bloque cuando el motor está lleno y no indica cuánto |
 
 ### Solicitudes y resultados
@@ -100,6 +103,7 @@ Cada proceso fija `RUNTIME_NAME` por sí mismo al arrancar, como `api`, `worker`
 |---|---|---|---|---|
 | `WORKER_CONCURRENCY` | `0` | `worker` | 0 a 256 | Bloques que un worker ejecuta a la vez como mucho. `0`: el doble de las ranuras del motor, para que una ranura nunca espere mientras un bloque lee o escribe en la base de datos; las llamadas siguen llegando al motor como mucho tantas a la vez como ranuras tiene. Un valor mayor se reduce al doble de las ranuras |
 | `WORKER_PLAN_CONCURRENCY` | `2` | `worker` | 1 a 64 | Planes que un worker ejecuta a la vez |
+| `BLOCK_BROKEN_RETRIES` | `2` | `worker` | 0 a 20 | Cuántas veces se vuelve a pedir un bloque, gastando un intento cada vez, cuando el motor responde corto o con elementos rotos. Una respuesta así más hace fallar el idioma con `translation_broken` |
 | `WORKER_MAX_ATTEMPTS` | `10` | `worker` | 1 a 50 | Intentos de un trabajo antes de que haga fallar su idioma o su solicitud. Cuenta cada intento fallido, incluidos los fallos del motor; un motor lleno no cuesta ninguno. Con 10, las esperas entre intentos suman de media unos 8.5 minutos y como máximo unos 17 minutos, lo que cubre un reinicio o una actualización del motor. Súbala solo si su motor tarda más en volver, por ejemplo en un primer arranque que tiene que obtener sus pesos. Véase [Cómo funciona](page:concepts/how-it-works) |
 | `WORKER_POLL_MIN_MS` | `500` | `worker` | Número entero, como mínimo 50 | Espera mínima entre dos consultas a la cola |
 | `WORKER_POLL_MAX_MS` | `5000` | `worker` | Número entero, como mínimo 100 | Espera máxima entre dos consultas a la cola cuando está vacía. La reserva de un trabajo dura diez veces este valor, y como mínimo cinco minutos |
@@ -114,9 +118,9 @@ Todas las lee el `worker`. Cada una es un número entero, como mínimo 1, salvo 
 | `RETENTION_REQUEST_DAYS` | `30` | Días que se conserva una solicitud terminada, con sus idiomas y su historial |
 | `RETENTION_FINISHED_JOB_DAYS` | `7` | Días que se conserva en la tabla de la cola un trabajo completado, omitido o cancelado |
 | `RETENTION_FAILED_JOB_DAYS` | `30` | Días que se conserva un trabajo fallido, para investigarlo |
-| `RETENTION_ENGINE_CALL_DAYS` | `30` | Días que se conserva el registro de las llamadas al motor |
+| `RETENTION_ENGINE_CALL_DAYS` | `30` | Días que se conserva el registro de una llamada al motor desde su último cambio |
 | `RETENTION_AUDIT_DAYS` | `365` | Días que se conserva el registro de auditoría |
-| `RETENTION_MESSAGE_DAYS` | `7` | Días que se conserva un evento ya publicado o una orden ya tratada |
+| `RETENTION_MESSAGE_DAYS` | `7` | Días que se conserva un evento ya publicado, una orden a otro servicio abandonada o una orden ya tratada |
 | `RETENTION_METRIC_DAYS` | `30` | Días que se conservan las métricas de la biblioteca de mensajería |
 
 ### Eventos
@@ -137,6 +141,7 @@ Todas las lee el `worker`. Cada una es un número entero, como mínimo 1, salvo 
 | `PUBLISH_INTERVAL_MS` | `2000` | `publisher` | Número entero, como mínimo 100 | Con qué frecuencia lee el `publisher` la bandeja de salida. Redúzcala para que los eventos lleguen antes |
 | `PUBLISH_BATCH_SIZE` | `100` | `publisher` | 1 a 10000 | Eventos enviados por cada lectura de la bandeja de salida |
 | `OUTBOX_ORDER_RETRY_MS` | `60000` | `publisher` | 1000 o más | Espera antes de volver a enviar una orden cuyo receptor aún no tiene cola. Un hecho del servicio que nadie escucha no se vuelve a enviar: cuenta como publicado |
+| `OUTBOX_ORDER_MAX_AGE_MS` | `86400000` | `publisher` | 60000 o más | Cuánto tiempo se intenta enviar una orden a otro servicio, desde que se registró, mientras ninguna cola la toma. Después se aparta (`ABANDONED`) y se publica `notification_generated` (`order_undeliverable`) |
 | `RESILIENTMQ_METRICS_ENABLED` | `true` | `publisher`, `subscriber` | `true`, `false` | Conservar las cifras de la biblioteca de mensajería que muestra `GET /v1/operations/metrics` |
 | `ORDER_QUEUE` | `translation.orders` | `subscriber` | Los mismos caracteres que `EVENT_NAMESPACE` | Cola de la que se leen las órdenes |
 | `ORDER_RETRY_QUEUE` | `<ORDER_QUEUE>.retry` | `subscriber` | Los mismos caracteres que `EVENT_NAMESPACE` | Cola en la que una orden espera `ORDER_RETRY_DELAY_MS` antes de volver a intentarse |

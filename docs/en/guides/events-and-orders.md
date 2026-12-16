@@ -90,7 +90,7 @@ Publish `translation.cancel_translation`:
 }
 ```
 
-It does what `DELETE /v1/translations/{uuid}` does: open languages are canceled, content and results are erased, and `translation_canceled` is published. If the cancellation arrives before the order that asks for the request, the service stores a canceled request with that `uuid`, publishes `translation_canceled`, and the later `translate_content` creates no work.
+It does what `DELETE /v1/translations/{uuid}` does: open languages are canceled, content and results are erased, and `translation_canceled` is published; a translation that has already ended is left as it is. If the cancellation arrives before the order that asks for the request, the service stores a canceled request with that `uuid`, publishes `translation_canceled`, and the later `translate_content` creates no work.
 
 ## Listen to the events
 
@@ -154,11 +154,12 @@ A request into English and French that completes publishes:
   "fired_at": "2026-12-11T09:00:05.010Z",
   "request": { "uuid": "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11", "reference": "course-2026/unit-01" },
   "status": "completed",
+  "partial": false,
   "targets": [{ "language": "en", "status": "done" }, { "language": "fr", "status": "done" }]
 }
 ```
 
-A language that failed appears in `targets` with its reason, for example `{ "language": "it", "status": "failed", "reason_code": "pair_unsupported" }`. The request is still `completed` when at least one language is done; it is `failed` when none is.
+A language that failed appears in `targets` with its reason, for example `{ "language": "it", "status": "failed", "reason_code": "pair_unsupported" }`. The request is `completed` when every language is done, `partially_completed` (with `partial: true`) when some are done and some failed, and `failed`, with a `failure`, when none is.
 
 ### A failed language
 

@@ -105,7 +105,7 @@ The answer is `201 Created`, with the request in the status `queued` and one ent
 curl -H "$AUTH" $TL/v1/translations/5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11
 ```
 
-The request goes through `queued`, `planning` and `translating`, and ends `completed`, `failed` or `canceled`. Each target language goes through `pending`, `translating` and `assembling`, and ends `done`, `failed` or `canceled`. Ask again every few seconds until the request ends. Once it is completed:
+The request goes through `queued`, `planning` and `translating`, and ends `completed`, `partially_completed`, `failed` or `canceled`. Each target language goes through `pending`, `translating` and `assembling`, and ends `done`, `failed` or `canceled`. Ask again every few seconds until the request ends. Once it is completed:
 
 ```json
 {

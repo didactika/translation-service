@@ -105,7 +105,7 @@ The two other requests of the same name send a Markdown document and loose texts
 
 ## 7. Follow it and read the result
 
-Open **Read a translation…**. In the **Params** tab, the path variable `uuid` holds the uuid of the example; set it to the `uuid` of your translation. Send it every few seconds until `status` is `completed`, `failed` or `canceled`. To avoid copying the uuid into every request, add a collection variable `uuid` and write `{{uuid}}` as the value of the path variable.
+Open **Read a translation…**. In the **Params** tab, the path variable `uuid` holds the uuid of the example; set it to the `uuid` of your translation. Send it every few seconds until `status` is `completed`, `partially_completed`, `failed` or `canceled`. To avoid copying the uuid into every request, add a collection variable `uuid` and write `{{uuid}}` as the value of the path variable.
 
 Then open **Read the result of one target language**. Set the path variables `uuid` and `language` (`en` in the example). The query parameter `format` is present but disabled: tick it and choose `json`, `vtt`, `srt` or `text`. Without it the answer is JSON.
 
@@ -113,7 +113,7 @@ Then open **Read the result of one target language**. Set the path variables `uu
 |---|---|
 | `200` | The result |
 | `409 result_not_ready` | The language is not done yet |
-| `410 result_expired` | The result was deleted |
+| `410 result_expired`, `result_canceled`, `result_failed` | There is no result: it passed its retention, the translation was canceled, or the language failed |
 | `422 format_unsupported` | The format does not fit the kind of content, such as `vtt` for a document |
 
 ## 8. List, cancel and look at the service

@@ -21,13 +21,14 @@ It needs `translations:read`. The answer describes the request and each target l
 | `reference` | Your reference, or `null` |
 | `priority` | `high`, `normal` or `low` |
 | `source` | `api` or `order`: how the request arrived |
-| `status` | `queued`, `planning`, `translating`, `completed`, `failed` or `canceled` |
+| `status` | `queued`, `planning`, `translating`, `completed` (every language done), `partially_completed` (some done, some failed), `failed` (none done) or `canceled` |
+| `waiting_for` | What an open translation waits for besides its own work: `none`, `engine_capacity` (the engine is full or loading a model) or `engine_unavailable` (the engine does not answer) |
 | `source_language` | The main language |
 | `kind` | `texts`, `segments` or `document` |
 | `units` | Pieces of text to translate in the content |
 | `characters` | Characters of those pieces |
 | `targets` | One entry per target language, in alphabetical order |
-| `failure` | Why the whole request failed, or `null` |
+| `failure` | Why the whole request failed, or `null`; always set when `status` is `failed` |
 | `history` | Every status the request went through, with the moment, by the clock of the database, and a `reason` when there is one |
 | `created_at` | When it was stored |
 | `started_at` | When its first block started, or `null` |
@@ -74,7 +75,7 @@ curl -H "authorization: Bearer svk_ingest.…" \
 
 The newest come first. The answer is HAL, as @didactika/prisma-autoread writes it: `data`, each one a translation as above; `pagination` (`page`, `limit`, `total`, `totalPages`, `hasNext`, `hasPrev`); and `_links`. Follow `_links.next` until it is gone, or ask for any page with `page`; the links keep the filters.
 
-To read a list that keeps growing without skipping or repeating translations, read it by cursor: send `cursor` instead of `page` (empty on the first call), and the answer carries `pagination.nextCursor` and a `next` link until the last page. `page` with `cursor` answers `400`.
+To read a list that keeps growing without skipping or repeating translations, read it by cursor: send `cursor` instead of `page` (empty on the first call), and the answer carries `pagination.nextCursor` and a `next` link until the last page. A list read by cursor is read by key and not counted: `pagination` has no `total` nor `totalPages`, and every page costs the same however long the list is. `page` with `cursor` answers `400`.
 
 ```json
 {
@@ -148,11 +149,11 @@ It needs `translations:write`. The answer is `202 Accepted` with the translation
 
 What a cancellation does:
 
-- the languages still open move to `canceled`, and blocks that have not started are never translated;
-- the content, the blocks and every result of the request are deleted at once, also those of languages that were already done;
+- the languages still open move to `canceled`, and the blocks still queued are withdrawn and never translated;
+- the content, the texts of the blocks and every result of the request are deleted at once, also those of languages that were already done;
 - the event `translation_canceled` is published.
 
-A translation that has already completed or failed can be canceled too, to erase its results before their retention ends. Reading a result afterwards answers `410 result_expired`. Canceling a translation that is already canceled changes nothing and answers `202` again.
+Only a translation still `queued`, `planning` or `translating` is canceled. One that has already ended (`completed`, `partially_completed`, `failed` or `canceled`) changes nothing and keeps its results until their retention: the answer is `202` with the translation as it is. Reading a result of a canceled translation answers `410 result_canceled`.
 
 The order `cancel_translation` does the same through the message bus; see [Events and orders](page:guides/events-and-orders).
 

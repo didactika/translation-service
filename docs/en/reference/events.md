@@ -171,7 +171,7 @@ Sent when one target language fails, with `target_language`, or when the whole r
 | Field | Meaning |
 |---|---|
 | `target_language` | The language that failed; absent when the whole request failed |
-| `failure.reason_code` | `pair_unsupported`, `translation_broken`, `content_too_large`, `engine_unavailable` or `retries_exhausted`; see [Errors](page:reference/errors) |
+| `failure.reason_code` | `pair_unsupported`, `translation_broken`, `content_too_large`, `content_invalid`, `model_not_resident`, `engine_unavailable`, `retries_exhausted`, or the code of the engine when it refused a call it says cannot work again; see [Errors](page:reference/errors) |
 | `failure.message` | What happened, in words |
 | `failure.retryable` | Whether asking again, with a new `request.uuid`, can work |
 | `failure.attempts` | How many times the job was tried |
@@ -191,7 +191,9 @@ Sent once, when every target language of a request has ended.
 
 | Field | Meaning |
 |---|---|
-| `status` | `completed` when at least one language is done, `failed` when none is |
+| `status` | `completed` when every language is done, `partially_completed` when some are done and some failed, `failed` when none is done |
+| `partial` | `true` exactly when `status` is `partially_completed` |
+| `failure` | With `failed` only: why no language could be translated, the code the languages share or `targets_failed` |
 | `targets` | Each language with `status`, `done` or `failed`, and the `reason_code` of a failure |
 
 ```json
@@ -246,6 +248,6 @@ A request ends with exactly one of these:
 
 | Event | Meaning |
 |---|---|
-| `translation_request_completed` | Every language ended; `status` says whether at least one is done |
+| `translation_request_completed` | Every language ended; `status` and `partial` say whether all, some or none are done |
 | `translation_failed` without `target_language` | The whole request failed: its plan ran out of attempts, or an order was over the limits |
 | `translation_canceled` | It was canceled |

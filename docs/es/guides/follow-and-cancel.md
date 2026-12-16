@@ -21,13 +21,14 @@ Necesita `translations:read`. La respuesta describe la solicitud y cada idioma d
 | `reference` | Su referencia, o `null` |
 | `priority` | `high`, `normal` o `low` |
 | `source` | `api` u `order`: cómo llegó la solicitud |
-| `status` | `queued`, `planning`, `translating`, `completed`, `failed` o `canceled` |
+| `status` | `queued`, `planning`, `translating`, `completed` (todos los idiomas hechos), `partially_completed` (unos hechos, otros fallidos), `failed` (ninguno hecho) o `canceled` |
+| `waiting_for` | Qué espera una traducción abierta aparte de su propio trabajo: `none`, `engine_capacity` (el motor está lleno o cargando un modelo) o `engine_unavailable` (el motor no responde) |
 | `source_language` | El idioma principal |
 | `kind` | `texts`, `segments` o `document` |
 | `units` | Fragmentos de texto que hay que traducir en el contenido |
 | `characters` | Caracteres de esos fragmentos |
 | `targets` | Una entrada por idioma de destino, en orden alfabético |
-| `failure` | Por qué ha fallado la solicitud entera, o `null` |
+| `failure` | Por qué ha fallado la solicitud entera, o `null`; siempre presente cuando `status` es `failed` |
 | `history` | Cada estado por el que ha pasado la solicitud, con el momento, según el reloj de la base de datos, y un `reason` cuando lo hay |
 | `created_at` | Cuándo se guardó |
 | `started_at` | Cuándo empezó su primer bloque, o `null` |
@@ -74,7 +75,7 @@ curl -H "authorization: Bearer svk_ingest.…" \
 
 Las más recientes aparecen primero. La respuesta es HAL, como la escribe @didactika/prisma-autoread: `data`, cada uno una traducción como la anterior; `pagination` (`page`, `limit`, `total`, `totalPages`, `hasNext`, `hasPrev`); y `_links`. Siga `_links.next` hasta que desaparezca, o pida cualquier página con `page`; los enlaces conservan los filtros.
 
-Para leer una lista que sigue creciendo sin saltarse ni repetir traducciones, léala por cursor: envíe `cursor` en lugar de `page` (vacío en la primera llamada), y la respuesta trae `pagination.nextCursor` y un enlace `next` hasta la última página. `page` junto con `cursor` responde `400`.
+Para leer una lista que sigue creciendo sin saltarse ni repetir traducciones, léala por cursor: envíe `cursor` en lugar de `page` (vacío en la primera llamada), y la respuesta trae `pagination.nextCursor` y un enlace `next` hasta la última página. Una lista leída por cursor se lee por clave y no se cuenta: `pagination` no trae `total` ni `totalPages`, y cada página cuesta lo mismo por larga que sea la lista. `page` junto con `cursor` responde `400`.
 
 ```json
 {
@@ -148,11 +149,11 @@ Necesita `translations:write`. La respuesta es `202 Accepted`, con la traducció
 
 Lo que hace una cancelación:
 
-- los idiomas aún abiertos pasan a `canceled`, y los bloques que no han empezado no se traducen nunca;
-- el contenido, los bloques y todos los resultados de la solicitud se borran de inmediato, también los de los idiomas que ya habían terminado;
+- los idiomas aún abiertos pasan a `canceled`, y los bloques aún en cola se retiran y no se traducen nunca;
+- el contenido, los textos de los bloques y todos los resultados de la solicitud se borran de inmediato, también los de los idiomas que ya habían terminado;
 - se publica el evento `translation_canceled`.
 
-También puede cancelarse una traducción que ya se ha completado o que ha fallado, para borrar sus resultados antes de que venza su retención. Leer después un resultado responde `410 result_expired`. Cancelar una traducción ya cancelada no cambia nada y vuelve a responder `202`.
+Solo se cancela una traducción que aún está en `queued`, `planning` o `translating`. Una que ya ha terminado (`completed`, `partially_completed`, `failed` o `canceled`) no cambia y conserva sus resultados hasta su retención: la respuesta es `202` con la traducción tal como está. Leer un resultado de una traducción cancelada responde `410 result_canceled`.
 
 La orden `cancel_translation` hace lo mismo a través del bus de mensajes; véase [Eventos y órdenes](page:guides/events-and-orders).
 

@@ -78,7 +78,9 @@ A result is kept `RESULT_RETENTION_HOURS` after its language was done: 168 hours
 | `200` | The result |
 | `404 not_found` | The request does not exist, is not yours, or has no such target language |
 | `409 result_not_ready` | The language is not `done` yet: it is pending, translating, assembling, failed or canceled. `detail` says its status |
-| `410 result_expired` | The language was done, but its result was deleted: past its retention, or the request was canceled afterwards |
+| `410 result_expired` | The language was done, but its result passed its retention and was deleted |
+| `410 result_canceled` | The translation was canceled before it ended; its results were deleted |
+| `410 result_failed` | The language failed; read its `failure` |
 | `422 format_unsupported` | The format does not fit the kind of content |
 
 Copy the results you want to keep before `expires_at`. With the message bus the whole content arrives in the event `translation_completed`, and you do not need to read it from the API; see [Events and orders](page:guides/events-and-orders).

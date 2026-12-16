@@ -52,8 +52,8 @@ The vertical position of an entity expresses its importance to the project objec
 | RN-003 | Each piece is translated from its own language; a piece already in the target language is copied; a piece in a language without a route is left as it is and counted. | Unit, Target | `PlanRunner.planTarget`, `ContentUnitsBuilder` |
 | RN-004 | A target language without a route from the main language fails alone with `pair_unsupported`. | Target, Route | `PlanRunner` |
 | RN-005 | Segments keep their times; documents keep their markup. | Content, Result | `DocumentCodec`, `engine/translation_engine/sentences.py` |
-| RN-006 | A full engine makes a job wait without spending an attempt; a failing engine is tried again, each failure spending an attempt. | Job | `EngineOutcomes` |
-| RN-007 | A request ends `completed` when at least one language is done, and `failed` when every language failed. | Request, Target | `RequestLedger.closeIfDone` |
+| RN-006 | A full engine, an engine loading a model and an engine that does not answer or hangs make a job wait without spending an attempt; an engine that fails is tried again, each failure spending an attempt; an engine that refuses a call for good fails the language at once. | Job | `EngineOutcomes` |
+| RN-007 | A request ends `completed` when every language is done, `partially_completed` when some are done and some failed, and `failed`, always with a failure, when none is done. | Request, Target | `RequestLedger.closeIfDone` |
 | RN-008 | A requester sees only its own requests, unless it holds `translations:read_all`; any other request answers `404`. | Request, Credential | `RequestsService.visible` |
 | RN-009 | A result exists from the moment its language is done until `RESULT_RETENTION_HOURS` after it. | Result | `AssemblyRunner`, `RetentionRunner` |
 | RN-010 | A cancellation that arrives before its request leaves the request canceled, and the request creates no work when it arrives. | Request, Message | `RequestsService.cancelOrder` |
@@ -66,16 +66,23 @@ The vertical position of an entity expresses its importance to the project objec
 | RN-017 | With signature checks on, an unsigned, altered or foreign order is rejected. | Message | `MessageGuard` |
 | RN-018 | Two languages that end at once close their request exactly once: the row of the request is locked before it is closed. | Request | `RequestLedger.closeIfDone` |
 | RN-019 | A service key removed from `AUTH_KEYS_FILE` stops being accepted without restarting. | Credential | `ServiceKeyStore` |
+| RN-020 | An answer of the engine is kept only with one translation per item and none broken; a blank or untranslated text is never given as a translation. | Block, Target | `BlockRunner.problemOf`, `AssemblyRunner` |
+| RN-021 | Only a request still being worked on can be canceled; one that ended keeps its results. | Request, Result | `RequestLedger.cancel` |
+| RN-022 | Every change to a request, its languages or its blocks locks the request first. | Request, Target, Block | `RequestLedger.lock` |
 
 ## Lifecycles
 
-State diagram of a request. `completed`, `failed` and `canceled` are final, except that a completed or failed request can still be canceled.
+State diagram of a request. `completed`, `partially_completed`, `failed` and `canceled` are final.
 
 ![Lifecycle of a request](./entity-states/entity-states.svg)
 
 State diagram of a target language. Each language moves on its own.
 
 ![Lifecycle of a target language](./entity-states/target-states.svg)
+
+State diagram of a block. Blocks are not shown by the API; their rows stay as long as their request.
+
+![Lifecycle of a block](./entity-states/block-states.svg)
 
 State diagram of a job of the queue.
 

@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+
+[*] --> pending : planned with its items
+pending --> translating : sent to the engine
+translating --> pending : the engine is full, away,\nor answered short or broken
+translating --> done : one translation per item,\nnone broken
+pending --> failed : its language failed
+translating --> failed : its language failed
+pending --> canceled : its request was canceled
+translating --> canceled : its request was canceled
+done --> [*] : texts erased once\nits language ends
+failed --> [*]
+canceled --> [*]
+@enduml

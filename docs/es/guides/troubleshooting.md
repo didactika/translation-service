@@ -85,13 +85,16 @@ Si las órdenes de un solicitante parecen desaparecer, busque primero esta adver
 | Un idioma falla con `pair_unsupported` | Ninguna ruta traduce el idioma principal a ese idioma | Consultar `GET /v1/languages`; elegir un modelo que cubra el par |
 | Algunos fragmentos vuelven en su propio idioma, contados en `untranslated` | Están en un idioma secundario sin ruta al idioma de destino | Es lo esperado. Usar un modelo que cubra ese idioma si lo necesita |
 | Un idioma falla con `translation_broken` | Tres traducciones seguidas, o todas las de una llamada, salieron rotas | Revisar el texto: ruido, caracteres repetidos o texto que no es lenguaje |
-| Un idioma falla con `retries_exhausted` después de terminar sus bloques | Ha fallado su ensamblaje. Una causa: un elemento del resultado no cabe en un evento de `EVENT_MAX_BYTES`; el `worker` registra `An item of … bytes does not fit in an event of … bytes` | Subir `EVENT_MAX_BYTES` |
-| Un idioma o la solicitud fallan con `engine_unavailable` | Su trabajo agotó los intentos, y al menos uno falló por culpa del motor | Véase «Bloques que fallan por culpa del motor» más arriba; volver a pedirla cuando el motor funcione |
+| Un idioma falla con `content_too_large` después de terminar sus bloques | Un elemento del resultado no cabe en un evento de `EVENT_MAX_BYTES`; el fallo dice `An item of … bytes does not fit in an event of … bytes` | Subir `EVENT_MAX_BYTES` |
+| Una solicitud sigue en `translating` con `waiting_for: engine_unavailable` | El motor no responde, se queda colgado más de `ENGINE_TIMEOUT_MS` o rechaza el token; sus trabajos esperan sin gastar intentos | Revisar el motor y `ENGINE_URL` / `ENGINE_TOKEN`; los trabajos siguen en cuanto responde |
+| Un idioma falla con `translation_broken` y el motor no registró ningún error | El motor respondió corto, o con elementos rotos, `BLOCK_BROKEN_RETRIES` + 1 veces para un bloque | Revisar el texto del bloque; véase [Segmentos y alineación](page:concepts/segments-and-alignment) |
+| Un idioma o la solicitud fallan con `engine_unavailable` | Su trabajo agotó los intentos tras errores del motor, o esperó a un motor que no volvió más de lo que permite el worker | Véase «Bloques que fallan por culpa del motor» más arriba; volver a pedirla cuando el motor funcione |
 | Las palabras de los subtítulos aparecen un segmento tarde o pronto | Con NLLB-200 y M2M100, una frase se reparte entre sus segmentos por longitud | Usar `opus-mt` para sus cinco idiomas; véase [Segmentos y alineación](page:concepts/segments-and-alignment) |
 | Parte del marcado de un documento Markdown vuelve traducido | Es una construcción que el servicio no reconoce | Usar un código en línea o un bloque de código, o HTML en línea |
 | Una frase de un documento se traduce en dos mitades | Está escrita en dos líneas | Escribir cada párrafo en una sola línea |
 | `409 result_not_ready` | El idioma no está `done` | Esperar o leer su `failure` |
-| `410 result_expired` | El resultado superó `RESULT_RETENTION_HOURS`, o la solicitud se canceló | Volver a pedir la traducción |
+| `410 result_expired` | El resultado superó `RESULT_RETENTION_HOURS` | Volver a pedir la traducción |
+| `410 result_canceled` | La solicitud se canceló antes de terminar | Volver a pedir la traducción si aún se necesita |
 
 ## El motor y la máquina
 

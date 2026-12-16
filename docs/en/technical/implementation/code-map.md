@@ -17,7 +17,7 @@ sourceOfTruth: code
 | Immediate translation | class | `src/modules/requests/immediate-translation.service.ts` | yes |
 | Request views | class | `src/modules/requests/request.views.ts` | yes |
 | HTTP API | controllers | `src/modules/requests/translations.controller.ts`, `engine-info.controller.ts`, `src/modules/operations/operations.controller.ts` | yes |
-| Orders | class | `src/modules/orders/order-subscriber.service.ts` | yes |
+| Orders | class | `src/modules/orders/order-subscriber.service.ts`, `order-intake.ts`, `storable-inbox.ts`, `src/modules/requests/order-intake.runner.ts` | yes |
 | Units, documents, blocks | classes | `src/modules/content/` | yes |
 | Parts and formats of a result | classes | `src/modules/assembly/` | yes |
 | Runners of a request | classes | `src/modules/translation/` | yes |

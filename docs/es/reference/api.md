@@ -57,13 +57,13 @@ El mismo cuerpo que la orden `translate_content`, sin su sobre.
 
 | Parámetro | Significado |
 |---|---|
-| `status` | `queued`, `planning`, `translating`, `completed`, `failed` o `canceled` |
+| `status` | `queued`, `planning`, `translating`, `completed`, `partially_completed`, `failed` o `canceled` |
 | `reference` | Exactamente este `request.reference` |
 | `page` | La página, desde 1; 1 por defecto; no junto con `cursor` |
 | `limit` | 1 a 200; 50 por defecto |
 | `cursor` | El `pagination.nextCursor` de la página anterior; no junto con `page` |
 
-Responde `200` en HAL: `data`, las traducciones de la página; `pagination`, con `page`, `limit`, `total`, `totalPages`, `hasNext`, `hasPrev` y, por cursor, `nextCursor`; y `_links`, con `self`, `first`, `last`, `prev` y `next` por página, o `self` y `next` por cursor. `page` junto con `cursor` responde `400 invalid_request`.
+Responde `200` en HAL: `data`, las traducciones de la página; `pagination`, con `page`, `limit`, `hasNext`, `hasPrev`, y `total` y `totalPages` por página o `nextCursor` por cursor (una lista leída por cursor no se cuenta); y `_links`, con `self`, `first`, `last`, `prev` y `next` por página, o `self` y `next` por cursor. `page` junto con `cursor` responde `400 invalid_request`.
 
 ### `GET /v1/translations/{uuid}`
 
@@ -71,7 +71,7 @@ Responde `200` con la traducción, o `404 not_found`. Sus campos se describen en
 
 ### `DELETE /v1/translations/{uuid}`
 
-Responde `202` con la traducción en el estado `canceled`. Se cancelan los idiomas abiertos y se borran el contenido, los bloques y todos los resultados. Una traducción ya cancelada recibe la misma respuesta, sin cambios. `404 not_found` cuando no existe o no es suya.
+Responde `202` con la traducción en el estado `canceled`. Se cancelan los idiomas abiertos, se retiran los trabajos aún en cola y se borran el contenido, los textos de los bloques y todos los resultados. Una traducción que ya ha terminado (`completed`, `partially_completed`, `failed` o `canceled`) recibe `202` tal como está, sin cambios y con sus resultados. `404 not_found` cuando no existe o no es suya.
 
 ### `GET /v1/translations/{uuid}/targets/{language}/result`
 
@@ -84,7 +84,9 @@ Responde `202` con la traducción en el estado `canceled`. Se cancelan los idiom
 | `200` | El resultado: JSON, WebVTT (`text/vtt`), SubRip (`application/x-subrip`), texto plano o el documento con su propio tipo de contenido |
 | `404 not_found` | La traducción o el idioma no existen, o la traducción no es suya |
 | `409 result_not_ready` | El idioma no está `done` |
-| `410 result_expired` | El resultado se ha borrado: pasado `RESULT_RETENTION_HOURS`, o tras una cancelación |
+| `410 result_expired` | El resultado superó `RESULT_RETENTION_HOURS` y se ha borrado |
+| `410 result_canceled` | La traducción se canceló antes de terminar |
+| `410 result_failed` | Este idioma ha fallado y no tiene resultado |
 | `422 format_unsupported` | `vtt` o `srt` para textos sueltos o un documento |
 
 Véase [Leer el resultado](page:guides/read-the-result).

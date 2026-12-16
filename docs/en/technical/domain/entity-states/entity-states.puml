@@ -3,19 +3,22 @@
 skinparam linetype polyline
 hide empty description
 
+state translating : waiting_for none,\nengine_capacity or\nengine_unavailable
+
 [*] --> queued : accepted
-[*] --> failed : order over the limits
+[*] --> failed : order over the limits\nor not storable
+[*] --> canceled : canceled before it arrived
 queued --> planning : a worker takes the plan
 planning --> translating : blocks queued per language
-planning --> failed : the engine never answers
-translating --> completed : last language ends,\nat least one done
-translating --> failed : last language ends,\nnone done
+planning --> failed : the plan runs out of attempts
+translating --> completed : last language ends,\nevery one done
+translating --> partially_completed : last language ends,\nsome done, some failed
+translating --> failed : last language ends,\nnone done (failure summed up)
 queued --> canceled
 planning --> canceled
 translating --> canceled
-completed --> canceled : results erased
-failed --> canceled
 completed --> [*]
+partially_completed --> [*]
 failed --> [*]
 canceled --> [*]
 @enduml

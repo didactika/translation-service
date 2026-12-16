@@ -105,7 +105,7 @@ Las otras dos peticiones del mismo nombre envían un documento Markdown y textos
 
 ## 7. Seguirla y leer el resultado
 
-Abra **Read a translation…**. En la pestaña **Params**, la variable de ruta `uuid` contiene el uuid del ejemplo; cámbiela por el `uuid` de su traducción. Envíela cada pocos segundos hasta que `status` sea `completed`, `failed` o `canceled`. Para no copiar el uuid en cada petición, añada una variable de colección `uuid` y escriba `{{uuid}}` como valor de la variable de ruta.
+Abra **Read a translation…**. En la pestaña **Params**, la variable de ruta `uuid` contiene el uuid del ejemplo; cámbiela por el `uuid` de su traducción. Envíela cada pocos segundos hasta que `status` sea `completed`, `partially_completed`, `failed` o `canceled`. Para no copiar el uuid en cada petición, añada una variable de colección `uuid` y escriba `{{uuid}}` como valor de la variable de ruta.
 
 Después, abra **Read the result of one target language**. Fije las variables de ruta `uuid` y `language` (`en` en el ejemplo). El parámetro de consulta `format` está presente pero desactivado: márquelo y elija `json`, `vtt`, `srt` o `text`. Sin él, la respuesta es JSON.
 
@@ -113,7 +113,7 @@ Después, abra **Read the result of one target language**. Fije las variables de
 |---|---|
 | `200` | El resultado |
 | `409 result_not_ready` | El idioma aún no ha terminado |
-| `410 result_expired` | El resultado se ha borrado |
+| `410 result_expired`, `result_canceled`, `result_failed` | No hay resultado: superó su retención, la traducción se canceló o el idioma falló |
 | `422 format_unsupported` | El formato no corresponde al tipo de contenido, como `vtt` para un documento |
 
 ## 8. Enumerar, cancelar y observar el servicio

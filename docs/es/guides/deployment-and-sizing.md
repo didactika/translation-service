@@ -114,13 +114,13 @@ y, con un worker, `WORKER_CONCURRENCY=4`. Los valores fijados a mano se usan tal
 
 - El contenedor del motor tiene un límite de memoria de `TRANSLATION_ENGINE_MEMORY` (8 GB por defecto) y ningún límite de procesador: cuenta todos los núcleos de la máquina. Para darle menos, añada un límite de procesador al contenedor o fije `ENGINE_SLOTS` y `ENGINE_THREADS_PER_SLOT` en `engine.env`.
 - El `translation-service.env` de ejemplo fija `WORKER_CONCURRENCY=4`; adáptelo a las ranuras.
-- Para ejecutar más workers: `docker compose up -d --scale worker=2`.
+- Para ejecutar más workers: `docker compose up -d --scale worker=2`, y fije `ENGINE_PROCESSES` en los workers más las réplicas de la API (3 aquí), para que entre todos nunca envíen al motor más llamadas que ranuras tiene.
 - Solo la API publica un puerto en la máquina (`TRANSLATION_PORT`, 3000). Ponga delante un proxy inverso con HTTPS.
 
 ## Kubernetes
 
 - **Límite de procesador del motor.** La base limita el motor a 4 núcleos y 8 GiB, así que el motor planifica a partir de 4 núcleos. Cambie el límite en su overlay a los núcleos para los que debe planificar el motor.
-- **Workers.** El overlay de ejemplo ejecuta un worker con `WORKER_CONCURRENCY=1`, que coincide con la única ranura del motor. Escale el deployment `translation-service-worker` y adapte `WORKER_CONCURRENCY` en el config map cuando el motor tenga más ranuras.
+- **Workers.** El overlay de ejemplo ejecuta un worker con `WORKER_CONCURRENCY=1`, que coincide con la única ranura del motor. Escale el deployment `translation-service-worker` y adapte `WORKER_CONCURRENCY` en el config map cuando el motor tenga más ranuras. La base fija `ENGINE_PROCESSES=3`, sus dos réplicas de la API y su worker: cada proceso envía al motor como mucho su parte de las ranuras. Cámbielo siempre que escale la API o los workers.
 - **Políticas de red.** La base permite el tráfico hacia la API desde su propio namespace y desde el namespace llamado `ingress`, hacia el motor solo desde la API y los workers, y hacia los demás procesos desde ninguno. Adapte el namespace de su controlador de ingress. Las políticas solo controlan el tráfico entrante: los procesos siguen necesitando llegar a PostgreSQL y, con eventos, a RabbitMQ.
 - **Sondas.** La API está lista cuando su base de datos responde (`/health/ready`) y viva mientras se ejecuta (`/health/live`). El motor está listo cuando sus modelos están cargados (`/engine/v1/health`), con hasta diez minutos para arrancar. El `worker`, el `subscriber` y el `publisher` no tienen sonda.
 - **Parada.** La base da al `worker` 60 segundos para detenerse, y al motor 120 segundos.

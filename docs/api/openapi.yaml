@@ -117,7 +117,9 @@ paths:
       description: >-
         One page in HAL, as @didactika/prisma-autoread writes it: `data`, `pagination` and
         `_links`. Ask for a page by number with `page` and `limit`, or follow
-        `pagination.nextCursor` with `cursor`; not both.
+        `pagination.nextCursor` with `cursor`; not both. By page, `pagination` counts the whole
+        list (`total`, `totalPages`); by cursor the list is read by key, nothing is counted and
+        both are left out, so that every page costs the same however long the list is.
       security: [{bearer: ['translations:read']}]
       parameters:
         - { $ref: '#/components/parameters/Page' }
@@ -148,6 +150,7 @@ paths:
                         priority: normal
                         source: api
                         status: completed
+                        waiting_for: none
                         source_language: es
                         kind: segments
                         units: 2
@@ -164,6 +167,31 @@ paths:
                       self: { href: 'https://translation.example.org/v1/translations?reference=course-2026%2Funit-01' }
                       first: { href: 'https://translation.example.org/v1/translations?reference=course-2026%2Funit-01&page=1&limit=50' }
                       last: { href: 'https://translation.example.org/v1/translations?reference=course-2026%2Funit-01&page=1&limit=50' }
+                byCursor:
+                  summary: Read by cursor; nothing is counted
+                  value:
+                    data:
+                      - uuid: 0d0f4a8e-3c55-4a43-9d57-6f6a1b2c3d4e
+                        reference: example-100005
+                        priority: normal
+                        source: order
+                        status: translating
+                        waiting_for: engine_capacity
+                        source_language: es
+                        kind: texts
+                        units: 1
+                        characters: 4
+                        targets:
+                          - { language: en, status: translating, blocks: {total: 1, done: 0}, copied: 0, untranslated: 0, routes: [{source: es, model: from_romance, score: null}], failure: null, finished_at: null }
+                        failure: null
+                        history: [{status: queued, at: '2026-12-11T09:00:01.000Z'}, {status: planning, at: '2026-12-11T09:00:01.100Z'}, {status: translating, at: '2026-12-11T09:00:01.300Z'}]
+                        created_at: '2026-12-11T09:00:01.000Z'
+                        started_at: '2026-12-11T09:00:01.400Z'
+                        finished_at: null
+                    pagination: { page: 1, limit: 1, hasNext: true, hasPrev: false, nextCursor: eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMS4wMDBaIn0 }
+                    _links:
+                      self: { href: 'https://translation.example.org/v1/translations?cursor=&limit=1' }
+                      next: { href: 'https://translation.example.org/v1/translations?cursor=eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xMVQwOTowMDowMS4wMDBaIn0&limit=1' }
         '400': { $ref: '#/components/responses/Invalid' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -194,18 +222,21 @@ paths:
       operationId: cancelTranslation
       summary: Cancel a translation and erase what is left of it
       description: >-
-        The same as the order `cancel_translation`. Blocks that have not started are skipped;
-        the content and every result are deleted at once. Canceling a translation already
-        canceled changes nothing.
+        The same as the order `cancel_translation`. A translation still being worked on is
+        canceled: its queued jobs are withdrawn, its blocks are kept as `canceled` without their
+        texts, and the content and every result are deleted at once. A translation that has
+        already ended (`completed`, `partially_completed`, `failed` or `canceled`) changes
+        nothing and keeps its results; the answer shows it as it is.
       security: [{bearer: ['translations:write']}]
       responses:
         '202':
-          description: The translation, canceled.
+          description: The translation, canceled, or as it ended when it had already ended.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Translation' }
               examples:
                 canceled: { $ref: '#/components/examples/CanceledTranslation' }
+                alreadyEnded: { $ref: '#/components/examples/CompletedTranslation' }
         '400': { $ref: '#/components/responses/Invalid' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -297,11 +328,28 @@ paths:
                     detail: The translation into en is translating; a result exists only once it is done.
                     code: result_not_ready
         '410':
-          description: The result has passed its retention and was deleted.
+          description: >-
+            There is no result and there will be none: it passed its retention
+            (`result_expired`), the translation was canceled before it ended (`result_canceled`),
+            or this language failed (`result_failed`).
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
               examples:
+                canceled:
+                  value:
+                    type: 'https://translation.example.org/problems/result-canceled'
+                    title: Gone
+                    status: 410
+                    detail: The translation was canceled before it ended; its results were deleted.
+                    code: result_canceled
+                failed:
+                  value:
+                    type: 'https://translation.example.org/problems/result-failed'
+                    title: Gone
+                    status: 410
+                    detail: The translation into it failed; it has no result. Its failure says why.
+                    code: result_failed
                 expired:
                   value:
                     type: 'https://translation.example.org/problems/result-expired'
@@ -702,6 +750,7 @@ components:
         priority: normal
         source: api
         status: queued
+        waiting_for: none
         source_language: es
         kind: segments
         units: 2
@@ -720,7 +769,8 @@ components:
         reference: course-2026/unit-01
         priority: normal
         source: api
-        status: completed
+        status: partially_completed
+        waiting_for: none
         source_language: es
         kind: segments
         units: 2
@@ -733,7 +783,7 @@ components:
           - { status: queued, at: '2026-12-11T09:00:01.000Z' }
           - { status: planning, at: '2026-12-11T09:00:01.100Z' }
           - { status: translating, at: '2026-12-11T09:00:01.300Z' }
-          - { status: completed, at: '2026-12-11T09:00:04.210Z' }
+          - { status: partially_completed, at: '2026-12-11T09:00:04.210Z' }
         created_at: '2026-12-11T09:00:01.000Z'
         started_at: '2026-12-11T09:00:01.400Z'
         finished_at: '2026-12-11T09:00:04.210Z'
@@ -744,6 +794,7 @@ components:
         priority: low
         source: api
         status: canceled
+        waiting_for: none
         source_language: es
         kind: document
         units: 120
@@ -813,11 +864,21 @@ components:
                 detail: Translation not found.
                 code: not_found
     TooLarge:
-      description: The content is over the limits of the service.
+      description: >-
+        The content is over the limits of the service (`content_too_large`), or holds what
+        cannot be stored or taken apart, such as NUL (U+0000) or half of a surrogate pair
+        (`content_invalid`).
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
           examples:
+            invalid:
+              value:
+                type: 'https://translation.example.org/problems/content-invalid'
+                title: Unprocessable request
+                status: 422
+                detail: 'The content holds a character that cannot be stored: NUL (U+0000) or half of a surrogate pair.'
+                code: content_invalid
             tooLarge:
               value:
                 type: 'https://translation.example.org/problems/content-too-large'
@@ -854,13 +915,13 @@ components:
   schemas:
     Pagination:
       type: object
-      required: [page, limit, total, totalPages, hasNext, hasPrev]
+      required: [page, limit, hasNext, hasPrev]
       description: The summary of a page, as @didactika/prisma-autoread writes it.
       properties:
         page: { type: integer, minimum: 1, description: 'The page, from 1; 1 when the list is read by cursor.' }
         limit: { type: integer, minimum: 1, description: The size of the page. }
-        total: { type: integer, minimum: 0, description: How many items the whole list has. }
-        totalPages: { type: integer, minimum: 0, description: How many pages of `limit` items the list has. }
+        total: { type: integer, minimum: 0, description: 'How many items the whole list has. Read by page only: a list read by cursor is not counted.' }
+        totalPages: { type: integer, minimum: 0, description: 'How many pages of `limit` items the list has. Read by page only.' }
         hasNext: { type: boolean }
         hasPrev: { type: boolean }
         nextCursor: { type: string, description: 'Read by cursor: the cursor of the next page; absent on the last one.' }
@@ -902,11 +963,13 @@ components:
       pattern: '^[a-z]{2,3}(-[a-z0-9]{2,8})?$'
     Status:
       type: string
-      enum: [queued, planning, translating, completed, failed, canceled]
+      enum: [queued, planning, translating, completed, partially_completed, failed, canceled]
       description: >-
         `queued` until a worker plans it; `planning` while its routes and blocks are decided;
-        `translating` while its blocks and target languages are done; then `completed` (at least
-        one language done), `failed` (none) or `canceled`.
+        `translating` while its blocks and target languages are done (`waiting_for` says when it
+        waits for the engine); then `completed` (every language done), `partially_completed`
+        (some done, some failed), `failed` (none done; `failure` always says why) or
+        `canceled` (canceled before it ended, also before it arrived).
     TextItem:
       type: object
       required: [text]
@@ -1008,16 +1071,29 @@ components:
       type: object
       required: [reason_code, message, retryable, attempts]
       properties:
-        reason_code: { type: string, enum: [pair_unsupported, translation_broken, content_too_large, engine_unavailable, retries_exhausted] }
+        reason_code:
+          type: string
+          description: >-
+            `pair_unsupported`, `translation_broken`, `content_too_large`, `content_invalid`,
+            `model_not_resident`, `engine_unavailable`, `retries_exhausted`, `targets_failed` (every
+            language failed, with different codes), or the code of the engine when it refused a call
+            it says cannot work again (such as `invalid_request`).
+          examples: [pair_unsupported]
         message: { type: string }
-        retryable: { type: boolean }
+        retryable: { type: boolean, description: 'Whether asking again, with a new `request.uuid`, can work.' }
         attempts: { type: integer, minimum: 0 }
     Target:
       type: object
       required: [language, status, blocks, copied, untranslated, routes, failure, finished_at]
       properties:
         language: { $ref: '#/components/schemas/LanguageCode' }
-        status: { type: string, enum: [pending, translating, assembling, done, failed, canceled] }
+        status:
+          type: string
+          enum: [pending, translating, assembling, done, failed, canceled]
+          description: >-
+            `pending` until the plan; `translating` while its blocks are translated; `assembling`
+            once every block is translated, while the result is put together; then `done`,
+            `failed` or `canceled`.
         blocks:
           type: object
           required: [total, done]
@@ -1032,13 +1108,20 @@ components:
         finished_at: { type: [string, 'null'], format: date-time }
     Translation:
       type: object
-      required: [uuid, reference, priority, source, status, source_language, kind, units, characters, targets, failure, history, created_at, started_at, finished_at]
+      required: [uuid, reference, priority, source, status, waiting_for, source_language, kind, units, characters, targets, failure, history, created_at, started_at, finished_at]
       properties:
         uuid: { type: string, format: uuid, description: The `request.uuid`. }
         reference: { type: [string, 'null'] }
         priority: { type: string, enum: [high, normal, low] }
         source: { type: string, enum: [api, order], description: How the request arrived. }
         status: { $ref: '#/components/schemas/Status' }
+        waiting_for:
+          type: string
+          enum: [none, engine_capacity, engine_unavailable]
+          description: >-
+            What an open translation waits for besides its own work: nothing, a free slot of the
+            engine (it is full, or loading the model of the route), or an engine that does not
+            answer. `none` once it ends.
         source_language: { type: string }
         kind: { type: string, enum: [texts, segments, document] }
         units: { type: integer, description: Pieces of text to translate in the content. }
