@@ -85,6 +85,16 @@ describe("the orders, in any order", () => {
         }
     });
 
+    it("writes each order alone when the database refuses the batch it came in, so that one bad order never fails the others", async () => {
+        const prisma = app.get(PrismaService);
+        const good = (orderUuid: string) => OrderSubscriberService.recordOf("translate_content", translate(orderUuid, "2026-12-11T09:00:00.000Z", "Hola").order as unknown as Json);
+        const poisoned = { ...good("4b7a1c94-5b2d-4f86-9a0e-6c4b8d2f1a81"), order: { note: "a\u0000b" } };
+        const outcomes = await Promise.allSettled([intake.accept(good("4a7a1c94-5b2d-4f86-9a0e-6c4b8d2f1a80")), intake.accept(poisoned), intake.accept(good("4c7a1c94-5b2d-4f86-9a0e-6c4b8d2f1a82"))]);
+
+        expect(outcomes.map((outcome) => outcome.status)).toEqual(["fulfilled", "rejected", "fulfilled"]);
+        expect((await prisma.processQueue.findMany({ where: { type: ProcessType.ORDER_INTAKE }, select: { dedupeKey: true }, orderBy: { id: "asc" } })).map((row) => row.dedupeKey)).toEqual(["ORDER_INTAKE|4a7a1c94-5b2d-4f86-9a0e-6c4b8d2f1a80", "ORDER_INTAKE|4c7a1c94-5b2d-4f86-9a0e-6c4b8d2f1a82"]);
+    });
+
     it("changes nothing when a cancellation arrives after its translation ended, however old or new its fired_at", async () => {
         const prisma = app.get(PrismaService);
 

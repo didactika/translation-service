@@ -101,8 +101,15 @@ describe("the AsyncAPI contract", () => {
             { uuid: base.uuid, fired_at: base.fired_at, request: {} },
             { uuid: base.uuid, fired_at: base.fired_at },
         ];
-        const translate = ajv.compile(rewrite(messages.TranslateContent!.payload) as Json);
-        const cancel = ajv.compile(rewrite(messages.CancelTranslation!.payload) as Json);
+        const written = new Ajv2020({ strict: false, allErrors: true });
+
+        addFormats(written);
+        written.addSchema({ $id: "contract", components });
+
+        const translate = written.compile(rewrite(messages.TranslateContent!.payload) as Json);
+        const cancel = written.compile(rewrite(messages.CancelTranslation!.payload) as Json);
+
+        expect(TranslateContentOrderSchema.safeParse({ ...base, request: { ...base.request, extra: 1 }, content: { type: "texts", items: [{ text: "Hola", extra: 1 }], extra: 1 } }).success).toBe(true);
 
         for (const payload of translations) expect(TranslateContentOrderSchema.safeParse(payload).success, JSON.stringify(payload)).toBe(translate(payload));
         for (const payload of cancellations) expect(CancelTranslationOrderSchema.safeParse(payload).success, JSON.stringify(payload)).toBe(cancel(payload));

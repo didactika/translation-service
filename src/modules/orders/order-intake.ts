@@ -61,13 +61,26 @@ export class OrderIntake implements OnApplicationShutdown {
         if (batch.length === 0) return;
         if (this.pending.length > 0) this.timer = setTimeout(() => void this.flush(), 0);
 
+        await this.write(batch);
+    }
+
+    /**
+     * Writes a batch of orders and tells each one how it went. When the
+     * statement fails, each order is written alone, so that one order the
+     * database refuses fails only itself, never the others it came with.
+     *
+     * Raw SQL for efficiency: one statement for every order of the batch, and
+     * a repeated delivery is skipped by the unique key.
+     *
+     * @param batch - The orders.
+     */
+    private async write(batch: readonly PendingIntake[]): Promise<void> {
         try {
             const rows = batch.map(({ details }) => Prisma.sql`(
                 'ORDER_INTAKE'::"operations"."ProcessType", 'PENDING'::"operations"."ProcessStatus", ${JSON.stringify(details)}::jsonb,
                 ${PRIORITY[details.name]}, ${`ORDER_INTAKE|${details.orderUuid}`}, now(), now(), now()
             )`);
 
-            /** Raw SQL for efficiency: one statement for every order of the batch, and a repeated delivery is skipped by the unique key. */
             await this.prisma.$executeRaw(Prisma.sql`
                 INSERT INTO "operations"."process_queue" ("type", "status", "details", "priority", "dedupe_key", "available_at", "created_at", "updated_at")
                 VALUES ${Prisma.join(rows)}
@@ -75,7 +88,13 @@ export class OrderIntake implements OnApplicationShutdown {
 
             for (const one of batch) one.resolve();
         } catch (error) {
-            for (const one of batch) one.reject(error);
+            if (batch.length === 1) {
+                batch[0]!.reject(error);
+
+                return;
+            }
+
+            for (const one of batch) await this.write([one]);
         }
     }
 }
