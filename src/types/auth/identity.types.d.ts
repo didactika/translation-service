@@ -1,10 +1,4 @@
-/** Every scope the API knows. */
-export const SCOPES = [
-    "translations:read",
-    "translations:write",
-    "translations:read_all",
-    "operations:read",
-] as const;
+import type { SCOPES } from "../../modules/auth/scopes";
 
 /** One scope of the API. */
 export type Scope = (typeof SCOPES)[number];
