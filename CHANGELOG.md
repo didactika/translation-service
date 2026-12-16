@@ -8,6 +8,21 @@ Every change that matters to whoever deploys or calls the service. The format fo
 
 ### Fixed
 
+- Worker: the result of a job is written only while its worker still holds the lease, in the
+  same statement that checks it; a worker whose lease expired, or that handed its work back on
+  shutdown, has its result and everything written with it discarded (`LeaseLostError`). Recovering
+  an expired lease counts the lost run as an attempt, so a job that keeps stopping its worker fails
+  at `WORKER_MAX_ATTEMPTS` instead of running for ever. A job that keeps waiting fails after six
+  hours of waits (or `maxWaits` waits without a time given) with what it was waiting for. Skipped jobs
+  release their dedupe key. Leases, retries and waits use the database clock. The pass no longer
+  waits for every job in flight when a claim or a write fails, counts the queue at most once a
+  minute for its log line, and stops at the end of the shutdown grace. New indexes for the claim
+  (type, status, priority, available_at, id) and for retention (status, updated_at).
+- The worker looks at the queue every second or so while work runs, not only when a process
+  finishes: a long process (a medium being downloaded, a library being synchronised) no longer
+  keeps other kinds of work from starting, and the periodic sweeps and the recovery of expired
+  leases go on during long passes too. In production a stuck call left the transcription worker
+  idle with thousands of plans waiting.
 - An HTML numeric entity that names no character (past U+10FFFF, a surrogate) or names NUL becomes
   U+FFFD instead of throwing: one such document used to roll back the whole batch of orders it came
   with, and its order was lost without `translation_failed`. Content that cannot be stored (NUL, half
@@ -44,9 +59,7 @@ Every change that matters to whoever deploys or calls the service. The format fo
 - An order of the outbox to another service that no queue takes is set aside (`ABANDONED`) after
   `OUTBOX_ORDER_MAX_AGE_MS` (new, one day) and `notification_generated` (`order_undeliverable`) is
   raised; the error of the library is matched by its whole sentence (it offers no error class).
-
 ### Changed
-
 - Statuses. A request ends `completed` only when every language is done; `partially_completed` (new)
   when some are done and some failed; `failed` always carries a `failure` (the code the languages
   share, or `targets_failed`). `translation_request_completed` carries `partial` and, when failed, the
@@ -67,15 +80,6 @@ Every change that matters to whoever deploys or calls the service. The format fo
 - A migration adds `PARTIALLY_COMPLETED` to `RequestStatus`, `TRANSLATING`, `FAILED` and `CANCELED` to
   `BlockStatus`, the enum `WaitingFor` with `request.waiting_for`, `block.items` and the index
   `engine_call_updated_at_idx`. Nothing is dropped.
-
-- The worker looks at the queue every second or so while work runs, not only when a process
-  finishes: a long process (a medium being downloaded, a library being synchronised) no longer
-  keeps other kinds of work from starting, and the periodic sweeps and the recovery of expired
-  leases go on during long passes too. In production a stuck call left the transcription worker
-  idle with thousands of plans waiting.
-
-### Changed
-
 - Blocks run twice as many at once as the engine has slots (`WORKER_CONCURRENCY=0`); the calls
   still go to the engine only as many at a time as it has slots. With one block per slot, each slot
   waited while its block read and wrote the database: in production the engine translated one

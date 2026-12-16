@@ -46,11 +46,9 @@ const TARGET_JOBS: ReadonlySet<ProcessType> = new Set([ProcessType.TRANSLATION_B
  * A job that ends in FAILED publishes `notification_generated` in the same
  * transaction that records the failure, and fails what it belongs to: a block
  * or an assembly fails its target language, a plan fails the whole request,
- * an order becomes a failed request. A job of a translation that ends SKIPPED
- * without saying why (`details.closedReason`) was given up on by the worker
- * after waiting as long as it allows, for an engine that never came back: it
- * fails what it belongs to with `engine_unavailable` in the same way, so
- * that no target language is left open with nothing to finish it.
+ * an order becomes a failed request. A job the worker gave up on after
+ * waiting as long as it allows (`WaitTimeout`) for an engine that never took
+ * it fails what it belongs to with `engine_unavailable`.
  */
 @Injectable()
 export class ServiceWorker extends RoutedWorker {
@@ -96,18 +94,18 @@ export class ServiceWorker extends RoutedWorker {
     }
 
     /**
-     * Writes the result of a job; a job that ran out of attempts, or that the
-     * worker gave up waiting on, also fails what it belongs to and raises an
-     * alert, all in one transaction.
+     * Writes the result of a job; a job that ran out of attempts, or out of the
+     * time it may wait, also fails what it belongs to and raises an alert, all
+     * in one transaction.
      *
      * @param process - The job.
      * @param update - What to write.
      */
     protected override async saveResult(process: ProcessQueue, update: ProcessUpdate): Promise<void> {
         const details = (update.details ?? process.details) as unknown as Partial<BlockJobDetails> & JobProgress;
-        const gaveUp = update.status === ProcessStatus.SKIPPED && details.closedReason === undefined && (TARGET_JOBS.has(process.type) || process.type === ProcessType.TRANSLATION_PLAN);
+        const waitedForEngine = update.lastError?.startsWith("WaitTimeout") === true && details.waitReason !== undefined;
 
-        if (update.status !== ProcessStatus.FAILED && !gaveUp) {
+        if (update.status !== ProcessStatus.FAILED) {
             await super.saveResult(process, update);
 
             return;
@@ -122,8 +120,8 @@ export class ServiceWorker extends RoutedWorker {
             return;
         }
 
-        const failure: FailureBody = gaveUp
-            ? { reason_code: "engine_unavailable", message: "The engine did not come back while the job waited for it.", retryable: true, attempts: update.attempts }
+        const failure: FailureBody = waitedForEngine
+            ? { reason_code: "engine_unavailable", message: `The engine did not take the job while it waited for it (${details.waitReason}).`, retryable: true, attempts: update.attempts }
             : { reason_code: details.failureCode ?? "retries_exhausted", message: "The translation could not be completed after several attempts.", retryable: details.failureCode !== "translation_broken", attempts: update.attempts };
 
         await runTransaction(async () => {
