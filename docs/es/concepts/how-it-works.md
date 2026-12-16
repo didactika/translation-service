@@ -39,7 +39,7 @@ Un `worker` toma el plan y pasa la solicitud a `planning`. Pide al motor sus rut
 
 Si ninguna ruta traduce el idioma principal a un idioma de destino, ese idioma falla de inmediato con `pair_unsupported` y los demás continúan.
 
-Los fragmentos que hay que traducir se cortan en *bloques* de como máximo `BLOCK_UNITS` fragmentos (400 por defecto), cada uno de un solo idioma de origen. En una sola transacción, la solicitud pasa a `translating`, cada idioma de destino pasa a `translating` con su número de bloques, cada bloque se guarda con los fragmentos que envía al motor y se pone en cola un trabajo `TRANSLATION_BLOCK` por bloque. Un idioma sin nada que traducir pasa directamente a `assembling`. Mientras no se pueden leer las rutas del motor, la solicitud sigue en `planning` y lo indica en `waiting_for`.
+Los fragmentos que hay que traducir se cortan en *bloques* de como máximo `BLOCK_UNITS` fragmentos (200 por defecto), cada uno de un solo idioma de origen. En una sola transacción, la solicitud pasa a `translating`, cada idioma de destino pasa a `translating` con su número de bloques, cada bloque se guarda con los fragmentos que envía al motor y se pone en cola un trabajo `TRANSLATION_BLOCK` por bloque. Un idioma sin nada que traducir pasa directamente a `assembling`. Mientras no se pueden leer las rutas del motor, la solicitud sigue en `planning` y lo indica en `waiting_for`.
 
 ### 3. Bloques
 

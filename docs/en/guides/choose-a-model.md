@@ -137,14 +137,14 @@ The log of the engine says how many models and routes it loaded:
 
 ## Memory of each model
 
-The engine plans its slots with the memory figures of its library. A check inside the engine with the real weights, on 4 cores, measured the memory in use after each model had loaded and translated sentences in Spanish, English, French, Italian, Portuguese and German:
+The engine plans its slots and its tokens per batch with the memory figures of its library: what the process takes once the model is loaded, and what every token of a batch in flight adds. Both were measured inside the engine with the real weights, in a container of 8 cores and 3.5 GiB, translating invented timed segments with 2 slots of 4 threads and batches of 512 and 1024 tokens; see [Efficiency of the engine](page:studies/engine-efficiency). The planned figures keep a margin over the measured ones:
 
-| `ENGINE_MODEL` | Planned for the weights | Planned per translation at once | In use after the check |
-|---|---|---|---|
-| `opus-mt` (two models) | 1536 MiB | 512 MiB | 0.67 GiB |
-| `nllb-200-600m` | 768 MiB | 640 MiB | 0.97 GiB |
-| `nllb-200-1.3b` | 1536 MiB | 768 MiB | 1.68 GiB |
-| `m2m100-418m` | 640 MiB | 640 MiB | 0.65 GiB |
-| `m2m100-1.2b` | 1408 MiB | 768 MiB | 1.37 GiB |
+| `ENGINE_MODEL` | Planned once loaded | Planned per token of a batch in flight | Measured in the engine, loaded (anonymous memory) | Measured per token in flight |
+|---|---|---|---|---|
+| `opus-mt` (two models) | 768 MiB | 400 KiB | 0.62 to 0.67 GiB | 0.26 to 0.39 MiB |
+| `nllb-200-600m` | 896 MiB | 1024 KiB | 0.83 GiB | 0.97 to 0.99 MiB |
+| `nllb-200-1.3b` | 1664 MiB | 1536 KiB | 1.55 GiB | 1.48 MiB |
+| `m2m100-418m` | 640 MiB | 800 KiB | 0.59 GiB | 0.69 to 0.77 MiB |
+| `m2m100-1.2b` | 1408 MiB | 1536 KiB | 1.28 GiB | 1.43 MiB |
 
-Each model loaded in 4 to 7 seconds from its folder. [Deployment and sizing](page:guides/deployment-and-sizing) turns these figures into a size of container.
+Each model loaded in 2 to 7 seconds from its folder. [Deployment and sizing](page:guides/deployment-and-sizing) turns these figures into a size of container.

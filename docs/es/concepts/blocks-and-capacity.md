@@ -8,7 +8,7 @@ Dos cosas determinan la rapidez con que traduce el servicio: cómo se corta el t
 
 ## Bloques
 
-Un *bloque* es un grupo de fragmentos de una solicitud, para un idioma de destino y todos en el mismo idioma de origen, que el motor traduce en una sola llamada. El plan de una solicitud corta los fragmentos que hay que traducir en bloques de como máximo `BLOCK_UNITS` fragmentos (400 por defecto, de 1 a 5000).
+Un *bloque* es un grupo de fragmentos de una solicitud, para un idioma de destino y todos en el mismo idioma de origen, que el motor traduce en una sola llamada. El plan de una solicitud corta los fragmentos que hay que traducir en bloques de como máximo `BLOCK_UNITS` fragmentos (200 por defecto, de 1 a 5000).
 
 | Tipo de contenido | Cómo se forman los bloques |
 |---|---|
@@ -21,7 +21,7 @@ Un *bloque* es un grupo de fragmentos de una solicitud, para un idioma de destin
 | Cada bloque se guarda por separado | Una caída repite solo los bloques que estaban en ejecución |
 | Un bloque tiene un solo idioma de origen y un solo idioma de destino | El motor necesita una sola ruta para traducirlo |
 
-Un `BLOCK_UNITS` menor da más trabajos y más pequeños: se repite menos trabajo tras una caída y el trabajo se reparte entre más ranuras, a costa de más llamadas al motor. Uno mayor hace lo contrario. En los segmentos, un bloque de unos cientos de segmentos da al motor margen para unirlos en frases completas.
+Un `BLOCK_UNITS` menor da más trabajos y más pequeños: se repite menos trabajo tras una caída y el trabajo se reparte entre más ranuras, a costa de más llamadas al motor. Uno mayor hace lo contrario. En los segmentos, un bloque de unos cientos de segmentos da al motor margen para unirlos en frases completas. Dentro del motor, bloques de 100, 200 y 400 segmentos tradujeron tantas palabras por segundo; un bloque más pequeño tardó menos y usó menos memoria, y una solicitud nueva obtuvo antes una ranura, porque las ranuras se liberan al final de cada bloque.
 
 El avance de un idioma de destino se cuenta en bloques: `blocks.done` de `blocks.total`.
 
@@ -36,9 +36,9 @@ Cada ranura necesita núcleos de procesador y memoria:
 
 ## Lotes
 
-Dentro de una llamada, el motor no entrega los textos al modelo uno a uno. Los agrupa en *lotes*, que pasan juntos por el modelo. El tamaño de un lote se cuenta en *tokens*, los trozos de palabras que lee un modelo: 2048 tokens para OPUS-MT, 1024 para NLLB-200 600M y M2M100 418M, y 512 para NLLB-200 1.3B y M2M100 1.2B. `ENGINE_BATCH_TOKENS` fija un mismo valor para todos los modelos.
+Dentro de una llamada, el motor no entrega los textos al modelo uno a uno. Los agrupa en *lotes*, que pasan juntos por el modelo. El tamaño de un lote se cuenta en *tokens*, los trozos de palabras que lee un modelo: como máximo 2048 tokens para OPUS-MT, 1024 para NLLB-200 600M y M2M100 418M, y 512 para NLLB-200 1.3B y M2M100 1.2B, y menos cuando la memoria del contenedor no admite todas las ranuras con un lote tan grande. `ENGINE_BATCH_TOKENS` fija un mismo valor para todos los modelos.
 
-Los lotes más grandes son más rápidos y ocupan más memoria. En el [estudio sobre workers y lotes](page:studies/workers-and-batches), un conjunto de prueba en español de 791 segmentos con tiempos que abarcan una hora (9,163 palabras) traducida a cuatro idiomas en 8 núcleos de la máquina de pruebas, con una traducción de 8 hilos, tardó 108.4 segundos con lotes de 2048 tokens y 216.9 segundos con lotes de 512, y la memoria máxima pasó de 2.23 GB a 1.06 GB.
+Los lotes más grandes son más rápidos y ocupan más memoria: cada token de un lote en curso retiene memoria hasta que el lote termina, porque el modelo mantiene cuatro hipótesis de cada frase con sus cachés. En el [estudio sobre workers y lotes](page:studies/workers-and-batches), un conjunto de prueba en español de 791 segmentos con tiempos que abarcan una hora (9,163 palabras) traducida a cuatro idiomas en 8 núcleos de la máquina de pruebas, con una traducción de 8 hilos, tardó 108.4 segundos con lotes de 2048 tokens y 216.9 segundos con lotes de 512, y la memoria máxima pasó de 2.23 GB a 1.06 GB. [Eficiencia del motor](page:studies/engine-efficiency) midió la memoria por token de cada modelo dentro del motor.
 
 ## Cómo planifica el motor su capacidad
 
@@ -50,53 +50,51 @@ Al arrancar, el motor mide los núcleos de procesador y la memoria que su conten
 | Memoria | El límite de memoria del contenedor, o toda la memoria de la máquina cuando no tiene ninguno |
 | Presupuesto de memoria | Memoria × `ENGINE_MEMORY_SHARE` (0.8 por defecto) |
 | Hilos con los que se planifican las ranuras | 4, o el número de núcleos cuando hay menos de 4 |
-| Ranuras por núcleos | Núcleos divididos entre los hilos con los que se planifica |
-| Ranuras por memoria | (Presupuesto − memoria de los pesos de todos los modelos) dividido entre la memoria de una traducción, tomando el modelo que más necesita |
-| Ranuras | El menor de los dos valores, y como mínimo 1 |
+| Ranuras | Núcleos divididos entre los hilos con los que se planifica, una menos mientras a cada ranura le tocarían menos de 256 tokens por lote, y como mínimo 1 |
+| Tokens por lote | (Presupuesto − memoria de todos los modelos una vez cargados) dividido entre las ranuras y entre la memoria por token del modelo que más necesita, en pasos de 64, como máximo el lote de cada modelo |
 | Hilos por ranura | Los núcleos divididos entre las ranuras, como máximo 8: las ranuras se reparten todos los núcleos, también cuando `ENGINE_SLOTS` las fija |
-| Lote | El lote de tokens de cada modelo, salvo que se fije `ENGINE_BATCH_TOKENS` |
 
-Las cifras de memoria de cada modelo proceden de la biblioteca del motor:
+Las cifras de memoria de cada modelo proceden de la biblioteca del motor, medidas dentro de él (véase [Eficiencia del motor](page:studies/engine-efficiency)) con un margen:
 
-| Modelo | Pesos, cargados una vez | Cada traducción simultánea |
-|---|---|---|
-| OPUS-MT, dos modelos | 768 MiB cada uno, 1536 MiB en total | 512 MiB |
-| NLLB-200 600M | 768 MiB | 640 MiB |
-| NLLB-200 1.3B | 1536 MiB | 768 MiB |
-| M2M100 418M | 640 MiB | 640 MiB |
-| M2M100 1.2B | 1408 MiB | 768 MiB |
+| Modelo | Cargado una vez | Por token de un lote en curso | Lote máximo |
+|---|---|---|---|
+| OPUS-MT, dos modelos | 384 MiB cada uno, 768 MiB en total | 400 KiB | 2048 tokens |
+| NLLB-200 600M | 896 MiB | 1024 KiB | 1024 tokens |
+| NLLB-200 1.3B | 1664 MiB | 1536 KiB | 512 tokens |
+| M2M100 418M | 640 MiB | 800 KiB | 1024 tokens |
+| M2M100 1.2B | 1408 MiB | 1536 KiB | 512 tokens |
 
-Son cifras de planificación, no mediciones. Una comprobación dentro del motor con los pesos reales, en 4 núcleos, encontró menos memoria en uso una vez cargados los modelos y después de traducir: véase [Referencia de modelos](page:reference/models).
-
-Un ejemplo con el modelo predeterminado en el contenedor del motor del archivo de Compose, limitado a 8 GiB (8192 MiB), en una máquina con 8 núcleos:
+Un ejemplo con el modelo predeterminado en un contenedor limitado a 8 núcleos y 3.5 GiB (3584 MiB), el contenedor de producción:
 
 ```text
-budget           = 8192 MiB × 0.8                = 6553 MiB
-threads per slot = 4
-slots by cores   = 8 / 4                         = 2
-slots by memory  = (6553 − 1536) / 512           = 9
-slots            = the smaller of 2 and 9        = 2
-batch            = 2048 tokens (OPUS-MT)
+budget           = 3584 MiB × 0.8                      = 2867 MiB
+slots            = 8 cores / 4 threads                 = 2
+tokens per batch = (2867 − 768) MiB / (2 × 400 KiB)    = 2687, at most the 2048 of OPUS-MT = 2048
+threads per slot = 8 / 2                               = 4
+planned peak     = 768 MiB + 2 × 2048 × 400 KiB        = 2368 MiB
 ```
+
+Con `ENGINE_SLOTS=4` en el mismo contenedor, cada ranura recibe 2 hilos y 1280 tokens por lote (pico planificado de 2768 MiB); con `ENGINE_SLOTS=8`, 1 hilo y 640 tokens.
 
 ### Adónde van los hilos
 
 Cada hilo con el que calcula el motor se cuenta contra los núcleos: `ranuras × hilos por ranura` se mantiene dentro de ellos. Cada modelo mantiene un equipo con los hilos de una ranura por cada ranura (`inter_threads` e `intra_threads` de CTranslate2). Una llamada corta ella misma sus frases en lotes de longitud parecida y los entrega a su modelo uno tras otro, así que usa un solo equipo a la vez: usen las llamadas los modelos que usen, el motor nunca calcula con más equipos que ranuras tiene. Los tokenizadores, la aritmética de NumPy y OpenMP sin configurar usan un solo hilo.
 
-Un ejemplo en un contenedor limitado a 8 núcleos y 3.5 GiB con `ENGINE_SLOTS=2`, la configuración de producción:
+En el mismo contenedor de 8 núcleos y 3.5 GiB, el motor planifica:
 
 ```text
-budget           = 3584 MiB × 0.8                = 2867 MiB
-slots            = ENGINE_SLOTS                  = 2
+slots            = 2
 threads per slot = 8 / 2                         = 4
 threads          = 2 × 4                         = 8 of 8 cores
 ```
 
-Cada modelo tiene entonces 2 equipos de 4 hilos, y como máximo 2 llamadas, un equipo cada una, calculan a la vez. La primera línea del registro del motor dice lo mismo:
+Cada modelo tiene entonces 2 equipos de 4 hilos, y como máximo 2 llamadas, un equipo cada una, calculan a la vez. La primera línea del registro del motor dice lo mismo, con la memoria que planifica para su pico y los asignadores que fijó:
 
 ```text
-[engine] 8 cores, 3.5 GiB: 2 slots x 4 threads; 8 threads for 8 cores, batches of up to 2048 tokens
+[engine] 8 cores, 3.5 GiB: 2 slots x 4 threads; 8 threads for 8 cores; up to 2.3 GiB, batches of up to 2048 tokens; allocators: MALLOC_ARENA_MAX=2, MKL_DISABLE_FAST_MM=1
 ```
+
+Cada modelo mantiene sus equipos para cada ranura, así que con dos modelos el motor tiene el doble de hilos de los que usa para calcular. Esperan sin girar en vacío cuando termina un lote (el motor en reposo usó entre 0.02 y 0.05 núcleos), pero OpenMP los cuenta: en un contenedor restringido a un conjunto de núcleos (`--cpuset-cpus`, o el gestor de CPU estático de Kubernetes), más hilos que esos núcleos hacen que OpenMP deje de esperar activamente entre los pasos de un lote, y el motor usó 4.8 de sus 8 núcleos en lugar de 7.7. Un contenedor limitado por una cuota de CPU, como en producción, no tiene este problema. El motor avisa al arrancar cuando sus modelos tienen más hilos que los procesadores que ve. Véase [Eficiencia del motor](page:studies/engine-efficiency).
 
 `GET /v1/operations/engine` muestra el plan en uso. Con 16 núcleos y un presupuesto de 12 GiB:
 
@@ -128,7 +126,7 @@ Tres variables del motor sustituyen los valores planificados. `0`, el valor pred
 | `ENGINE_THREADS_PER_SLOT` | Los hilos de cada ranura, recortados a los núcleos divididos entre las ranuras cuando no caben; el registro lo indica |
 | `ENGINE_BATCH_TOKENS` | El lote de tokens de todos los modelos |
 
-Un valor fijado a mano se usa tal cual: el motor no comprueba que quepa en la memoria. [Despliegue y dimensionamiento](page:guides/deployment-and-sizing) explica cuándo fijarlos y da los valores que midió el estudio.
+Un valor fijado a mano se usa tal cual. Cuando las ranuras y el lote fijados a mano necesitan más que el presupuesto de memoria, el registro lo indica (`more than the budget … lower ENGINE_SLOTS or ENGINE_BATCH_TOKENS`). Con solo `ENGINE_SLOTS`, los tokens por lote se siguen planificando a partir de la memoria. [Despliegue y dimensionamiento](page:guides/deployment-and-sizing) explica cuándo fijarlos y da los valores que midió el estudio.
 
 ## Cuando el motor está lleno
 
@@ -152,7 +150,7 @@ Un worker ejecuta hasta `WORKER_CONCURRENCY` bloques a la vez (8 por defecto) y 
 | Aproximadamente tantos bloques como ranuras hay | El motor se usa por completo y se rechaza poco trabajo |
 | Muchos más bloques que ranuras hay | No se rompe nada, pero el motor rechaza muchas llamadas y los bloques pasan el tiempo esperando y volviendo a pedir |
 
-La regla es: deje `WORKER_CONCURRENCY=0` y fije `ENGINE_WORKER_REPLICAS` en el número de workers. Así cada worker envía al motor como mucho sus ranuras divididas entre los workers, y ejecuta el doble de bloques, para que una ranura nunca espere mientras un bloque lee o escribe en la base de datos. Las llamadas de `POST /v1/translate` usan las mismas ranuras, por delante de cualquier bloque.
+La regla es: deje `WORKER_CONCURRENCY=0` y fije `ENGINE_WORKER_REPLICAS` en el número de workers. Así cada worker envía al motor como mucho sus ranuras divididas entre los workers, redondeando hacia abajo, y ejecuta el doble de bloques, para que una ranura nunca espere mientras un bloque lee o escribe en la base de datos. Mantenga las ranuras como múltiplo de los workers: con 4 ranuras y 3 workers cada uno envía 1 y una ranura queda ociosa, y con 2 ranuras y 3 workers sobra una llamada que se rechaza; el worker lo escribe en su registro en ambos casos. Las llamadas de `POST /v1/translate` usan las mismas ranuras, por delante de cualquier bloque.
 
 ## Reparto de las ranuras entre solicitudes
 

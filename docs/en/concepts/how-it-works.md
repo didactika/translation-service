@@ -39,7 +39,7 @@ A `worker` takes the plan and moves the request to `planning`. It asks the engin
 
 If no route translates the main language into a target language, that language fails at once with `pair_unsupported`, and the others go on.
 
-The pieces to translate are cut into *blocks* of at most `BLOCK_UNITS` pieces (400 by default), each of one source language. In one transaction the request moves to `translating`, each target language moves to `translating` with its number of blocks, each block is stored with the pieces it sends to the engine, and one `TRANSLATION_BLOCK` job is queued per block. A language with nothing to translate moves straight to `assembling`. While the engine cannot be read, the request stays `planning` and says so in `waiting_for`.
+The pieces to translate are cut into *blocks* of at most `BLOCK_UNITS` pieces (200 by default), each of one source language. In one transaction the request moves to `translating`, each target language moves to `translating` with its number of blocks, each block is stored with the pieces it sends to the engine, and one `TRANSLATION_BLOCK` job is queued per block. A language with nothing to translate moves straight to `assembling`. While the engine cannot be read, the request stays `planning` and says so in `waiting_for`.
 
 ### 3. Blocks
 

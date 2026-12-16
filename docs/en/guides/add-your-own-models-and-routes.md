@@ -26,8 +26,8 @@ A routes file is JSON with two lists, `models` and `routes`:
       "repository": "Helsinki-NLP/opus-mt-tc-bible-big-deu_eng_fra_por_spa-itc",
       "revision": "1159ef376d48fd8d4a11b88917e7a8a1022beb6f",
       "tags": { "es": "spa", "pt": "por", "fr": "fra", "it": "ita", "en": "eng", "de": "deu" },
-      "memory_mb": 768,
-      "slot_memory_mb": 512
+      "memory_mb": 384,
+      "token_memory_kb": 400
     },
     {
       "name": "from_romance",
@@ -35,8 +35,8 @@ A routes file is JSON with two lists, `models` and `routes`:
       "repository": "Helsinki-NLP/opus-mt-tc-bible-big-itc-deu_eng_fra_por_spa",
       "revision": "4bcdcc2580bef62cae46ec574655c22219f3aaf3",
       "tags": { "es": "spa", "pt": "por", "fr": "fra", "it": "ita", "en": "eng", "de": "deu" },
-      "memory_mb": 768,
-      "slot_memory_mb": 512
+      "memory_mb": 384,
+      "token_memory_kb": 400
     },
     {
       "name": "m2m100-418m",
@@ -46,7 +46,7 @@ A routes file is JSON with two lists, `models` and `routes`:
       "revision": "7c1b2620a4e58dacecbd8bf89cfd6da7eb9eb7b0",
       "tokenizer": { "repository": "facebook/m2m100_418M", "revision": "55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636" },
       "memory_mb": 640,
-      "slot_memory_mb": 640,
+      "token_memory_kb": 800,
       "batch_tokens": 1024
     }
   ],
@@ -75,9 +75,9 @@ A routes file replaces the built-in catalogue completely: list every pair you wa
 | `tags` | `opus-mt`, `multilingual` | No | For `opus-mt`: each target language and the tag the model expects in front of the text (`es` → `spa`); leave it out for a model with only one target language. For `multilingual`: each language and the code the model uses, for languages the engine does not know |
 | `scheme` | `multilingual` | Yes | `nllb` or `m2m100`: how the model is told the languages |
 | `tokenizer` | `multilingual` | Yes | `repository` and `revision` of the original model, from which the tokenizer is taken |
-| `memory_mb` | All | No | Memory of the weights, in MiB, used to plan the slots. 768 when left out |
-| `slot_memory_mb` | All | No | Memory of one translation at once, in MiB. 512 when left out |
-| `batch_tokens` | All | No | Tokens per batch. 2048 when left out; `ENGINE_BATCH_TOKENS` replaces it |
+| `memory_mb` | All | No | Memory of the model once loaded, in MiB, used to plan the slots. 768 when left out |
+| `token_memory_kb` | All | No | Memory every token of a batch in flight adds while it is translated, in KiB, used to plan the tokens per batch. 512 when left out. A file that still gives `slot_memory_mb` is read as that memory spread over `batch_tokens` |
+| `batch_tokens` | All | No | Most tokens per batch. 2048 when left out; the engine gives less when its memory does not hold every slot with that batch, and `ENGINE_BATCH_TOKENS` replaces it |
 
 The adapters:
 
@@ -135,7 +135,7 @@ curl -H "authorization: Bearer svk_admin.…" http://localhost:3000/v1/operation
 
 `GET /v1/routes` lists one route per pair, the winning one, with its model and score. In `GET /v1/operations/engine`, `model` is `null` with a routes file, and `models` lists every model loaded.
 
-The engine plans its slots with the sum of `memory_mb` of every model and the largest `slot_memory_mb`. Give real figures for your models, or the engine may plan more slots than fit in its memory; see [Blocks and capacity](page:concepts/blocks-and-capacity).
+The engine plans its slots and its tokens per batch with the sum of `memory_mb` of every model and the largest `token_memory_kb`. Give real figures for your models, measured as [Efficiency of the engine](page:studies/engine-efficiency) explains, or the engine may plan batches that do not fit in its memory; see [Blocks and capacity](page:concepts/blocks-and-capacity).
 
 > [!WARNING]
 > Check the licence of every model you add. NLLB-200 models are licensed CC BY-NC 4.0 and may not be used for commercial purposes.

@@ -96,7 +96,7 @@ Todos los procesos escriben en su salida estándar. `SERVICE_LOG_LEVEL` fija cu�
 | `worker` | Una línea por cada trabajo que termina, como `TRANSLATION_BLOCK #812 — succeeded in 3.4s · 4 running · 20 left`; una línea con el error por cada trabajo que falla o se reintenta; un aviso cuando recupera trabajos cuya reserva ha caducado |
 | `api` | Cada error `500`, con su causa; los cambios del archivo de claves |
 | `subscriber` | Cada orden ignorada porque no cumple su esquema, con el motivo |
-| Motor | Al arrancar, los núcleos, la memoria, las ranuras y los hilos que ha planificado y el lote más grande de sus modelos en tokens, como `[engine] 8 cores, 8.0 GiB: 2 slots x 4 threads, batches of up to 2048 tokens`; el puerto en el que escucha; y el número de modelos y rutas una vez cargados. No registra cada llamada; sus contadores indican lo que ha ocurrido |
+| Motor | Al arrancar, los núcleos, la memoria, las ranuras y los hilos que ha planificado y el lote más grande de sus modelos en tokens, como `[engine] 8 cores, 8.0 GiB: 2 slots x 4 threads; 8 threads for 8 cores; up to 2.3 GiB, batches of up to 2048 tokens; allocators: MALLOC_ARENA_MAX=2, MKL_DISABLE_FAST_MM=1`; el puerto en el que escucha; y el número de modelos y rutas una vez cargados. No registra cada llamada; sus contadores indican lo que ha ocurrido |
 
 ## Qué se conserva y durante cuánto tiempo
 

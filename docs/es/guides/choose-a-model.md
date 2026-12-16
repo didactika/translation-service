@@ -137,14 +137,14 @@ El registro del motor indica cuántos modelos y rutas ha cargado:
 
 ## Memoria de cada modelo
 
-El motor planifica sus ranuras con las cifras de memoria de su biblioteca. Una comprobación dentro del motor con los pesos reales, en 4 núcleos, midió la memoria en uso después de que cada modelo se cargara y tradujera frases en español, inglés, francés, italiano, portugués y alemán:
+El motor planifica sus ranuras y sus tokens por lote con las cifras de memoria de su biblioteca: lo que ocupa el proceso una vez cargado el modelo y lo que añade cada token de un lote en curso. Ambas se midieron dentro del motor con los pesos reales, en un contenedor de 8 núcleos y 3,5 GiB, traduciendo segmentos con tiempos inventados con 2 ranuras de 4 hilos y lotes de 512 y 1024 tokens; véase [Eficiencia del motor](page:studies/engine-efficiency). Las cifras planificadas dejan un margen sobre las medidas:
 
-| `ENGINE_MODEL` | Planificado para los pesos | Planificado por traducción simultánea | En uso después de la comprobación |
-|---|---|---|---|
-| `opus-mt` (dos modelos) | 1536 MiB | 512 MiB | 0.67 GiB |
-| `nllb-200-600m` | 768 MiB | 640 MiB | 0.97 GiB |
-| `nllb-200-1.3b` | 1536 MiB | 768 MiB | 1.68 GiB |
-| `m2m100-418m` | 640 MiB | 640 MiB | 0.65 GiB |
-| `m2m100-1.2b` | 1408 MiB | 768 MiB | 1.37 GiB |
+| `ENGINE_MODEL` | Planificado una vez cargado | Planificado por token de un lote en curso | Medido en el motor, cargado (memoria anónima) | Medido por token en curso |
+|---|---|---|---|---|
+| `opus-mt` (dos modelos) | 768 MiB | 400 KiB | 0.62 a 0.67 GiB | 0.26 a 0.39 MiB |
+| `nllb-200-600m` | 896 MiB | 1024 KiB | 0.83 GiB | 0.97 a 0.99 MiB |
+| `nllb-200-1.3b` | 1664 MiB | 1536 KiB | 1.55 GiB | 1.48 MiB |
+| `m2m100-418m` | 640 MiB | 800 KiB | 0.59 GiB | 0.69 a 0.77 MiB |
+| `m2m100-1.2b` | 1408 MiB | 1536 KiB | 1.28 GiB | 1.43 MiB |
 
-Cada modelo se cargó desde su carpeta en 4 a 7 segundos. [Despliegue y dimensionamiento](page:guides/deployment-and-sizing) convierte estas cifras en un tamaño de contenedor.
+Cada modelo se cargó desde su carpeta en 2 a 7 segundos. [Despliegue y dimensionamiento](page:guides/deployment-and-sizing) convierte estas cifras en un tamaño de contenedor.

@@ -18,7 +18,7 @@ Every figure of the study was measured as the [Overview of the study](page:studi
 | Container | 4 GB, without swap; measured peak 2.7 GB | [Workers and batches](page:studies/workers-and-batches) |
 | Routes | Straight; a route in two steps led in 4 of 20 directions by less than one point of chrF++, a difference that is not conclusive | [Routes](page:studies/routes) |
 | Timed segments | Shared by the attention of the model, which cut the words placed outside their segment from 3.88 % to 1.43 % on a real set | [Segment alignment](page:studies/segment-alignment) |
-| Translations at once | Several, with few threads each: 4 × 2 threads with batches of 512 tokens translated an hour of timed segments into four languages in 50.6 seconds with 1.94 GB | [Workers and batches](page:studies/workers-and-batches) |
+| Translations at once | 2 slots of 4 threads on 8 cores, with batches of up to 2048 tokens bounded by the memory. Measured in the engine, as fast as 4 × 2 or 8 × 1 within the noise, with the shortest blocks and a peak of 2.0 to 2.6 GiB in 3.5 GiB | [Efficiency of the engine](page:studies/engine-efficiency), [Workers and batches](page:studies/workers-and-batches) |
 
 ## What it gives
 
@@ -113,7 +113,7 @@ The service runs the default configuration with these differences. The study did
 
 | Subject | Study | Service |
 |---|---|---|
-| Translations at once, threads and batch | 4 translations of 2 threads with batches of 512 tokens on 8 cores | By default the engine plans from the cores and memory of its container: at most 4 threads per slot, and the batch of each model, 2048 tokens for OPUS-MT. On 8 cores that is 2 slots of 4 threads. Set `ENGINE_SLOTS=4`, `ENGINE_THREADS_PER_SLOT=2` and `ENGINE_BATCH_TOKENS=512` to use the point of the study |
+| Translations at once, threads and batch | 4 translations of 2 threads with batches of 512 tokens on 8 cores | By default the engine plans from the cores and memory of its container: 4 threads per slot, and the batch of each model, 2048 tokens for OPUS-MT, cut so that every slot fits in the memory. On 8 cores that is 2 slots of 4 threads; the engine measured it in [Efficiency of the engine](page:studies/engine-efficiency). Set `ENGINE_SLOTS=4`, `ENGINE_THREADS_PER_SLOT=2` and `ENGINE_BATCH_TOKENS=512` to use the point of the study |
 | Routes | Measured straight and in two steps | Straight only, one fixed model per direction for `opus-mt`; it matches the best straight route of the study in 19 of 20 directions |
 | Sharing sentences among segments | Attention of decoder layer 4, with the head setting 16 and the settings `s`, `p` and `b` of the study | Attention of decoder layer 4 averaged over its heads, with a preference for cutting after punctuation; by length for NLLB-200 and M2M100 |
 | What runs at once | One hour of timed segments, and test sentences | Blocks of at most `BLOCK_UNITS` pieces of one request and one language |

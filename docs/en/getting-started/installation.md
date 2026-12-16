@@ -147,7 +147,7 @@ docker compose logs engine
 ```
 
 ```text
-[engine] 8 cores, 8.0 GiB: 2 slots x 4 threads, batches of up to 2048 tokens
+[engine] 8 cores, 8.0 GiB: 2 slots x 4 threads; 8 threads for 8 cores; up to 2.3 GiB, batches of up to 2048 tokens; allocators: MALLOC_ARENA_MAX=2, MKL_DISABLE_FAST_MM=1
 [engine] listening on port 8091
 [engine] 2 models loaded, 20 routes
 ```

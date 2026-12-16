@@ -41,7 +41,7 @@ El valor predeterminado. Dos modelos OPUS-MT de la serie «tc-bible-big», publi
 | Adaptador | `opus-mt` |
 | Entorno de ejecución | CTranslate2 en el procesador, pesos int8, convertidos al construir la imagen, con la atención de la capa 4 del decodificador promediada sobre sus cabezas |
 | Alineación de los segmentos | Por atención |
-| Memoria planificada | 768 MiB de pesos por modelo, 1536 MiB para los dos; 512 MiB por traducción simultánea |
+| Memoria planificada | 384 MiB por modelo cargado, 768 MiB para los dos; 400 KiB por token de un lote en curso |
 | Lote | 2048 tokens |
 | Puntuaciones de las rutas incorporadas | Ninguna (`null`) |
 | Licencia | Apache-2.0 |
@@ -70,7 +70,7 @@ NLLB-200 distilled 600M, un modelo de muchos a muchos de 200 idiomas. Los pesos 
 | Entorno de ejecución | CTranslate2 en el procesador, pesos int8 |
 | Idiomas | Todos los pares de `ENGINE_LANGUAGES`. El motor conoce el código NLLB de 38 idiomas; los demás necesitan `tags` en un archivo de rutas |
 | Alineación de los segmentos | Por longitud |
-| Memoria planificada | 768 MiB de pesos; 640 MiB por traducción simultánea |
+| Memoria planificada | 896 MiB cargado; 1024 KiB por token de un lote en curso |
 | Lote | 1024 tokens |
 | Licencia | CC BY-NC 4.0: no apto para uso comercial |
 
@@ -98,7 +98,7 @@ NLLB-200 distilled 1.3B, la versión más grande del mismo modelo.
 | Entorno de ejecución | CTranslate2 en el procesador, pesos int8 |
 | Idiomas | Todos los pares de `ENGINE_LANGUAGES`, como en NLLB-200 600M |
 | Alineación de los segmentos | Por longitud |
-| Memoria planificada | 1536 MiB de pesos; 768 MiB por traducción simultánea |
+| Memoria planificada | 1664 MiB cargado; 1536 KiB por token de un lote en curso |
 | Lote | 512 tokens |
 | Licencia | CC BY-NC 4.0: no apto para uso comercial |
 
@@ -126,7 +126,7 @@ M2M100 418M, un modelo de muchos a muchos de 100 idiomas.
 | Entorno de ejecución | CTranslate2 en el procesador, pesos int8 |
 | Idiomas | Todos los pares de `ENGINE_LANGUAGES`, entre los 100 códigos de M2M100 enumerados en [Elegir un modelo](page:guides/choose-a-model) |
 | Alineación de los segmentos | Por longitud |
-| Memoria planificada | 640 MiB de pesos; 640 MiB por traducción simultánea |
+| Memoria planificada | 640 MiB cargado; 800 KiB por token de un lote en curso |
 | Lote | 1024 tokens |
 | Licencia | MIT |
 
@@ -154,7 +154,7 @@ M2M100 1.2B, la versión más grande del mismo modelo.
 | Entorno de ejecución | CTranslate2 en el procesador, pesos int8 |
 | Idiomas | Todos los pares de `ENGINE_LANGUAGES`, entre los 100 códigos de M2M100 |
 | Alineación de los segmentos | Por longitud |
-| Memoria planificada | 1408 MiB de pesos; 768 MiB por traducción simultánea |
+| Memoria planificada | 1408 MiB cargado; 1536 KiB por token de un lote en curso |
 | Lote | 512 tokens |
 | Licencia | MIT |
 
