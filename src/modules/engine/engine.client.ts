@@ -166,11 +166,38 @@ export class EngineClient {
         if (capacity.slots > 0) this.engineSlots = capacity.slots;
 
         if (capacity.slots > 0 && share !== this.gate.limit) {
+            const uneven = EngineClient.unevenShare(capacity.slots, this.sharers);
+
             this.logger.log(`The engine has ${capacity.slots} slots (${capacity.threads_per_slot} threads each) shared by ${this.sharers} worker replicas; this process sends ${share} at a time`);
+
+            if (uneven) this.logger.warn(uneven);
+
             this.gate.resize(share);
         }
 
         return capacity;
+    }
+
+    /**
+     * What goes wrong when the slots of the engine do not divide evenly among
+     * the worker replicas: each worker sends `floor(slots / replicas)` calls
+     * at a time (at least one), so the rest of the slots stay idle while work
+     * waits, or, with more replicas than slots, the extra calls are refused
+     * with `429` and come back later.
+     *
+     * @param slots - The slots of the engine.
+     * @param sharers - The worker replicas, `ENGINE_WORKER_REPLICAS`.
+     * @returns A warning for the log, or null when the slots divide evenly.
+     */
+    public static unevenShare(slots: number, sharers: number): string | null {
+        if (slots <= 0 || slots % sharers === 0) return null;
+
+        const share = Math.max(1, Math.floor(slots / sharers));
+        const sent = share * sharers;
+
+        if (sent < slots) return `${slots - sent} of the ${slots} slots of the engine stay idle while blocks wait: ${sharers} worker replicas send ${share} each; make ENGINE_SLOTS a multiple of ENGINE_WORKER_REPLICAS`;
+
+        return `The ${sharers} worker replicas send ${sent} calls at once to an engine of ${slots} slots; the ${sent - slots} beyond the slots are refused with 429 and come back later; run at most ${slots} worker replicas`;
     }
 
     private async refreshCapacity(): Promise<void> {
