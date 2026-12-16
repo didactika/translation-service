@@ -55,6 +55,10 @@ def clean(text: str) -> str:
 def looks_broken(source: str, translated: str) -> bool:
     """Whether a translation looks like the loops or debris a model produces when it fails.
 
+    A repetition the source already has is the speaker's, not the model's: a source that
+    repeats a word or a syllable ("bla bla bla bla bla") is translated with the same
+    repetition, and that translation is only broken when it is empty or far too long.
+
     :param source: The source text.
     :param translated: The translation.
     :returns: Whether it looks broken.
@@ -63,7 +67,19 @@ def looks_broken(source: str, translated: str) -> bool:
         return True
     if source and len(translated) > len(source) * 8 + 32:
         return True
-    lower = translated.lower()
+    if source and repeats_itself(source):
+        return False
+    return repeats_itself(translated)
+
+
+def repeats_itself(text: str) -> bool:
+    """Whether a text repeats a character, a word, a phrase or a syllable the way a model
+    in a loop does.
+
+    :param text: The text.
+    :returns: Whether it repeats itself.
+    """
+    lower = text.lower()
     if re.search(r"(.)\1{7,}", lower) or re.search(r"\b(\w{3,})\b(?:\s+\1\b){4,}", lower):
         return True
     tokens = re.findall(r"\w+", lower)

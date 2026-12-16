@@ -9,6 +9,8 @@ export interface EngineTranslation {
     readonly route: { model: string; score: number | null };
     /** How many items came out broken and were left empty or as they were. */
     readonly broken: number;
+    /** The positions of those items; absent from engines older than the field. */
+    readonly broken_items?: readonly number[];
 }
 
 /** A pair the engine translates. */

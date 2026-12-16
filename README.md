@@ -134,7 +134,7 @@ every problem, and never asks for what it does not use. `.env.example` lists the
 | `RESULT_RETENTION_HOURS` | `168` | How long a result is kept |
 | `WORKER_CONCURRENCY`, `WORKER_PLAN_CONCURRENCY` | `0`, `2` | Blocks and plans at once per worker; `0` runs twice the slots of the engine, read from it, so that a slot never waits for the database |
 | `ENGINE_CAPACITY_REFRESH_MS`, `ENGINE_UNAVAILABLE_GRACE_MS` | `60000`, `300000` | How often the slots of the engine are read again; how long, from its own first unanswered call, a job asks every 5 seconds for an engine that does not answer (then every 30 seconds; no attempt is spent) |
-| `BLOCK_BROKEN_RETRIES` | `2` | Times a block is asked again after a short or broken answer before its language fails |
+| `BLOCK_BROKEN_RETRIES` | `2` | Times a block is asked again after a short answer, or one with broken items the engine does not name, before its language fails |
 | `ENGINE_WORKER_REPLICAS` | `1` | Worker replicas; each worker sends at most the slots of the engine divided by this, rounded down, so keep the slots a multiple of it. The API is not counted: its calls are urgent |
 | `WORKER_BLOCKS_PER_REQUEST` | `0` | Blocks of one request at once; `0` shares the slots of the engine fairly between the requests with blocks |
 | `WORKER_MAX_ATTEMPTS` | `10` | Attempts of a job before it fails its language or request |

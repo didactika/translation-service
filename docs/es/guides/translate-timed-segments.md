@@ -112,5 +112,6 @@ Commençons par la liste de lecture.
 | `400 invalid_request` con `end_ms` en `detail` | Un segmento termina antes de empezar | Corregir los tiempos |
 | `422 content_too_large` | Más de `MAX_UNITS` segmentos (50,000), más de `MAX_CHARACTERS` caracteres (5,000,000) o un segmento más largo que `UNIT_MAX_CHARACTERS` (20,000) | Dividir el archivo en varias solicitudes |
 | Un idioma `failed` con `pair_unsupported` | Ninguna ruta traduce el idioma principal a ese idioma | Véase [Elegir un modelo](page:guides/choose-a-model) |
-| Un idioma `failed` con `translation_broken` | El motor no ha podido traducir algunas frases: tres seguidas, o todas las de un bloque, salieron rotas | Revisar el texto de los segmentos de ese idioma, por ejemplo texto que no está escrito en ningún idioma |
+| Un idioma `failed` con `translation_broken` | El motor no ha podido traducir ninguna frase de un bloque | Revisar el texto de los segmentos de ese idioma, por ejemplo texto que no está escrito en ningún idioma |
+| Un idioma está `done` con entradas en `review` | Esos segmentos salieron rotos dos veces y están vacíos en el resultado | Revisar el texto original de esos segmentos, por ejemplo una palabra repetida en bucle por la transcripción |
 | `409 result_not_ready` | El idioma aún no está `done` | Esperar |

@@ -56,3 +56,11 @@ export interface RouteUsed {
     readonly model: string;
     readonly score: number | null;
 }
+
+/** A unit of a target language left without translation, for someone to review. */
+export interface ReviewItem {
+    /** The position of the unit in the content: the item of a list of texts or segments, the piece of a document. */
+    readonly index: number;
+    /** Why: `broken`, every translation of it came out broken, so it was left empty, or as it was when it is a single short word. */
+    readonly reason: "broken";
+}

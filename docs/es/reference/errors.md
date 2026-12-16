@@ -71,7 +71,7 @@ Aparece en `GET /v1/translations/{uuid}`, en `targets[].failure` para un idioma 
 | `reason_code` | Falla | Significado | `retryable` | Qué hacer |
 |---|---|---|---|---|
 | `pair_unsupported` | Un idioma | Ninguna ruta traduce el idioma principal a este idioma | No | Elegir un modelo que cubra el par; véase [Elegir un modelo](page:guides/choose-a-model) |
-| `translation_broken` | Un idioma | Tres traducciones seguidas, o todas las traducciones de un bloque, salieron rotas, incluso después de un segundo intento | No | Revisar el texto: ruido, repeticiones o texto que no es lenguaje |
+| `translation_broken` | Un idioma | Todas las traducciones de un bloque salieron rotas, incluso después de un segundo intento. Unos pocos fragmentos rotos no hacen fallar el idioma: se enumeran en su `review` | No | Revisar el texto: ruido, repeticiones o texto que no es lenguaje |
 | `content_too_large` | La solicitud, mediante una orden; o un idioma | El contenido de una orden supera los límites (a través de la API, el mismo caso se rechaza con `422`); o la traducción de un idioma no cabe en eventos de `EVENT_MAX_BYTES` | No | Dividir el contenido |
 | `content_invalid` | La solicitud, mediante una orden | El contenido de una orden trae un carácter que no se puede guardar (NUL o media pareja sustituta). A través de la API, el mismo caso se rechaza con `422` | No | Quitar esos caracteres |
 | `model_not_resident` | Un idioma | El motor respondió `ENGINE_NOT_RESIDENT_LIMIT` veces seguidas que el modelo de la ruta no está cargado | No | Avisar a quien opere el servicio: las rutas nombran un modelo que el motor no carga |

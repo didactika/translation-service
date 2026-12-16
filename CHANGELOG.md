@@ -6,8 +6,26 @@ Every change that matters to whoever deploys or calls the service. The format fo
 
 ## [Unreleased]
 
+### Changed
+
+- A few pieces that the engine cannot translate no longer fail their whole language. A piece whose
+  two translations come out broken is left empty (or as it was, when it is a single short word),
+  the engine returns its position in `broken_items`, and the language ends `done` with the piece
+  listed in its new `review` (`[{index, reason: "broken"}]`): in the API (`targets[].review` and
+  the result) and in every part of `translation_completed`. Before, three broken pieces in a row
+  failed the language with `translation_broken`: a transcription with a dozen seconds of a word
+  repeated in a loop lost every language of a seventy-minute video. `translation_broken` is now
+  given only when every piece of a call comes out broken. New columns `block.broken` and
+  `target.review` (migration `20261217100000_review_of_broken_units`, constant defaults, no table
+  rewrite).
+
 ### Fixed
 
+- Engine: a repetition the original already has is no longer taken for a loop of the model. A
+  speaker who says "bla bla bla bla bla bla bla bla" is translated with the same repetition, and
+  that translation was counted as broken three times until the language failed; now only an empty
+  or far too long translation of such a text is broken (`repeats_itself` in
+  `translation_engine/text.py`).
 - Engine: two slots with batches of 2048 tokens, the production setting, ran out of the 3.5 GiB
   of the production container in 3 of 4 measured runs (3.4 to 3.5 GiB before it was killed). The
   allocators kept what the threads of CTranslate2 freed: glibc gave every thread an arena of its own

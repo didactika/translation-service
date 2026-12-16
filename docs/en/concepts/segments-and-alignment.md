@@ -72,11 +72,14 @@ A translation model sometimes fails in a recognisable way: it repeats a word or 
 - it has at least 12 words, at most a quarter of them different, and the same run of three words four times or more;
 - a long word is made of the same few letters repeated.
 
+A repetition the original already has is the speaker's, not the model's: when the original repeats a word or a syllable (`bla bla bla bla bla`), only the first two rules apply to its translation.
+
 A broken translation is translated once more, this time forbidding the model to repeat any run of three tokens. If it is still broken:
 
 - a very short text, of at most 6 characters and without spaces, keeps its original text;
 - a longer text is left empty;
-- when three translations in a row come out broken, or all the translations of a call do, the engine refuses the call with `translation_broken`, and the target language of that block fails with that reason.
+- its position is returned to the service, which lists the piece in the `review` of the target language: `[{"index": 2, "reason": "broken"}]`, where `index` is the position of the item (text or segment) in the content. The language still ends `done`;
+- when all the translations of a call come out broken, the engine refuses the call with `translation_broken`, and the target language of that block fails with that reason.
 
 The engine counts the translations it had to repeat and those that stayed broken in its metrics; see [Operations](page:guides/operations).
 

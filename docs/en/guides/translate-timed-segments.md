@@ -112,5 +112,6 @@ Commençons par la liste de lecture.
 | `400 invalid_request` with `end_ms` in `detail` | A segment ends before it starts | Correct the times |
 | `422 content_too_large` | More than `MAX_UNITS` segments (50,000), more than `MAX_CHARACTERS` characters (5,000,000), or one segment longer than `UNIT_MAX_CHARACTERS` (20,000) | Split the file into several requests |
 | A language `failed` with `pair_unsupported` | No route translates the main language into it | See [Choose a model](page:guides/choose-a-model) |
-| A language `failed` with `translation_broken` | The engine could not translate some sentences: three in a row, or all of a block, came out broken | Check the text of the segments of that language, for example text that is not written in any language |
+| A language `failed` with `translation_broken` | The engine could not translate any sentence of a block | Check the text of the segments of that language, for example text that is not written in any language |
+| A language is `done` with entries in `review` | Those segments came out broken twice and are empty in the result | Check the original text of those segments, for example a word repeated in a loop by the transcription |
 | `409 result_not_ready` | The language is not `done` yet | Wait |

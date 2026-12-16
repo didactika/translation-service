@@ -108,6 +108,8 @@ model Target {
   blocksDone   Int          @default(0) @map("blocks_done")
   copied       Int          @default(0)
   untranslated Int          @default(0)
+  /// The units left without translation because every attempt came out broken: `[{index, reason}]`, written when the target is assembled.
+  review       Json         @default("[]")
   failure      Json?
   finishedAt   DateTime?    @map("finished_at") @db.Timestamptz(3)
 
@@ -129,6 +131,8 @@ model Block {
   items        Json?
   status       BlockStatus @default(PENDING)
   translations Json?
+  /// The positions in `units` whose translation came out broken and was left empty or as it was.
+  broken       Json        @default("[]")
   route        Json?
   computeMs    Int?        @map("compute_ms")
   doneAt       DateTime?   @map("done_at") @db.Timestamptz(3)

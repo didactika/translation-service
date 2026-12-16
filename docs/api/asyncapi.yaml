@@ -273,6 +273,7 @@ components:
               routes: [{source: es, model: from_romance, score: null}]
               copied: 1
               untranslated: 0
+              review: []
               item_count: 2
               sha256: 91aba74923a6ef5c5c6c4d173cf5ea13d4963a26624b8de4bb006a99bf7bb59e
               bytes: 164
@@ -294,6 +295,7 @@ components:
               routes: [{source: es, model: to_romance, score: null}]
               copied: 0
               untranslated: 0
+              review: []
               item_count: 1
               sha256: 4c15577f5ef2946bc81eed0e0cab522a0a25d6d83a8d693b53cb39a221c7904e
               bytes: 2411530
@@ -538,7 +540,7 @@ components:
             text: { type: string }
     TargetPart:
       type: object
-      required: [language, routes, copied, untranslated, item_count, sha256, bytes, part, content]
+      required: [language, routes, copied, untranslated, review, item_count, sha256, bytes, part, content]
       properties:
         language: { $ref: '#/components/schemas/LanguageCode' }
         routes:
@@ -549,6 +551,16 @@ components:
             properties: { source: {type: string}, model: {type: string}, score: {type: [number, 'null']} }
         copied: { type: integer, description: Pieces already in the target language. }
         untranslated: { type: integer, description: Pieces in a language without route, left as they were. }
+        review:
+          type: array
+          description: 'Pieces left without translation because every translation of them came out broken, for review; empty when every piece was translated. Every part repeats it.'
+          items:
+            type: object
+            additionalProperties: false
+            required: [index, reason]
+            properties:
+              index: { type: integer, minimum: 0, description: 'Position of the piece in the content: the item of a list of texts or segments, the piece of a document.' }
+              reason: { type: string, enum: [broken] }
         item_count: { type: integer, description: 'Items of the whole content; 1 for a document.' }
         sha256:
           type: string

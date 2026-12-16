@@ -61,3 +61,10 @@ def test_a_sentence_too_short_is_merged_into_its_neighbour():
     segments = [{"start_ms": 0, "end_ms": 500, "text": "Yes."}, {"start_ms": 2000, "end_ms": 4000, "text": "That is the right answer to the question."}]
     groups, _texts = group(segments)
     assert groups == [[0, 1]]
+
+
+def test_a_repetition_the_source_already_has_is_not_broken():
+    source = "a las decisiones de bla bla bla bla bla bla bla bla."
+    assert not looks_broken(source, "alle decisioni di bla bla bla bla bla bla bla bla.")
+    assert looks_broken(source, "")
+    assert looks_broken("tamaño y textura, pero bueno", "bed bed bed bed bed bed bed bed")

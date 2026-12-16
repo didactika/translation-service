@@ -72,11 +72,14 @@ Un modelo de traducción falla a veces de una forma reconocible: repite una pala
 - tiene al menos 12 palabras, de las que como mucho una cuarta parte son distintas, y la misma secuencia de tres palabras aparece cuatro veces o más;
 - una palabra larga está formada por las mismas pocas letras repetidas.
 
+Una repetición que ya tiene el original es de quien habla, no del modelo: cuando el original repite una palabra o una sílaba (`bla bla bla bla bla`), a su traducción solo se le aplican las dos primeras reglas.
+
 Una traducción rota se traduce una vez más, esta vez prohibiendo al modelo que repita cualquier secuencia de tres tokens. Si sigue rota:
 
 - un texto muy corto, de como máximo 6 caracteres y sin espacios, conserva su texto original;
 - un texto más largo se deja vacío;
-- cuando tres traducciones seguidas salen rotas, o lo hacen todas las traducciones de una llamada, el motor rechaza la llamada con `translation_broken`, y el idioma de destino de ese bloque falla con ese motivo.
+- su posición vuelve al servicio, que enumera el fragmento en el `review` del idioma de destino: `[{"index": 2, "reason": "broken"}]`, donde `index` es la posición del elemento (texto o segmento) en el contenido. El idioma termina igualmente `done`;
+- cuando todas las traducciones de una llamada salen rotas, el motor rechaza la llamada con `translation_broken`, y el idioma de destino de ese bloque falla con ese motivo.
 
 El motor cuenta en sus métricas las traducciones que tuvo que repetir y las que siguieron rotas; véase [Operación](page:guides/operations).
 

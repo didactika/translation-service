@@ -13,7 +13,7 @@ const LANGUAGES = ["en", "es", "fr", "it", "pt"];
  * A stand-in for the translation engine with the same `engine/v1` interface:
  * it "translates" a text by writing the target language before it
  * (`en: hola`), has a route for every pair of its languages unless a test
- * removes one, answers `translation_broken` for a text with `BROKEN` in it,
+ * removes one, answers `translation_broken` for a call whose every text has `BROKEN` in it,
  * and can be told to be full, to fail, to answer short or broken, to say the
  * model is not loaded, to refuse, or to hang, for a number of calls.
  */
@@ -33,8 +33,11 @@ export class FakeEngine {
     /** How many of the next translations answer one item fewer than they were sent. */
     public short = 0;
 
-    /** How many of the next translations answer their last item blank and counted as broken. */
+    /** How many of the next translations answer their last item blank, counted as broken and named in `broken_items`. */
     public brokenItems = 0;
+
+    /** How many of the next translations answer their last item blank and counted as broken without naming it, as engines older than `broken_items` did. */
+    public unnamedBroken = 0;
 
     /** How many of the next translations answer 409 `model_not_resident`. */
     public notResident = 0;
@@ -130,6 +133,7 @@ export class FakeEngine {
         this.broken = 0;
         this.short = 0;
         this.brokenItems = 0;
+        this.unnamedBroken = 0;
         this.notResident = 0;
         this.refusals = 0;
         this.refusal = { status: 400, code: "invalid_request", retryable: false };
@@ -188,7 +192,7 @@ export class FakeEngine {
                 return send(422, { code: "pair_unsupported", message: `No route from ${source} to ${target}`, retryable: false });
             }
 
-            if (items.some((item) => item.text.includes("BROKEN"))) return send(422, { code: "translation_broken", message: "3 translations in a row came out broken", retryable: false });
+            if (items.length > 0 && items.every((item) => item.text.includes("BROKEN"))) return send(422, { code: "translation_broken", message: "Every translation came out broken", retryable: false });
 
             if (this.notResident > 0) {
                 this.notResident -= 1;
@@ -213,6 +217,12 @@ export class FakeEngine {
 
             if (this.brokenItems > 0) {
                 this.brokenItems -= 1;
+
+                return send(200, { items: [...texts.slice(0, -1), ""], route, broken: 1, broken_items: [texts.length - 1] });
+            }
+
+            if (this.unnamedBroken > 0) {
+                this.unnamedBroken -= 1;
 
                 return send(200, { items: [...texts.slice(0, -1), ""], route, broken: 1 });
             }

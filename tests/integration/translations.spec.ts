@@ -202,10 +202,10 @@ describe("translations", () => {
         expect((await call("GET", `/v1/translations/${created.json.uuid}`, keys.writer!)).json.status).toBe("completed");
     });
 
-    it("fails a target whose text cannot be translated, without holding back the others", async () => {
+    it("fails a target none of whose texts can be translated, without holding back the others", async () => {
         engine.missing.add("es>fr");
 
-        const created = await ask({ source_language: "es", target_languages: ["en", "pt"], content: { type: "texts", items: ["Hola", "BROKEN text"] } });
+        const created = await ask({ source_language: "es", target_languages: ["en", "pt"], content: { type: "texts", items: ["BROKEN hola", "BROKEN text"] } });
 
         await drainQueue(app);
 

@@ -35,7 +35,7 @@ Analysis: [README](../../../analysis/use-cases/translateContent/README.md)
 | Operation | Input | Output | Errors |
 | --- | --- | --- | --- |
 | `GET /engine/v1/routes` |  | every pair with its model and score, and the languages |  |
-| `POST /engine/v1/translate` | `source`, `target`, `kind` (`texts` or `segments`), `items` | one text per item, the route, the number of broken translations | `400`, `422 pair_unsupported`, `422 translation_broken`, `429` full |
+| `POST /engine/v1/translate` | `source`, `target`, `kind` (`texts` or `segments`), `items` | one text per item, the route, the number of broken translations and their positions (`broken_items`) | `400`, `422 pair_unsupported`, `422 translation_broken`, `429` full |
 
 ## Data touched
 

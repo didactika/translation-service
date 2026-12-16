@@ -71,7 +71,7 @@ It appears in `GET /v1/translations/{uuid}`, in `targets[].failure` for a langua
 | `reason_code` | Fails | Meaning | `retryable` | What to do |
 |---|---|---|---|---|
 | `pair_unsupported` | A language | No route translates the main language into this language | No | Choose a model that covers the pair; see [Choose a model](page:guides/choose-a-model) |
-| `translation_broken` | A language | Three translations in a row, or all the translations of a block, came out broken, even after a second try | No | Check the text: noise, repetitions or text that is not language |
+| `translation_broken` | A language | All the translations of a block came out broken, even after a second try. Some broken pieces do not fail the language: they are listed in its `review` | No | Check the text: noise, repetitions or text that is not language |
 | `content_too_large` | The request, through an order; or a language | The content of an order is over the limits (through the API the same case is refused with `422`); or the translation of a language does not fit in events of `EVENT_MAX_BYTES` | No | Split the content |
 | `content_invalid` | The request, through an order | The content of an order holds a character that cannot be stored (NUL or half of a surrogate pair). Through the API the same case is refused with `422` | No | Remove those characters |
 | `model_not_resident` | A language | The engine answered `ENGINE_NOT_RESIDENT_LIMIT` times in a row that the model of the route is not loaded | No | Tell whoever runs the service: the routes name a model the engine does not load |
