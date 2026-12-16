@@ -13,6 +13,7 @@ import threading
 from pathlib import Path
 
 from ..text import Translation
+from .batches import translate_in_turn
 from .weights import fetch
 
 BEAM_SIZE = 4
@@ -50,8 +51,9 @@ class MultilingualModel:
         :param tokenizer_revision: Exact revision of the tokenizer.
         :param tags: Language code to the code the model uses, for languages not in the built-in table.
         :param model_dir: Where the weights are kept.
-        :param slots: Translations that may run at once.
-        :param threads: Threads per translation.
+        :param slots: Translations that may run at once, each with a team of `threads` of its own
+            (`inter_threads` of CTranslate2); a call uses one team at a time (see `batches.py`).
+        :param threads: Threads per translation (`intra_threads` of CTranslate2).
         :param batch_tokens: Tokens per batch.
         """
         if scheme not in ("nllb", "m2m100"):
@@ -108,7 +110,7 @@ class MultilingualModel:
             tokenizer.src_lang = self.tag(source)
             tokens = [tokenizer.convert_ids_to_tokens(tokenizer.encode(text)) for text in texts]
             first = self.tag(target) if self.scheme == "nllb" else tokenizer.get_lang_token(self.tag(target))
-        results = translator.translate_batch(tokens, target_prefix=[[first]] * len(tokens), beam_size=BEAM_SIZE, max_batch_size=self.batch_tokens,
-                                             batch_type="tokens", max_decoding_length=MAX_DECODING_LENGTH,
-                                             no_repeat_ngram_size=NO_REPEAT_NGRAM_SIZE if avoid_repetition else 0)
+        results = translate_in_turn(translator, tokens, self.batch_tokens, target_prefix=[[first]] * len(tokens), beam_size=BEAM_SIZE,
+                                    max_decoding_length=MAX_DECODING_LENGTH,
+                                    no_repeat_ngram_size=NO_REPEAT_NGRAM_SIZE if avoid_repetition else 0)
         return [Translation(tokenizer.decode(tokenizer.convert_tokens_to_ids(result.hypotheses[0][1:]), skip_special_tokens=True)) for result in results]

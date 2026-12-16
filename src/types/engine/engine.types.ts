@@ -19,6 +19,16 @@ export interface EngineRoute {
     readonly score: number | null;
 }
 
+/** The threads the engine runs against the cores of its container. */
+export interface EngineThreadBudget {
+    /** Threads of the slots: slots times threads per slot. */
+    readonly slots: number;
+    /** Every thread the engine computes with, which it keeps within its cores. */
+    readonly total: number;
+    /** The cores of the container of the engine. */
+    readonly cores: number;
+}
+
 /** What the engine says of its capacity. */
 export interface EngineCapacity {
     readonly device: string;
@@ -27,6 +37,8 @@ export interface EngineCapacity {
     readonly threads_per_slot: number;
     readonly batch_size: number;
     readonly memory_budget_bytes: number;
+    /** The threads of the slots, their total and the cores they share; absent on an older engine. */
+    readonly thread_budget?: EngineThreadBudget;
     /** The model chosen with `ENGINE_MODEL`, or null when a routes file names the models. */
     readonly model?: string | null;
     /** Every language some pair reads or writes. */
