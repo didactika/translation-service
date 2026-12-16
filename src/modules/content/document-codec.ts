@@ -1,3 +1,6 @@
+import HtmlTokenScanner from "./html-token-scanner";
+import MarkdownInlineScanner from "./markdown-inline-scanner";
+import MarkdownTableSeparator from "./markdown-table-separator";
 import PieceBuilder from "./piece-builder";
 import type { DocumentFormat } from "../../types/translation/translation.types";
 import type { ParsedDocument } from "../../types/content/document-codec.types";
@@ -99,7 +102,7 @@ export default class DocumentCodec {
             const indentedCode = previousBlank && /^( {4}|\t)/.test(line) && !blank;
             const rule = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(line);
             const reference = /^\s{0,3}\[[^\]]+\]:\s*\S+/.test(line);
-            const tableSeparator = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(line);
+            const tableSeparator = MarkdownTableSeparator.test(line);
 
             if (blank || indentedCode || rule || reference || tableSeparator) {
                 builder.literal(line + newline);
@@ -132,40 +135,39 @@ export default class DocumentCodec {
     }
 
     private static markdownInline(text: string, builder: PieceBuilder): void {
-        const literal = /(`+[^`]*`+|!\[|\]\([^)]*\)|\]\[[^\]]*\]|<[^>]+>|\[|\]|\s+#+\s*$)/g;
         let at = 0;
 
-        for (const match of text.matchAll(literal)) {
-            builder.text(text.slice(at, match.index));
-            builder.literal(match[0]);
-            at = match.index + match[0].length;
+        for (const range of MarkdownInlineScanner.literals(text)) {
+            builder.text(text.slice(at, range.start));
+            builder.literal(text.slice(range.start, range.end));
+            at = range.end;
         }
 
         builder.text(text.slice(at));
     }
 
     private static parseHtml(text: string, builder: PieceBuilder): void {
-        const token = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>|<\/?([a-zA-Z][\w:-]*)(?:[^>"']|"[^"]*"|'[^']*')*>/g;
         let at = 0;
         let literalUntil: string | null = null;
 
-        for (const match of text.matchAll(token)) {
-            const between = text.slice(at, match.index);
-            const name = match[1]?.toLowerCase();
-            const closing = match[0].startsWith("</");
+        for (const token of HtmlTokenScanner.tokens(text)) {
+            const between = text.slice(at, token.start);
+            const written = text.slice(token.start, token.end);
+            const name = token.name?.toLowerCase();
+            const closing = written.startsWith("</");
 
             if (literalUntil !== null) {
-                builder.literal(between + match[0]);
+                builder.literal(between + written);
 
                 if (closing && name === literalUntil) literalUntil = null;
             } else {
                 builder.text(DocumentCodec.decodeHtml(between), between);
-                builder.literal(match[0]);
+                builder.literal(written);
 
-                if (!closing && name && HTML_LITERAL_ELEMENTS.has(name) && !match[0].endsWith("/>")) literalUntil = name;
+                if (!closing && name && HTML_LITERAL_ELEMENTS.has(name) && !written.endsWith("/>")) literalUntil = name;
             }
 
-            at = match.index + match[0].length;
+            at = token.end;
         }
 
         const rest = text.slice(at);
