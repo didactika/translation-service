@@ -93,9 +93,13 @@ export class ServiceWorker extends RoutedWorker {
         this.minIntervalMs = config.getOrThrow<number>("WORKER_POLL_MIN_MS");
         this.maxIntervalMs = config.getOrThrow<number>("WORKER_POLL_MAX_MS");
         this.routes = {
-            [ProcessType.ORDER_INTAKE]: { runner: intake, concurrency: 2 },
-            [ProcessType.TRANSLATION_PLAN]: { runner: plan, concurrency: config.getOrThrow<number>("WORKER_PLAN_CONCURRENCY") },
-            [ProcessType.TRANSLATION_BLOCK]: { runner: block, get concurrency() { return cap > 0 ? Math.min(cap, 2 * engine.slots) : 2 * engine.slots; } },
+            [ProcessType.ORDER_INTAKE]: { runner: intake, concurrency: 2, feeds: [ProcessType.TRANSLATION_PLAN] },
+            [ProcessType.TRANSLATION_PLAN]: { runner: plan, concurrency: config.getOrThrow<number>("WORKER_PLAN_CONCURRENCY"), feeds: [ProcessType.TRANSLATION_BLOCK, ProcessType.TRANSLATION_ASSEMBLY] },
+            [ProcessType.TRANSLATION_BLOCK]: {
+                runner: block,
+                get concurrency() { return cap > 0 ? Math.min(cap, 2 * engine.slots) : 2 * engine.slots; },
+                feeds: [ProcessType.TRANSLATION_ASSEMBLY],
+            },
             [ProcessType.TRANSLATION_ASSEMBLY]: { runner: assembly, concurrency: 2 },
             [ProcessType.RETENTION_CLEANUP]: { runner: retention, concurrency: 1 },
         };

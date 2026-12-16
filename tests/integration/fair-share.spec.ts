@@ -156,4 +156,28 @@ describe("the fair share of the engine slots between requests", () => {
         expect(await claim(2, 16)).toEqual({ [REQUESTS.first]: 2 });
         expect(await running()).toEqual({ [REQUESTS.first]: 4 });
     });
+
+    it("walks every request with blocks waiting: twenty requests on 4 slots give the first block of the first eight", async () => {
+        const many = Array.from({ length: 20 }, (_, index) => `2b3c4d5e-0000-4000-8000-${String(index + 1).padStart(12, "0")}`);
+
+        for (const request of many) await queueBlocks(request, 3);
+
+        expect(await claim(4, 32)).toEqual(Object.fromEntries(many.slice(0, 8).map((request) => [request, 1])));
+    });
+
+    it("leaves out a request whose blocks all wait for a later retry, and gives its share to the others", async () => {
+        await app.get(PrismaService).processQueue.createMany({
+            data: Array.from({ length: 3 }, (_, index) => ({
+                type: ProcessType.TRANSLATION_BLOCK,
+                status: ProcessStatus.RETRYING,
+                priority: 100,
+                dedupeKey: `TRANSLATION_BLOCK|${REQUESTS.late}|en|${index}`,
+                availableAt: new Date(Date.now() + 3_600_000),
+                details: { requestUuid: REQUESTS.late, language: "en", index },
+            })),
+        });
+        await queueBlocks(REQUESTS.first, 10);
+
+        expect(await claim(2, 16)).toEqual({ [REQUESTS.first]: 4 });
+    });
 });
