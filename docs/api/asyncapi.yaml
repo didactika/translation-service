@@ -455,7 +455,7 @@ components:
       required: [uuid, fired_at]
       properties:
         uuid: { type: string, format: uuid, description: Identifier of this message. }
-        fired_at: { type: string, format: date-time, description: 'When it happened. ISO-8601 UTC with milliseconds.' }
+        fired_at: { type: string, format: date-time, description: 'When it happened, by the clock of the database: the instant of the transaction that made the change. ISO-8601 UTC with milliseconds. The key to order the events by.' }
     LanguageCode:
       type: string
       description: Language code as the catalogue writes it (ISO 639-1 where it exists), in lower case.

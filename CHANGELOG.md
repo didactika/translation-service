@@ -94,6 +94,9 @@ Every change that matters to whoever deploys or calls the service. The format fo
 
 ### Changed
 
+- `fired_at` of every event, the key consumers order events by, is the clock of the database: the
+  instant of the transaction that writes the change and its outbox rows, the same in the payload, its
+  properties and the row of the outbox.
 - The slots of the engine are shared fairly between requests: with S slots and N requests with
   blocks running or due, each runs at most `ceil(S / N)` calls in the engine (twice that many blocks),
   enforced in the claim of `TRANSLATION_BLOCK`; priority and age still decide the order, and every

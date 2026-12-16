@@ -11,7 +11,7 @@ The service takes two orders and publishes six events on the topic exchange `EVE
 | Topic | Rule |
 |---|---|
 | Routing key | `<EVENT_NAMESPACE>.<name>`, `translation.<name>` by default. The AMQP property `type` holds the same value |
-| Envelope | Every message starts with `uuid`, the identifier of the message, and `fired_at`, when it happened, in ISO 8601 UTC with milliseconds |
+| Envelope | Every message starts with `uuid`, the identifier of the message, and `fired_at`, when it happened, by the clock of the database (the instant of the transaction that made the change), in ISO 8601 UTC with milliseconds; it is the key to order the events by |
 | Names | Fields in snake_case; every identifier that is a uuid is called `uuid` |
 | The request | Orders carry `request` with `uuid`, `reference` and `priority`. Events carry `request` with `uuid` and, when there was one, `reference`, and nothing else of the request |
 | Size | No message is larger than `EVENT_MAX_BYTES` (1 MiB by default) as JSON in UTF-8 |

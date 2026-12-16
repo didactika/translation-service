@@ -11,7 +11,7 @@ El servicio acepta dos órdenes y publica seis eventos en el exchange de tipo to
 | Tema | Regla |
 |---|---|
 | Clave de enrutamiento | `<EVENT_NAMESPACE>.<name>`, `translation.<name>` por defecto. La propiedad AMQP `type` contiene el mismo valor |
-| Sobre | Todo mensaje empieza con `uuid`, el identificador del mensaje, y `fired_at`, cuándo ocurrió, en ISO 8601 UTC con milisegundos |
+| Sobre | Todo mensaje empieza con `uuid`, el identificador del mensaje, y `fired_at`, cuándo ocurrió, según el reloj de la base de datos (el instante de la transacción que hizo el cambio), en ISO 8601 UTC con milisegundos; es la clave para ordenar los eventos |
 | Nombres | Campos en snake_case; todo identificador que es un uuid se llama `uuid` |
 | La solicitud | Las órdenes llevan `request` con `uuid`, `reference` y `priority`. Los eventos llevan `request` con `uuid` y, cuando la había, `reference`, y nada más de la solicitud |
 | Tamaño | Ningún mensaje supera `EVENT_MAX_BYTES` (1 MiB por defecto) como JSON en UTF-8 |

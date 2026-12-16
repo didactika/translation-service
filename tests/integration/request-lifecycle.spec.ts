@@ -167,4 +167,27 @@ describe("the life of a request", () => {
         expect(rows.flatMap((row) => row.blocks).filter((block) => block.status === "DONE").map((block) => recent(block.doneAt))).toEqual([true]);
         expect(rows.flatMap((row) => row.results).map((result) => recent(result.expiresAt) && recent(result.createdAt))).toEqual([true]);
     });
+
+    it("stamps fired_at of every event by the clock of the database, the same in the payload, its properties and its row", async () => {
+        vi.useFakeTimers({ toFake: ["Date"], now: new Date("2001-01-01T00:00:00.000Z") });
+
+        const created = await call("POST", "/v1/translations", { source_language: "es", target_languages: ["en"], content: { type: "texts", items: ["Hola"] } });
+
+        await drainQueue(app);
+        await call("DELETE", `/v1/translations/${created.json.uuid}`);
+        await app.get(RequestsService).cancelOrder({ uuid: "6a1f0c2e-3b4d-4e5f-8a9b-0c1d2e3f4a5b", fired_at: "2026-12-11T09:00:01.000Z", request: { uuid: "7b2e1d3f-4c5a-4b6c-9d8e-1f2a3b4c5d6e" } });
+        vi.useRealTimers();
+
+        const rows = await app.get(PrismaService).resilientMqOutboxEvent.findMany();
+
+        expect(rows.map((row) => row.type?.split(".").pop()).sort()).toEqual(["translation_canceled", "translation_completed", "translation_request_completed", "translation_started"]);
+
+        for (const row of rows) {
+            const firedAt = (row.payloadJson as { fired_at: string }).fired_at;
+
+            expect(new Date(firedAt).getUTCFullYear()).toBeGreaterThanOrEqual(2026);
+            expect((row.propertiesJson as { timestamp: number }).timestamp).toBe(Date.parse(firedAt));
+            expect(row.createdAt.toISOString()).toBe(firedAt);
+        }
+    });
 });
