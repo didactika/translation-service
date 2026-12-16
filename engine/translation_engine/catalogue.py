@@ -25,6 +25,8 @@ from .models.fake import FakeModel
 from .protocols import TranslationModel
 
 MEBIBYTE = 1024**2
+DEFAULT_BATCH_TOKENS = 2048
+DEFAULT_TOKEN_MEMORY_KB = 512
 ADAPTERS = ("opus-mt", "multilingual", "fake")
 
 
@@ -45,15 +47,32 @@ def read(file: str = "", model: str = "", languages: tuple[str, ...] = (), use_f
     return data
 
 
-def memory_of(data: dict) -> tuple[int, int]:
+def _batch_tokens(entry: dict) -> int:
+    """The batch a model was measured with, in tokens."""
+    return int(entry.get("batch_tokens", DEFAULT_BATCH_TOKENS))
+
+
+def _token_bytes(entry: dict) -> int:
+    """The memory one token of a batch in flight takes for a model: `token_memory_kb`, or,
+    for a routes file written before it, `slot_memory_mb` spread over the batch of the model."""
+    if "token_memory_kb" in entry:
+        return int(entry["token_memory_kb"]) * 1024
+    if "slot_memory_mb" in entry:
+        return int(entry["slot_memory_mb"]) * MEBIBYTE // max(1, _batch_tokens(entry))
+    return DEFAULT_TOKEN_MEMORY_KB * 1024
+
+
+def memory_of(data: dict) -> tuple[int, int, int]:
     """Memory the models of a catalogue need.
 
     :param data: The catalogue as data.
-    :returns: Bytes for the weights of every model, and bytes for one translation of the hungriest.
+    :returns: Bytes for the weights of every model, bytes per token of a batch in flight of
+        the hungriest, and the largest batch of the models, in tokens.
     """
     models = data["models"]
     return (sum(int(entry.get("memory_mb", 768)) for entry in models) * MEBIBYTE,
-            max(int(entry.get("slot_memory_mb", 512)) for entry in models) * MEBIBYTE)
+            max(_token_bytes(entry) for entry in models),
+            max(_batch_tokens(entry) for entry in models))
 
 
 @dataclass(frozen=True)
@@ -92,7 +111,7 @@ class Catalogue:
         return Catalogue.build(read(file, model, languages, use_fake), model_dir, slots, threads, batch_tokens)
 
     @staticmethod
-    def build(data: dict, model_dir: Path, slots: int, threads: int, batch_tokens: int) -> "Catalogue":
+    def build(data: dict, model_dir: Path, slots: int, threads: int, batch_tokens: int, batch_cap: int = 0) -> "Catalogue":
         """Builds the models of a catalogue, without loading their weights.
 
         :param data: The catalogue as data.
@@ -100,12 +119,13 @@ class Catalogue:
         :param slots: Translations that may run at once.
         :param threads: Threads per translation.
         :param batch_tokens: Tokens per batch, or 0 for what each model was measured with.
+        :param batch_cap: With `batch_tokens` at 0, the most tokens per batch the memory allows; 0 for no cap.
         :returns: The catalogue.
         :raises ValueError: When a route names an unknown model, or a language its model does not translate.
         """
         models: dict[str, TranslationModel] = {}
         for entry in data["models"]:
-            tokens = batch_tokens or int(entry.get("batch_tokens", 2048))
+            tokens = batch_tokens or (min(_batch_tokens(entry), batch_cap) if batch_cap else _batch_tokens(entry))
             if entry["adapter"] == "fake":
                 models[entry["name"]] = FakeModel(entry["name"])
             elif entry["adapter"] == "opus-mt":

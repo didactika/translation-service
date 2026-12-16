@@ -49,7 +49,7 @@ def make_handler(engine: TranslationEngine, config: EngineConfig, ready: threadi
                 plan = engine.plan
                 return self._send(200, {"device": "cpu", "cores": plan.cores, "slots": plan.slots, "slots_free": engine.slots.free,
                                         "threads_per_slot": plan.threads_per_slot, "thread_budget": plan.thread_budget,
-                                        "batch_size": max((getattr(model, "batch_tokens", 0) for model in engine.catalogue.models.values()), default=0) or plan.batch_size,
+                                        "batch_size": max((getattr(model, "batch_tokens", 0) for model in engine.catalogue.models.values()), default=0) or plan.batch_tokens,
                                         "memory_budget_bytes": plan.memory_budget_bytes,
                                         "model": "fake" if config.use_fake else (None if config.routes_file else config.model or DEFAULT_MODEL),
                                         "languages": engine.catalogue.languages(), "models": sorted(engine.catalogue.models)})

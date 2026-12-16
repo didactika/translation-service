@@ -17,7 +17,7 @@ TOKEN = "t" * 40
 @pytest.fixture()
 def engine_url(tmp_path):
     config = EngineConfig(port=0, token=TOKEN, use_fake=True)
-    plan = work_out(cores=2, memory=8 * 1024**3, share=0.8, slots=1, threads=1, batch=4)
+    plan = work_out(cores=2, memory=8 * 1024**3, share=0.8, slots=1, threads=1, batch_tokens=64)
     engine = TranslationEngine(plan, Catalogue.load("", tmp_path, 1, 1, 512, use_fake=True))
     ready = threading.Event()
     ready.set()

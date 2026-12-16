@@ -57,11 +57,26 @@ def test_a_routes_file_mixes_models_and_the_best_score_wins(tmp_path: Path):
         read(str(file))
 
 
-def test_the_memory_of_the_models_bounds_the_translations_at_once():
-    weights_bytes, slot_bytes = memory_of(read(model="nllb-200-1.3b"))
-    assert (weights_bytes, slot_bytes) == (1536 * 1024**2, 768 * 1024**2)
-    assert work_out(16, 4 * 1024**3, 0.8, model_bytes=weights_bytes, slot_bytes=slot_bytes).slots == 2
-    assert memory_of(read()) == (1536 * 1024**2, 512 * 1024**2)
+def test_the_memory_of_the_models_bounds_the_tokens_in_flight():
+    weights_bytes, token_bytes, batch = memory_of(read(model="nllb-200-1.3b"))
+    entry = MULTILINGUAL["nllb-200-1.3b"]
+    assert (weights_bytes, token_bytes, batch) == (entry["memory_mb"] * 1024**2, entry["token_memory_kb"] * 1024, entry["batch_tokens"])
+    plan = work_out(16, 4 * 1024**3, 0.8, model_bytes=weights_bytes, token_bytes=token_bytes, model_batch_tokens=batch)
+    assert not plan.over_memory and plan.planned_bytes <= plan.memory_budget_bytes
+    weights_bytes, token_bytes, batch = memory_of(read())
+    assert weights_bytes == sum(model["memory_mb"] for model in OPUS_MT["models"]) * 1024**2 and batch == 2048
+
+
+def test_a_routes_file_written_before_the_memory_per_token_still_bounds_the_batch():
+    old = {"name": "old", "adapter": "opus-mt", "memory_mb": 400, "slot_memory_mb": 512, "batch_tokens": 1024}
+    assert memory_of({"models": [old], "routes": []}) == (400 * 1024**2, 512 * 1024, 1024)
+
+
+def test_the_batch_of_each_model_is_cut_to_what_the_memory_allows(tmp_path: Path):
+    catalogue = Catalogue.build(read(), tmp_path, 4, 2, 0, 1024)
+    assert {model.batch_tokens for model in catalogue.models.values()} == {1024}
+    assert Catalogue.build(read(model="nllb-200-1.3b"), tmp_path, 4, 2, 0, 4096).models["nllb-200-1.3b"].batch_tokens == MULTILINGUAL["nllb-200-1.3b"]["batch_tokens"]
+    assert Catalogue.build(read(), tmp_path, 4, 2, 768, 512).models["to_romance"].batch_tokens == 768
 
 
 def test_a_many_to_many_model_is_told_both_languages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
