@@ -99,14 +99,16 @@ export class RequestsService {
 
     /**
      * Cancels a translation through the API. A translation that has already
-     * ended stays as it is, results included.
+     * ended stays as it is, results included. Only the requester that asked
+     * for it may cancel it: reading every request (`translations:read_all`)
+     * does not allow canceling those of others, which answer 404.
      *
      * @param requester - Who asks.
      * @param uuid - The request.
      * @returns The request after the cancellation.
      */
     public async cancel(requester: Requester, uuid: string): Promise<TranslationView> {
-        await this.visible(requester, uuid);
+        await this.visible({ ...requester, seesAll: false }, uuid);
         await this.ledger.cancel(uuid);
 
         return await this.view(await this.visible(requester, uuid));

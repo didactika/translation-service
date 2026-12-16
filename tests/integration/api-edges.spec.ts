@@ -145,8 +145,9 @@ describe("the edges of the HTTP API", () => {
     it("refuses with 400 a page, a limit, a filter or a cursor outside the contract, and a cursor it did not write", async () => {
         const cursorOf = (position: Record<string, string>) => CursorUtils.encode(position);
         const queries = [
-            "page=0", "page=-1", "page=abc", "page=1.5", "page=1e20", "page=", "page=1&page=2",
-            "limit=0", "limit=201", "limit=abc", "limit=", "limit[a]=1",
+            "page=0", "page=-1", "page=abc", "page=1.5", "page=1e20", "page=", "page=1&page=2", "page=0x10", "page=1e1", "page=%207", "page=+2",
+            "limit=0", "limit=201", "limit=abc", "limit=", "limit[a]=1", "limit=0x10", "limit=1e1",
+            "reference=a%00b",
             "status=bogus", "status=COMPLETED", "status=completed&status=failed", "status[]=completed",
             `reference=${"x".repeat(201)}`,
             "page=1&cursor=",
@@ -248,7 +249,7 @@ describe("the edges of the HTTP API", () => {
         expect([late.status, late.json.code]).toEqual([401, "unauthorized"]);
     });
 
-    it("refuses a request.uuid another requester used, even to one that may read every request", async () => {
+    it("refuses a request.uuid another requester used, and the cancellation of a request of another, even to one that may read every request", async () => {
         const body = { ...good, request: { uuid: "3f0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a12" } };
         const first = await ask(body);
         const again = await ask(body);
@@ -259,6 +260,13 @@ describe("the edges of the HTTP API", () => {
 
         const ordered = await ask({ ...good, request: { uuid: "4a0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a13" } }, keys.everyone!);
 
+        const cancelByEveryone = await send("DELETE", `/v1/translations/${body.request.uuid}`, one, keys.everyone!);
+        const cancelOrderByEveryone = await send("DELETE", "/v1/translations/4a0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a13", one, keys.everyone!);
+        const cancelByStranger = await send("DELETE", `/v1/translations/${body.request.uuid}`, one, keys.other!);
+
+        expect([cancelByEveryone.status, cancelOrderByEveryone.status, cancelByStranger.status]).toEqual([404, 404, 404]);
+        expect([...cancelByEveryone.problems, ...cancelOrderByEveryone.problems, ...cancelByStranger.problems]).toEqual([]);
+        expect((await app.get(PrismaService).request.findMany({ select: { status: true } })).map((row) => row.status)).toEqual(["QUEUED", "QUEUED"]);
         expect([first.status, again.status, stranger.status, everyone.status, ordered.status]).toEqual([201, 200, 409, 409, 409]);
         expect([stranger.json.code, everyone.json.code, ordered.json.code]).toEqual(["request_uuid_taken", "request_uuid_taken", "request_uuid_taken"]);
         expect([first, again, stranger, everyone, ordered].flatMap((answer) => answer.problems)).toEqual([]);
