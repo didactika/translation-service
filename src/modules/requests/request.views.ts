@@ -21,6 +21,7 @@ export default class RequestViews {
             priority: request.priority,
             source: request.source,
             status: request.status.toLowerCase(),
+            waiting_for: request.waitingFor,
             source_language: request.sourceLanguage,
             kind: request.kind,
             units: request.unitCount,

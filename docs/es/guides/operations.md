@@ -120,7 +120,8 @@ El contenido de una solicitud no está en esta lista: se borra cuando la solicit
 | Qué vigilar | Sano | Revisar cuando |
 |---|---|---|
 | Eventos `notification_generated` | Ninguno | Llega alguno: un trabajo ha agotado sus intentos |
-| Bloques `retrying` en la cola | Cero o pocos | Aumentan: el motor falla o no responde. Cada llamada fallida gasta un intento, y un bloque que los gasta todos hace fallar su idioma con `engine_unavailable` |
+| Bloques `retrying` en la cola | Cero o pocos | Aumentan: el motor falla, o responde corto o roto. Cada llamada así gasta un intento, y un bloque que los gasta todos hace fallar su idioma |
+| Solicitudes con `waiting_for: engine_unavailable` | Ninguna | Alguna se queda: el motor no responde, se cuelga más de `ENGINE_TIMEOUT_MS` o rechaza el token. Sus bloques esperan sin gastar intentos, hasta el límite del worker |
 | `oldest_pending_seconds` de `TRANSLATION_BLOCK` | De segundos a unos pocos minutos | No deja de crecer: el motor no da abasto. Añada núcleos al motor o revise `WORKER_CONCURRENCY` frente a sus ranuras |
 | `failed` de `engine_calls` | Una parte pequeña de `total` | Falla la mayoría de las llamadas: el motor está lleno casi siempre o no responde |
 | `translation_engine_refused_full_total` | Crece despacio | Crece tan rápido como las llamadas: los workers piden muchos más bloques que ranuras hay |
@@ -133,6 +134,8 @@ El contenido de una solicitud no está en esta lista: se borra cuando la solicit
 - Envíe cada `notification_generated` a quien opere el servicio. Su `details` indica el trabajo, la solicitud, el idioma, el bloque, el motivo y los intentos.
 - Alerte cuando la API no esté lista durante más de unos minutos.
 - Alerte cuando los bloques `retrying` sigan por encima de cero durante varios minutos: el motor está fallando. Con los 10 intentos predeterminados, las esperas entre los intentos de un bloque (hasta 2, 4, 8 … 512 segundos) suman de media unos 8.5 minutos y como máximo unos 17 minutos antes de que su idioma falle con `engine_unavailable`.
+- Alerte cuando haya solicitudes con `waiting_for: engine_unavailable` durante varios minutos: no se puede usar el motor, y nada avanza hasta que se pueda.
+- Un `notification_generated` de tipo `order_undeliverable` indica que una orden a otro servicio se apartó tras `OUTBOX_ORDER_MAX_AGE_MS` sin una cola que la tomara; queda en la bandeja de salida como `ABANDONED` hasta `RETENTION_MESSAGE_DAYS`.
 - Alerte cuando la cola `ORDER_DEAD_LETTER_QUEUE` (`<ORDER_QUEUE>.dead` por defecto) de RabbitMQ no esté vacía.
 
 ## Auditoría

@@ -84,7 +84,7 @@ describe("translations", () => {
 
         expect(completed.target.content.items).toEqual(items);
         expect(completed.target.sha256).toBe(ContentParts.fingerprint({ type: "segments", items: items as never }).sha256);
-        expect(await app.get(PrismaService).block.count()).toBe(0);
+        expect(await app.get(PrismaService).block.findMany({ select: { status: true, items: true, translations: true } })).toEqual(Array.from({ length: 6 }, () => ({ status: "DONE", items: null, translations: null })));
         expect((await app.get(PrismaService).request.findUniqueOrThrow({ where: { uuid: created.json.uuid } })).content).toBeNull();
     });
 
@@ -129,9 +129,10 @@ describe("translations", () => {
         const read = await call("GET", `/v1/translations/${created.json.uuid}`, keys.writer!);
         const events = await outboxEvents(app);
 
-        expect(read.json).toMatchObject({ status: "completed", targets: [{ language: "en", status: "done" }, { language: "it", status: "failed", failure: { reason_code: "pair_unsupported" } }] });
+        expect(read.json).toMatchObject({ status: "partially_completed", failure: null, targets: [{ language: "en", status: "done" }, { language: "it", status: "failed", failure: { reason_code: "pair_unsupported" } }] });
         expect(events.find((event) => event.name === "translation_failed")!.payload).toMatchObject({ request: { reference: "example-100001" }, target_language: "it", failure: { reason_code: "pair_unsupported", retryable: false } });
-        expect(events.at(-1)!.payload).toMatchObject({ status: "completed", targets: [{ language: "en", status: "done" }, { language: "it", status: "failed", reason_code: "pair_unsupported" }] });
+        expect(events.at(-1)!.payload).toMatchObject({ status: "partially_completed", partial: true, targets: [{ language: "en", status: "done" }, { language: "it", status: "failed", reason_code: "pair_unsupported" }] });
+        expect((await call("GET", "/v1/translations?status=partially_completed", keys.writer!)).json.data.map((one: Json) => one.uuid)).toEqual([created.json.uuid]);
     });
 
     it("fails the request when no target language can be translated", async () => {
@@ -141,8 +142,9 @@ describe("translations", () => {
 
         await drainQueue(app);
 
-        expect((await call("GET", `/v1/translations/${created.json.uuid}`, keys.writer!)).json.status).toBe("failed");
-        expect((await outboxEvents(app)).at(-1)!.payload).toMatchObject({ status: "failed" });
+        expect((await call("GET", `/v1/translations/${created.json.uuid}`, keys.writer!)).json).toMatchObject({ status: "failed", failure: { reason_code: "pair_unsupported", retryable: false, message: "No target language could be translated: it (pair_unsupported)." } });
+        expect((await outboxEvents(app)).at(-1)!.payload).toMatchObject({ status: "failed", partial: false, failure: { reason_code: "pair_unsupported" } });
+        expect((await call("GET", `/v1/translations/${created.json.uuid}/targets/it/result`, keys.writer!)).json).toMatchObject({ status: 410, code: "result_failed" });
     });
 
     it("translates a Markdown document and keeps its format", async () => {
@@ -220,13 +222,16 @@ describe("translations", () => {
 
         const canceled = await call("DELETE", `/v1/translations/${created.json.uuid}`, keys.writer!);
         const outcomes = await drainQueue(app);
+        const prisma = app.get(PrismaService);
 
         expect(canceled.status).toBe(202);
         expect(canceled.json).toMatchObject({ status: "canceled", targets: [{ language: "en", status: "canceled" }] });
-        expect(outcomes.every((one) => one.result === "skipped")).toBe(true);
+        expect(outcomes).toEqual([]);
         expect((await outboxEvents(app)).map((event) => event.name)).toEqual(["translation_canceled"]);
-        expect(await app.get(PrismaService).block.count()).toBe(0);
+        expect(await prisma.block.findMany({ select: { status: true, items: true } })).toEqual([{ status: "CANCELED", items: null }, { status: "CANCELED", items: null }, { status: "CANCELED", items: null }]);
+        expect(await prisma.processQueue.findMany({ where: { type: ProcessType.TRANSLATION_BLOCK }, select: { status: true, dedupeKey: true, details: true } })).toEqual(Array.from({ length: 3 }, () => expect.objectContaining({ status: "CANCELED", dedupeKey: null, details: expect.objectContaining({ lastReason: "the request was canceled" }) })));
         expect((await call("DELETE", `/v1/translations/${created.json.uuid}`, keys.writer!)).json.status).toBe("canceled");
+        expect((await call("GET", `/v1/translations/${created.json.uuid}/targets/en/result`, keys.writer!)).json).toMatchObject({ status: 410, code: "result_canceled" });
     });
 
     it("creates no new work for a repeated request.uuid, and refuses one used by another requester", async () => {

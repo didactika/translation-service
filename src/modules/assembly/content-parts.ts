@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { EventSizeError } from "./event-size.error";
 import type { SegmentItem, TextItem, TranslatedContent } from "../../types/translation/translation.types";
 import type { ContentFingerprint, ContentPart } from "../../types/assembly/content-parts.types";
 
@@ -44,7 +45,7 @@ export default class ContentParts {
      * @param shell - Everything the event carries besides the content of the part, with the part number at its widest.
      * @param limit - The largest event, in bytes.
      * @returns One content per event, in order.
-     * @throws Error when not even one item, or one character, fits in an event.
+     * @throws EventSizeError when not even one item, or one character, fits in an event.
      */
     public static split(content: TranslatedContent, shell: object, limit: number): ContentPart[] {
         const empty: ContentPart = content.type === "document" ? { type: "document", format: content.format, text: "" } : { type: content.type, items: [] } as ContentPart;
@@ -58,7 +59,7 @@ export default class ContentParts {
         for (const item of content.items as (TextItem | SegmentItem)[]) {
             const size = Buffer.byteLength(JSON.stringify(item));
 
-            if (size > budget) throw new Error(`An item of ${size} bytes does not fit in an event of ${limit} bytes`);
+            if (size > budget) throw new EventSizeError(`An item of ${size} bytes does not fit in an event of ${limit} bytes`);
 
             const current = chunks.at(-1)!;
 
@@ -77,7 +78,7 @@ export default class ContentParts {
     private static splitText(text: string, budget: number): string[] {
         const size = (piece: string): number => Buffer.byteLength(JSON.stringify(piece)) - 2;
 
-        if (budget <= 8) throw new Error("Not even one character fits in an event");
+        if (budget <= 8) throw new EventSizeError("Not even one character fits in an event");
         if (size(text) <= budget) return [text];
 
         const parts: string[] = [];

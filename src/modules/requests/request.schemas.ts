@@ -76,7 +76,7 @@ export const ImmediateTranslationSchema = z.object({
 
 /** The filters of `GET /v1/translations`. */
 export const TranslationListQuerySchema = PageQuerySchema.extend({
-    status: z.enum(["queued", "planning", "translating", "completed", "failed", "canceled"]).optional(),
+    status: z.enum(["queued", "planning", "translating", "completed", "partially_completed", "failed", "canceled"]).optional(),
     reference: z.string().max(200).optional(),
 }).strict();
 

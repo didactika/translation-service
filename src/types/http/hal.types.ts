@@ -10,10 +10,10 @@ export interface HalPagination {
     readonly page: number;
     /** The size of the page. */
     readonly limit: number;
-    /** How many items the whole list has. */
-    readonly total: number;
-    /** How many pages of `limit` items the list has. */
-    readonly totalPages: number;
+    /** How many items the whole list has; left out when the list is read by cursor, which counts nothing. */
+    readonly total?: number;
+    /** How many pages of `limit` items the list has; left out when the list is read by cursor. */
+    readonly totalPages?: number;
     /** Whether a next page exists. */
     readonly hasNext: boolean;
     /** Whether a previous page exists. */
@@ -36,8 +36,8 @@ export interface HalPage<T> {
 export interface PageSlice<T> {
     /** The items of the page. */
     readonly data: T[];
-    /** How many items the whole list has. */
-    readonly total: number;
+    /** How many items the whole list has, or null when it was read by cursor and not counted. */
+    readonly total: number | null;
     /** The page, from 1. */
     readonly page: number;
     /** The size of the page. */

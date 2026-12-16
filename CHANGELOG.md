@@ -23,9 +23,65 @@ Every change that matters to whoever deploys or calls the service. The format fo
   keeps other kinds of work from starting, and the periodic sweeps and the recovery of expired
   leases go on during long passes too. In production a stuck call left the transcription worker
   idle with thousands of plans waiting.
-
+- An HTML numeric entity that names no character (past U+10FFFF, a surrogate) or names NUL becomes
+  U+FFFD instead of throwing: one such document used to roll back the whole batch of orders it came
+  with, and its order was lost without `translation_failed`. Content that cannot be stored (NUL, half
+  of a surrogate pair) is refused through the API with `422 content_invalid`, never `500`, and fails
+  its order at once with `translation_failed`; the inbox of the subscriber keeps a cleaned copy of
+  such a message so that it is not redelivered until the dead-letter queue.
+- Each order of an `ORDER_INTAKE` batch is applied in a savepoint of its own: one that fails spends an
+  attempt alone and the others are kept; at its last attempt a `translate_content` becomes a failed
+  request with `translation_failed` and `notification_generated` is raised. A `request.uuid` inserted
+  meanwhile by another transaction is answered as repeated (`ON CONFLICT DO NOTHING`) instead of
+  aborting the batch. The batch goes through `ProcessQueueService` (`lockAlong`, `completeAlong`,
+  `retryAlong`) instead of writing `process_queue` itself.
+- An answer of the engine is kept only with one translation per item and none broken: a short or
+  broken answer is asked again up to `BLOCK_BROKEN_RETRIES` times (new, 2), then the language fails
+  with `translation_broken`. The assembly no longer fills a missing translation with an empty text.
+- An engine that does not answer, hangs past `ENGINE_TIMEOUT_MS` (now a deadline for the whole call,
+  not only an idle time), answers 401, 403, 404, 502, 503 or 504 no longer spends attempts: the job
+  waits for it, every 5 seconds during `ENGINE_UNAVAILABLE_GRACE_MS` counted from the job's own first
+  unanswered call, then every 30 seconds. It used to fail every language after about half an hour.
+- `409 model_not_resident` fails the language with `model_not_resident` after
+  `ENGINE_NOT_RESIDENT_LIMIT` answers in a row (new, 30) instead of waiting for ever; every wait keeps
+  its reason in `details.waitReason`. A refusal the engine says cannot work again (`retryable: false`)
+  fails the language at once with the code of the engine, whatever it is.
+- The slots of the engine are shared by the worker replicas, `ENGINE_WORKER_REPLICAS` (new, 1): each
+  worker sends at most its slots divided by them, and still runs twice that many blocks. The API is
+  not counted, since its calls are urgent and the engine admits them ahead of every block. An
+  immediate translation waits at most `ENGINE_URGENT_WAIT_MS` (new, 5000) for a slot of its process
+  and then answers `503 engine_busy`.
+- Every transaction that changes a request, its languages or its blocks locks the request first, so
+  failing a language and canceling no longer deadlock. Failing or canceling withdraws the block and
+  assembly jobs still queued (`CANCELED`, with the reason in `details.lastReason`).
+- The assembly works out the result and its parts before writing anything; a result that does not fit
+  in events fails its language at once with `content_too_large` instead of being retried.
+- `operations.engine_call` is written `started` before each attempt, and an attempt writes its outcome
+  only on a row still `started`: a call that ends after its request closed stays `failed`.
+- An order of the outbox to another service that no queue takes is set aside (`ABANDONED`) after
+  `OUTBOX_ORDER_MAX_AGE_MS` (new, one day) and `notification_generated` (`order_undeliverable`) is
+  raised; the error of the library is matched by its whole sentence (it offers no error class).
 ### Changed
-
+- Statuses. A request ends `completed` only when every language is done; `partially_completed` (new)
+  when some are done and some failed; `failed` always carries a `failure` (the code the languages
+  share, or `targets_failed`). `translation_request_completed` carries `partial` and, when failed, the
+  `failure`. Requests show `waiting_for` (new: `none`, `engine_capacity`, `engine_unavailable`). Blocks
+  go `pending`, `translating` (new), `done`, `failed` (new) or `canceled` (new) and keep their rows,
+  without their texts, as long as their request. A language is `assembling` from its last block done.
+  Jobs of a translation that close without working say why in `details.closedReason`.
+- Canceling a translation that has already ended changes nothing and keeps its results. Reading a
+  result answers `410 result_canceled` for a canceled translation and `410 result_failed` for a failed
+  language, instead of `result_expired` or `409`.
+- A block job reads its own row, which holds the items the plan wrote, and never the content of its
+  request.
+- A list read by cursor is read by key and not counted: `pagination` leaves out `total` and
+  `totalPages`.
+- Retention deletes calls to the engine by `updated_at`, which is indexed, and reads the tables of the
+  messaging library within the namespace of the service; the metrics read the figures of that namespace
+  only.
+- A migration adds `PARTIALLY_COMPLETED` to `RequestStatus`, `TRANSLATING`, `FAILED` and `CANCELED` to
+  `BlockStatus`, the enum `WaitingFor` with `request.waiting_for`, `block.items` and the index
+  `engine_call_updated_at_idx`. Nothing is dropped.
 - Blocks run twice as many at once as the engine has slots (`WORKER_CONCURRENCY=0`); the calls
   still go to the engine only as many at a time as it has slots. With one block per slot, each slot
   waited while its block read and wrote the database: in production the engine translated one
@@ -38,6 +94,14 @@ Every change that matters to whoever deploys or calls the service. The format fo
 
 ### Changed
 
+- `fired_at` of every event, the key consumers order events by, is the clock of the database: the
+  instant of the transaction that writes the change and its outbox rows, the same in the payload, its
+  properties and the row of the outbox.
+- The slots of the engine are shared fairly between requests: with S slots and N requests with
+  blocks running or due, each runs at most `ceil(S / N)` calls in the engine (twice that many blocks),
+  enforced in the claim of `TRANSLATION_BLOCK`; priority and age still decide the order, and every
+  request of a priority gets its first block before any gets a second. `WORKER_BLOCKS_PER_REQUEST`
+  (new, 0 = fair share) sets a fixed cap instead. Before, one large request could take every slot.
 - The worker reads the slots of the engine (`/engine/v1/capacity`, every `ENGINE_CAPACITY_REFRESH_MS`)
   and never sends it more translations at once: blocks wait in the worker. `WORKER_CONCURRENCY` is
   `0` by default and follows the slots. An answer that the engine is full is no longer written to

@@ -1,4 +1,4 @@
-import type { Request, RequestSource } from "@prisma/client";
+import type { ContentKind, Request, RequestPriority, RequestSource } from "@prisma/client";
 import type { z } from "zod";
 import type { CancelTranslationOrderSchema, ImmediateTranslationSchema, ResultQuerySchema, TranslateContentOrderSchema, TranslationBodySchema, TranslationListQuerySchema } from "../../modules/requests/request.schemas";
 import type { FailureBody } from "../events/event.types";
@@ -42,6 +42,8 @@ export interface TranslationView {
     priority: string;
     source: string;
     status: string;
+    /** What an open request waits for besides its own work: `none`, `engine_capacity` or `engine_unavailable`. */
+    waiting_for: string;
     source_language: string;
     kind: string;
     units: number;
@@ -69,6 +71,27 @@ export interface ResultView {
     };
     metrics: { compute_ms: number };
     expires_at: string;
+}
+
+/** The columns of a request about to be stored; its status, history and stamps are written with it. */
+export interface NewRequestColumns {
+    readonly uuid: string;
+    readonly reference: string | null;
+    readonly priority: RequestPriority;
+    readonly source: RequestSource;
+    readonly owner: string;
+    readonly sourceLanguage: string;
+    readonly kind: ContentKind;
+    /** The content as it was asked for, or null when it is not kept. */
+    readonly content: unknown;
+    readonly unitCount: number;
+    readonly characters: number;
+}
+
+/** The first step of the history of a new request, without its instant, which the database stamps. */
+export interface FirstStep {
+    readonly status: string;
+    readonly reason?: string;
 }
 
 /** Who asks: a caller of the API or the bus. */

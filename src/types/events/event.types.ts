@@ -37,11 +37,18 @@ export interface TargetOutcomeBody {
     reason_code?: string;
 }
 
+/**
+ * How a request ended once none of its target languages was open: `completed`
+ * when every one is done, `partially_completed` when some are done and some
+ * failed, `failed` when none is done.
+ */
+export type RequestOutcome = "completed" | "partially_completed" | "failed";
+
 /** Every event the service publishes, by name. */
 export type ServiceEvent =
     | { name: "translation_started"; body: { request: RequestReferenceBody; translation: { source_language: string; target_languages: string[]; kind: string; units: number } } }
     | { name: "translation_completed"; body: { request: RequestReferenceBody; target: TargetPartBody; metrics: { duration_ms: number } } }
     | { name: "translation_failed"; body: { request: RequestReferenceBody; target_language?: string; failure: FailureBody } }
-    | { name: "translation_request_completed"; body: { request: RequestReferenceBody; status: "completed" | "failed"; targets: TargetOutcomeBody[] } }
+    | { name: "translation_request_completed"; body: { request: RequestReferenceBody; status: RequestOutcome; partial: boolean; targets: TargetOutcomeBody[]; failure?: FailureBody } }
     | { name: "translation_canceled"; body: { request: RequestReferenceBody } }
     | { name: "notification_generated"; body: { notification: { kind: string; severity: "warning" | "error"; details_version: number; details: Record<string, unknown> } } };

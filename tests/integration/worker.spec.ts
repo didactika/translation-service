@@ -34,7 +34,8 @@ describe("the background work", () => {
         const kept = "0d0f4a8e-3c55-4a43-9d57-6f6a1b2c3d4e";
 
         await prisma.processQueue.create({ data: { type: ProcessType.TRANSLATION_PLAN, status: ProcessStatus.COMPLETED, details: { requestUuid: kept }, updatedAt: old } });
-        await prisma.engineCall.create({ data: { operation: "translate", status: "completed", createdAt: old } });
+        await prisma.engineCall.create({ data: { operation: "translate", status: "completed", createdAt: old, updatedAt: old } });
+        await prisma.engineCall.create({ data: { operation: "translate", status: "retrying", createdAt: old } });
         await prisma.auditLog.create({ data: { subject: "key:admin", action: "request_translation", target: "translation", result: "ok", createdAt: old } });
         await prisma.request.create({ data: request(REQUEST_UUID, "COMPLETED", old) });
         await prisma.request.create({ data: request(kept, "COMPLETED", new Date()) });
@@ -43,7 +44,7 @@ describe("the background work", () => {
 
         await drainQueue(app, [ProcessType.RETENTION_CLEANUP]);
 
-        expect(await prisma.engineCall.count()).toBe(0);
+        expect(await prisma.engineCall.findMany({ select: { status: true } })).toEqual([{ status: "retrying" }]);
         expect(await prisma.auditLog.count({ where: { createdAt: old } })).toBe(0);
         expect(await prisma.processQueue.count({ where: { type: ProcessType.TRANSLATION_PLAN } })).toBe(0);
         expect(await prisma.result.count()).toBe(0);
@@ -75,6 +76,19 @@ describe("the background work", () => {
         expect(events[0]!.payload).toMatchObject({ target_language: "en", failure: { reason_code: "engine_unavailable", attempts: 6 } });
         expect(events[1]!.payload).toMatchObject({ status: "failed", targets: [{ language: "en", status: "failed", reason_code: "engine_unavailable" }] });
         expect(events[2]!.payload).toMatchObject({ notification: { kind: "translation_job_failed", details: { job_type: "TRANSLATION_BLOCK", request_uuid: REQUEST_UUID, target_language: "en", block: 0 } } });
+        expect((await prisma.request.findUniqueOrThrow({ where: { uuid: REQUEST_UUID } })).status).toBe("FAILED");
+    });
+
+    it("fails the target language with engine_unavailable when a block waited for the engine longer than the worker allows", async () => {
+        const prisma = app.get(PrismaService);
+
+        await prisma.request.create({ data: { ...request(REQUEST_UUID, "TRANSLATING"), targets: { createMany: { data: [{ language: "en", status: "TRANSLATING", blocksTotal: 1 }] } } } });
+
+        const job = await prisma.processQueue.create({ data: { type: ProcessType.TRANSLATION_BLOCK, status: ProcessStatus.PROCESSING, lockedBy: (app.get(ServiceWorker) as unknown as { workerId: string }).workerId, details: { requestUuid: REQUEST_UUID, language: "en", index: 0, waitReason: "engine_unavailable" } } });
+
+        await (app.get(ServiceWorker) as unknown as { saveResult(process: unknown, update: unknown): Promise<void> }).saveResult(job, { id: job.id, status: ProcessStatus.FAILED, attempts: 0, details: job.details, lastError: "WaitTimeout: gave up after waiting for 361 minutes: engine_unavailable" });
+
+        expect((await prisma.target.findFirstOrThrow()).failure).toMatchObject({ reason_code: "engine_unavailable", retryable: true });
         expect((await prisma.request.findUniqueOrThrow({ where: { uuid: REQUEST_UUID } })).status).toBe("FAILED");
     });
 

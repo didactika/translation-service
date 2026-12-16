@@ -1,12 +1,17 @@
+import { EngineError } from "./engine.error";
+
 /**
- * Lets through at most as many calls to the engine as it has slots, and makes
- * the rest wait here, in order, instead of being refused by the engine.
+ * Lets through at most as many calls to the engine as this process may send,
+ * and makes the rest wait here, in order, instead of being refused by the
+ * engine.
  *
  * The engine refuses a call with `engine_full` when every slot is busy; a
  * worker that sends more calls than there are slots only turns that into
- * answers to wait for. The size follows the slots the engine says it has. An
- * urgent call (someone waits for it through the API) goes ahead of the calls
- * already waiting.
+ * answers to wait for. The size is the share of the slots of the engine this
+ * process may use. An urgent call (someone waits for it through the API) goes
+ * ahead of the calls already waiting, and waits at most the deadline it is
+ * given: past it, it is refused as busy, so that the API answers at once
+ * instead of holding its caller.
  */
 export class EngineGate {
     private running = 0;
@@ -51,10 +56,12 @@ export class EngineGate {
      *
      * @param work - The call.
      * @param urgent - Go ahead of the calls already waiting.
+     * @param waitMs - The longest the call waits for a slot; without it, as long as it takes.
      * @returns What the call gives.
+     * @throws EngineError `engine_busy` when no slot freed up within `waitMs`.
      */
-    public async run<T>(work: () => Promise<T>, urgent = false): Promise<T> {
-        await this.acquire(urgent);
+    public async run<T>(work: () => Promise<T>, urgent = false, waitMs?: number): Promise<T> {
+        await this.acquire(urgent, waitMs);
 
         try {
             return await work();
@@ -64,21 +71,35 @@ export class EngineGate {
         }
     }
 
-    private async acquire(urgent: boolean): Promise<void> {
+    private async acquire(urgent: boolean, waitMs?: number): Promise<void> {
         if (this.running < this.size && this.waiting.length === 0) {
             this.running += 1;
 
             return;
         }
 
-        await new Promise<void>((resolve) => {
+        await new Promise<void>((resolve, reject) => {
+            let timer: NodeJS.Timeout | null = null;
             const wake = (): void => {
+                if (timer) clearTimeout(timer);
+
                 this.running += 1;
                 resolve();
             };
 
             if (urgent) this.waiting.unshift(wake);
             else this.waiting.push(wake);
+
+            if (waitMs === undefined) return;
+
+            timer = setTimeout(() => {
+                const at = this.waiting.indexOf(wake);
+
+                if (at < 0) return;
+
+                this.waiting.splice(at, 1);
+                reject(new EngineError("busy", "engine_busy", `No slot of the engine freed up within ${waitMs} ms`, true));
+            }, waitMs);
         });
     }
 

@@ -85,13 +85,16 @@ If the orders of a requester seem to vanish, look for this warning first. [Secur
 | A language fails with `pair_unsupported` | No route translates the main language into it | Check `GET /v1/languages`; choose a model that covers the pair |
 | Some pieces come back in their own language, counted in `untranslated` | They are in a secondary language without a route into the target language | Expected. Use a model that covers that language if you need it |
 | A language fails with `translation_broken` | Three translations in a row, or all of a call, came out broken | Look at the text: noise, repeated characters or text that is not language |
-| A language fails with `retries_exhausted` after its blocks were done | Its assembly failed. One cause: an item of the result does not fit in one event of `EVENT_MAX_BYTES`; the worker logs `An item of … bytes does not fit in an event of … bytes` | Raise `EVENT_MAX_BYTES` |
-| A language or the request fails with `engine_unavailable` | Its job ran out of attempts, and at least one of them failed because of the engine | See "Blocks that fail because of the engine" above; ask again once the engine works |
+| A language fails with `content_too_large` after its blocks were done | An item of the result does not fit in one event of `EVENT_MAX_BYTES`; the failure says `An item of … bytes does not fit in an event of … bytes` | Raise `EVENT_MAX_BYTES` |
+| A request stays `translating` with `waiting_for: engine_unavailable` | The engine does not answer, hangs past `ENGINE_TIMEOUT_MS`, or refuses the token; its jobs wait without spending attempts | Check the engine and `ENGINE_URL` / `ENGINE_TOKEN`; the jobs go on as soon as it answers |
+| A language fails with `translation_broken` and the engine logged no error | The engine answered short, or with broken items, `BLOCK_BROKEN_RETRIES` + 1 times for one block | Check the text of the block; see [Segments and alignment](page:concepts/segments-and-alignment) |
+| A language or the request fails with `engine_unavailable` | Its job ran out of attempts after errors of the engine, or waited for an engine that did not come back longer than the worker allows | See "Blocks that fail because of the engine" above; ask again once the engine works |
 | Subtitle words appear one segment late or early | With NLLB-200 and M2M100 a sentence is shared among its segments by length | Use `opus-mt` for its five languages; see [Segments and alignment](page:concepts/segments-and-alignment) |
 | Part of the markup of a Markdown document comes back translated | It is a construction the service does not recognise | Use a code span or block, or inline HTML |
 | A sentence of a document is translated in two halves | It is written over two lines | Write each paragraph on one line |
 | `409 result_not_ready` | The language is not `done` | Wait, or read its `failure` |
-| `410 result_expired` | The result passed `RESULT_RETENTION_HOURS`, or the request was canceled | Ask for the translation again |
+| `410 result_expired` | The result passed `RESULT_RETENTION_HOURS` | Ask for the translation again |
+| `410 result_canceled` | The request was canceled before it ended | Ask for the translation again if you still need it |
 
 ## The engine and the machine
 

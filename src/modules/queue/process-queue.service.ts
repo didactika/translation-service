@@ -369,6 +369,132 @@ export class ProcessQueueService {
     }
 
     /**
+     * Locks, for the transaction in progress, other due work of one kind that
+     * no worker holds, so that a job can take it along and do it in the same
+     * batch. Nothing is claimed: a row taken along stays `PENDING` or
+     * `RETRYING` until {@link completeAlong} or {@link retryAlong} settles it
+     * in the same transaction, and goes back to the queue untouched if the
+     * transaction rolls back.
+     *
+     * Raw SQL because `FOR UPDATE SKIP LOCKED` is what keeps two workers from
+     * taking the same row, and Prisma cannot express it.
+     *
+     * @param type - Kind of work.
+     * @param excludeId - The job doing the batch, already claimed.
+     * @param limit - Most rows to take.
+     * @returns The rows, in the order of the queue.
+     */
+    public async lockAlong(type: ProcessType, excludeId: number, limit: number): Promise<ProcessQueue[]> {
+        if (limit <= 0) return [];
+
+        return this.client.$queryRaw<ProcessQueue[]>`
+            SELECT ${ProcessQueueService.COLUMNS}
+            FROM "operations"."process_queue"
+            WHERE "process_queue"."type" = ${type}::"operations"."ProcessType"
+              AND "process_queue"."status" IN (
+                  ${ProcessStatus.PENDING}::"operations"."ProcessStatus",
+                  ${ProcessStatus.RETRYING}::"operations"."ProcessStatus"
+              )
+              AND "process_queue"."available_at" <= NOW()
+              AND "process_queue"."id" <> ${excludeId}
+            ORDER BY "process_queue"."priority" ASC, "process_queue"."id" ASC
+            LIMIT ${limit}
+            FOR UPDATE SKIP LOCKED
+        `;
+    }
+
+    /**
+     * Completes work taken along by {@link lockAlong}: one attempt spent, the
+     * dedupe key released.
+     *
+     * @param ids - The rows.
+     * @returns How many were completed.
+     */
+    public async completeAlong(ids: readonly number[]): Promise<number> {
+        if (ids.length === 0) return 0;
+
+        const { count } = await this.client.processQueue.updateMany({
+            where: { id: { in: [...ids] }, status: { in: [ProcessStatus.PENDING, ProcessStatus.RETRYING] } },
+            data: { status: ProcessStatus.COMPLETED, attempts: { increment: 1 }, dedupeKey: null, lastError: null, lockedBy: null, lockedAt: null },
+        });
+
+        return count;
+    }
+
+    /**
+     * Counts a failed attempt on work taken along by {@link lockAlong}: it
+     * comes back after the usual backoff (exponential from 2 s, at most 15
+     * minutes, full jitter), by the clock of the database, or
+     * ends `FAILED` (its dedupe key released) once it reaches `maxAttempts`.
+     *
+     * Raw SQL so that the backoff is added to the clock of the database, the
+     * one the claim compares against, and the status follows the attempt count
+     * in the same statement.
+     *
+     * @param id - The row.
+     * @param lastError - What went wrong, as a single line.
+     * @param maxAttempts - The ceiling of the worker.
+     * @returns The status and the attempts after the update, or null when the row was not taken along.
+     */
+    public async retryAlong(id: number, lastError: string, maxAttempts: number): Promise<{ status: ProcessStatus; attempts: number } | null> {
+        const [row] = await this.client.$queryRaw<{ status: ProcessStatus; attempts: number }[]>`
+            WITH "current" AS (
+                SELECT "id", "attempts" + 1 AS "spent" FROM "operations"."process_queue"
+                WHERE "id" = ${id}
+                  AND "status" IN (${ProcessStatus.PENDING}::"operations"."ProcessStatus", ${ProcessStatus.RETRYING}::"operations"."ProcessStatus")
+            )
+            UPDATE "operations"."process_queue"
+            SET "attempts" = "current"."spent",
+                "status" = CASE WHEN "current"."spent" >= ${maxAttempts}
+                    THEN ${ProcessStatus.FAILED}::"operations"."ProcessStatus"
+                    ELSE ${ProcessStatus.RETRYING}::"operations"."ProcessStatus" END,
+                "dedupe_key" = CASE WHEN "current"."spent" >= ${maxAttempts} THEN NULL ELSE "process_queue"."dedupe_key" END,
+                "available_at" = NOW() + make_interval(secs => random() * LEAST(900, 2 * power(2, LEAST("current"."spent", 20) - 1))),
+                "last_error" = ${lastError.slice(0, 2000)},
+                "locked_by" = NULL,
+                "locked_at" = NULL,
+                "updated_at" = NOW()
+            FROM "current"
+            WHERE "process_queue"."id" = "current"."id"
+            RETURNING "process_queue"."status", "process_queue"."attempts"
+        `;
+
+        return row ? { status: row.status, attempts: row.attempts } : null;
+    }
+
+    /**
+     * Withdraws work that is queued and no longer worth doing, because what it
+     * is about was canceled or failed: rows `PENDING` or `RETRYING` move to
+     * `CANCELED` with the reason in `details.lastReason`, and release their
+     * dedupe key. A row a worker already holds is left to its worker.
+     *
+     * The rows are found by their dedupe keys, which name each piece of work
+     * exactly and are unique, so the statement reads the index and nothing
+     * else. Raw SQL because Prisma cannot add a key to a JSON column in an
+     * update of many rows.
+     *
+     * @param type - Kind of work.
+     * @param details - What each piece of work is about.
+     * @param reason - Why it is withdrawn.
+     * @returns How many rows were withdrawn.
+     */
+    public async withdraw<T extends ProcessType>(type: T, details: readonly ProcessDetailsByType[T][], reason: string): Promise<number> {
+        const keys = details.map((entry) => this.buildDedupeKey(type, entry)).filter((key): key is string => key !== null);
+
+        if (keys.length === 0) return 0;
+
+        return this.client.$executeRaw`
+            UPDATE "operations"."process_queue"
+            SET "status" = ${ProcessStatus.CANCELED}::"operations"."ProcessStatus",
+                "dedupe_key" = NULL,
+                "details" = "details" || jsonb_build_object('lastReason', ${reason}::text),
+                "updated_at" = NOW()
+            WHERE "dedupe_key" = ANY(${keys}::text[])
+              AND "status" IN (${ProcessStatus.PENDING}::"operations"."ProcessStatus", ${ProcessStatus.RETRYING}::"operations"."ProcessStatus")
+        `;
+    }
+
+    /**
      * Inserts a batch of processes, skipping work that is already queued.
      *
      * Raw SQL because the guarantee is `INSERT ... ON CONFLICT DO NOTHING`: the

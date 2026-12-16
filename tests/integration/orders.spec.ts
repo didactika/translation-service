@@ -1,15 +1,19 @@
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { ConfigService } from "@nestjs/config";
 import { connect, type Channel, type ChannelModel } from "amqplib";
-import { ProcessType } from "@prisma/client";
+import { ProcessStatus, ProcessType, type ProcessQueue } from "@prisma/client";
+import { Client } from "pg";
 import { randomUUID } from "node:crypto";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { PrismaService } from "../../src/database/prisma.service";
 import { EventStores } from "../../src/modules/events/event-stores";
 import { MessageGuard } from "../../src/modules/events/security/message-guard";
 import { MessageKeys } from "../../src/modules/events/security/message-keys";
 import { OrderSubscriberService } from "../../src/modules/orders/order-subscriber.service";
 import { OrderIntake } from "../../src/modules/orders/order-intake";
+import { OrderIntakeRunner } from "../../src/modules/requests/order-intake.runner";
+import { RequestsService } from "../../src/modules/requests/requests.service";
+import { TranslateContentOrderSchema } from "../../src/modules/requests/request.schemas";
 import { drainQueue } from "../support/queue-drain";
 import { createTestApplication, outboxEvents, resetDatabase } from "../support/test-application";
 
@@ -95,6 +99,7 @@ describe("the orders", () => {
     });
 
     afterEach(async () => {
+        vi.restoreAllMocks();
         await until(async () => (await channel.checkQueue(queue)).messageCount === 0 && (await channel.checkQueue(`${queue}-retry-queue`)).messageCount === 0);
         await new Promise((resolve) => setTimeout(resolve, 500));
     });
@@ -161,5 +166,99 @@ describe("the orders", () => {
 
         expect(await prisma.request.count()).toBe(1);
         expect(dead.messageCount).toBe(0);
+    });
+
+    const intakeJob = async (requestUuid: string, status: ProcessStatus = ProcessStatus.PENDING, attempts = 0): Promise<ProcessQueue> => {
+        const message = order(requestUuid);
+
+        return await app.get(PrismaService).processQueue.create({
+            data: { type: ProcessType.ORDER_INTAKE, status, attempts, priority: 10, dedupeKey: `ORDER_INTAKE|${message.uuid}`, availableAt: new Date(Date.now() - 60_000), details: { orderUuid: message.uuid, name: "translate_content", order: TranslateContentOrderSchema.parse(message) } },
+        });
+    };
+
+    it("fails an order whose text cannot be stored at once, with translation_failed, and keeps the orders that came with it", async () => {
+        const prisma = app.get(PrismaService);
+        const poisoned = randomUUID();
+        const good = randomUUID();
+
+        send("translate_content", order(poisoned, { type: "texts", items: [`Hola${String.fromCharCode(0)}`, "\ud800"] }));
+        send("translate_content", order(good));
+        await applied(async () => (await prisma.request.count()) === 2);
+
+        const failed = await prisma.request.findUniqueOrThrow({ where: { uuid: poisoned } });
+
+        expect(failed).toMatchObject({ status: "FAILED", content: null, failure: { reason_code: "content_invalid", retryable: false } });
+        expect((await prisma.request.findUniqueOrThrow({ where: { uuid: good } })).status).toBe("QUEUED");
+        expect((await outboxEvents(app)).map((event) => [event.name, (event.payload as { failure?: { reason_code: string } }).failure?.reason_code])).toEqual([["translation_failed", "content_invalid"]]);
+    });
+
+    it("applies each order of a batch in a savepoint of its own: one that fails spends an attempt alone and the others are kept", async () => {
+        const prisma = app.get(PrismaService);
+        const requests = app.get(RequestsService);
+        const original = requests.submitOrder.bind(requests);
+        const [first, failing, third] = [randomUUID(), randomUUID(), randomUUID()];
+
+        vi.spyOn(requests, "submitOrder").mockImplementation(async (one, problem) => {
+            const submission = await original(one, problem);
+
+            if (one.request.uuid === failing) throw new Error("example failure after the request was written");
+
+            return submission;
+        });
+
+        const claimed = await intakeJob(first, ProcessStatus.PROCESSING);
+        const other = await intakeJob(failing);
+
+        await intakeJob(third);
+
+        expect(await app.get(OrderIntakeRunner).run(claimed)).toMatchObject({ result: "succeeded" });
+        expect((await prisma.request.findMany({ select: { uuid: true }, orderBy: { uuid: "asc" } })).map((one) => one.uuid)).toEqual([first, third].sort());
+        expect(await prisma.processQueue.findUniqueOrThrow({ where: { id: other.id } })).toMatchObject({ status: "RETRYING", attempts: 1, lastError: "Error: example failure after the request was written" });
+        expect(await prisma.processQueue.count({ where: { type: ProcessType.ORDER_INTAKE, status: "COMPLETED" } })).toBe(1);
+    });
+
+    it("gives up on an order that runs out of attempts inside a batch: its request fails and an alert is raised", async () => {
+        const prisma = app.get(PrismaService);
+        const requests = app.get(RequestsService);
+        const failing = randomUUID();
+
+        vi.spyOn(requests, "submitOrder").mockImplementation(async () => {
+            throw new Error("example failure");
+        });
+
+        const claimed = await intakeJob(randomUUID(), ProcessStatus.PROCESSING);
+        const other = await intakeJob(failing, ProcessStatus.RETRYING, 9);
+
+        await app.get(OrderIntakeRunner).run(claimed);
+
+        const events = await outboxEvents(app);
+
+        expect(await prisma.processQueue.findUniqueOrThrow({ where: { id: other.id } })).toMatchObject({ status: "FAILED", attempts: 10, dedupeKey: null });
+        expect(await prisma.request.findUniqueOrThrow({ where: { uuid: failing } })).toMatchObject({ status: "FAILED", failure: { reason_code: "retries_exhausted", attempts: 10 } });
+        expect(events.map((event) => event.name)).toEqual(["translation_failed", "notification_generated"]);
+        expect(events[1]!.payload).toMatchObject({ notification: { kind: "translation_job_failed", details: { job_type: "ORDER_INTAKE", order: "translate_content", reason_code: "retries_exhausted" } } });
+    });
+
+    it("answers as repeated a request.uuid another transaction is inserting, instead of aborting the batch", async () => {
+        const prisma = app.get(PrismaService);
+        const requestUuid = randomUUID();
+        const claimed = await intakeJob(requestUuid, ProcessStatus.PROCESSING);
+        const neighbour = await intakeJob(randomUUID());
+        const other = new Client({ connectionString: process.env.DATABASE_URL });
+
+        await other.connect();
+        await other.query("BEGIN");
+        await other.query(`INSERT INTO "translation"."request" ("uuid", "source", "owner", "source_language", "kind", "status", "history", "updated_at") VALUES ($1, 'order', 'order', 'es', 'texts', 'QUEUED', '[]', now())`, [requestUuid]);
+
+        const running = app.get(OrderIntakeRunner).run(claimed);
+
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        await other.query("COMMIT");
+        await other.end();
+
+        expect(await running).toMatchObject({ result: "succeeded" });
+        expect(await prisma.processQueue.findUniqueOrThrow({ where: { id: neighbour.id } })).toMatchObject({ status: "COMPLETED" });
+        expect(await prisma.target.count({ where: { requestUuid } })).toBe(0);
+        expect(await prisma.request.count()).toBe(2);
     });
 });

@@ -131,7 +131,25 @@ A worker runs up to `WORKER_CONCURRENCY` blocks at once (8 by default) and up to
 | About as many blocks as there are slots | The engine is fully used and little work is refused |
 | Many more blocks than there are slots | Nothing breaks, but the engine refuses many calls and blocks spend their time waiting and asking again |
 
-The rule is: set `WORKER_CONCURRENCY` so that all the workers together ask for about as many blocks as the engine has slots. With one worker and an engine of 4 slots, `WORKER_CONCURRENCY=4`. With two workers and 8 slots, `WORKER_CONCURRENCY=4` each. The calls of `POST /v1/translate` use the same slots.
+The rule is: leave `WORKER_CONCURRENCY=0` and set `ENGINE_WORKER_REPLICAS` to the number of workers. Each worker then sends the engine at most its slots divided by the workers, and runs twice that many blocks, so that a slot never waits while a block reads or writes the database. The calls of `POST /v1/translate` use the same slots, ahead of every block.
+
+## Sharing the slots between requests
+
+The blocks of one large request could otherwise take every slot while other requests wait. The worker shares the slots: with S slots and N requests that have blocks running or ready to run, each request may have at most `ceil(S / N)` calls in the engine at once, which is twice that many blocks running in the workers. The share counts requests, not target languages: a request into five languages is one piece of work for whoever asked, and counting its languages would give it five times the share of a request into one.
+
+Within that share, blocks are taken in the usual order: a request asked for through the API before the orders of the bus, then `high`, `normal`, `low`, then the oldest. Among requests of the same priority, every request gets its first block before any gets its second, so a request that arrives while a long one runs starts at the next free slot.
+
+| Slots | Requests with blocks | Calls in the engine per request, at most | Blocks running, oldest request first |
+|---|---|---|---|
+| 2 | 1 | 2 | 4 |
+| 2 | 2 | 1 | 2 and 2 |
+| 2 | 3 | 1 | 2, 1 and 1 |
+| 4 | 3 | 2 | 3, 3 and 2 |
+| 8 | 3 | 3 | 6, 5 and 5 |
+
+The workers together run at most twice as many blocks as the engine has slots; when the shares add up to more, every request gets one block before any gets another, and the oldest go first.
+
+A request that has no more blocks leaves its share to the others at once. `WORKER_BLOCKS_PER_REQUEST` replaces the fair share with a fixed number of blocks per request at once; `0`, the default, is the fair share.
 
 ## Limits of one call to the engine
 

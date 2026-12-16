@@ -326,6 +326,12 @@ components:
             request: { uuid: 5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11, reference: course-2026/unit-01 }
             target_language: it
             failure: { reason_code: pair_unsupported, message: No route translates es into it., retryable: false, attempts: 1 }
+        - name: contentInvalid
+          payload:
+            uuid: 7b3c9e15-2d4a-4f68-8a1b-9e0f3c5d7a24
+            fired_at: '2026-12-11T09:21:00.150Z'
+            request: { uuid: 4f8a2c6e-1b3d-4e5f-9a7b-8c0d2e4f6a1b, reference: order-100007 }
+            failure: { reason_code: content_invalid, message: 'The content holds a character that cannot be stored: NUL (U+0000) or half of a surrogate pair.', retryable: false, attempts: 0 }
         - name: tooLarge
           payload:
             uuid: 6264e35b-e764-4dbc-bd1b-386de3e8705a
@@ -342,10 +348,19 @@ components:
         allOf:
           - { $ref: '#/components/schemas/Envelope' }
           - type: object
-            required: [request, status, targets]
+            required: [request, status, partial, targets]
             properties:
               request: { $ref: '#/components/schemas/RequestReference' }
-              status: { type: string, enum: [completed, failed], description: '`completed` when at least one language is done.' }
+              status:
+                type: string
+                enum: [completed, partially_completed, failed]
+                description: >-
+                  `completed` when every language is done, `partially_completed` when some are done
+                  and some failed, `failed` when none is done.
+              partial: { type: boolean, description: 'Whether some languages are done and some failed: `true` exactly when `status` is `partially_completed`.' }
+              failure:
+                $ref: '#/components/schemas/Failure'
+                description: 'With `failed` only: why no language could be translated.'
               targets:
                 type: array
                 items:
@@ -361,8 +376,26 @@ components:
             uuid: 7638f595-8d85-483f-a109-8b2f33fc3652
             fired_at: '2026-12-11T09:00:04.300Z'
             request: { uuid: 5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11, reference: course-2026/unit-01 }
-            status: completed
+            status: partially_completed
+            partial: true
             targets: [{language: en, status: done}, {language: it, status: failed, reason_code: pair_unsupported}]
+        - name: allDone
+          payload:
+            uuid: 2a9e4c71-6b3f-4d58-8e0a-1f7c9b3d5e60
+            fired_at: '2026-12-11T09:00:04.300Z'
+            request: { uuid: 0d0f4a8e-3c55-4a43-9d57-6f6a1b2c3d4e, reference: example-100005 }
+            status: completed
+            partial: false
+            targets: [{language: en, status: done}, {language: fr, status: done}]
+        - name: noneDone
+          payload:
+            uuid: 5d1b8f02-9c4e-4a37-b6d1-3e8f0a2c7b94
+            fired_at: '2026-12-11T09:00:02.100Z'
+            request: { uuid: 8e2f6a10-4b7c-4d93-a5e8-0c1d2b3f4a5e, reference: example-100006 }
+            status: failed
+            partial: false
+            targets: [{language: it, status: failed, reason_code: pair_unsupported}]
+            failure: { reason_code: pair_unsupported, message: 'No target language could be translated: it (pair_unsupported).', retryable: false, attempts: 1 }
     TranslationCanceled:
       name: translation_canceled
       title: Translation canceled
@@ -384,7 +417,11 @@ components:
     NotificationGenerated:
       name: notification_generated
       title: Notification generated
-      summary: A queued job of the service ended in FAILED.
+      summary: A queued job of the service ended in FAILED, or an order to another service was given up on.
+      description: >-
+        `translation_job_failed`: a job ran out of attempts, or out of the time the worker lets it
+        wait; what it belonged to failed with it. `order_undeliverable`: an order to another
+        service that no queue took within `OUTBOX_ORDER_MAX_AGE_MS` was set aside.
       tags: [{$ref: '#/components/tags/event'}]
       traits: [{$ref: '#/components/messageTraits/Signed'}]
       payload:
@@ -403,13 +440,22 @@ components:
               severity: error
               details_version: 1
               details: { job_type: TRANSLATION_BLOCK, request_uuid: 5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11, target_language: en, block: 3, reason_code: engine_unavailable, attempts: 10 }
+        - name: orderUndeliverable
+          payload:
+            uuid: 3e7a1c94-5b2d-4f86-9a0e-6c4b8d2f1a73
+            fired_at: '2026-12-12T09:00:00.000Z'
+            notification:
+              kind: order_undeliverable
+              severity: error
+              details_version: 1
+              details: { message_id: 4c3b2a19-8f7e-4d6c-9b5a-0e1f2a3b4c5d, order_type: another-service.example_order, reason: '[AMQP] Message 4c3b2a19-8f7e-4d6c-9b5a-0e1f2a3b4c5d was returned as unroutable' }
   schemas:
     Envelope:
       type: object
       required: [uuid, fired_at]
       properties:
         uuid: { type: string, format: uuid, description: Identifier of this message. }
-        fired_at: { type: string, format: date-time, description: 'When it happened. ISO-8601 UTC with milliseconds.' }
+        fired_at: { type: string, format: date-time, description: 'When it happened, by the clock of the database: the instant of the transaction that made the change. ISO-8601 UTC with milliseconds. The key to order the events by.' }
     LanguageCode:
       type: string
       description: Language code as the catalogue writes it (ISO 639-1 where it exists), in lower case.
@@ -519,7 +565,14 @@ components:
       type: object
       required: [reason_code, message, retryable, attempts]
       properties:
-        reason_code: { type: string, enum: [pair_unsupported, translation_broken, content_too_large, engine_unavailable, retries_exhausted] }
+        reason_code:
+          type: string
+          description: >-
+            `pair_unsupported`, `translation_broken`, `content_too_large`, `content_invalid`,
+            `model_not_resident`, `engine_unavailable`, `retries_exhausted`, `targets_failed` (every
+            language failed, with different codes), or the code of the engine when it refused a call
+            it says cannot work again (such as `invalid_request`).
+          examples: [pair_unsupported]
         message: { type: string }
         retryable: { type: boolean, description: 'Whether asking again, with a new `request.uuid`, can work.' }
         attempts: { type: integer, minimum: 0 }

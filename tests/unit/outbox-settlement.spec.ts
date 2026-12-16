@@ -5,20 +5,22 @@ import { OutboxSettlement } from "../../src/modules/events/outbox-settlement";
 const NAMESPACE = "translation";
 const NOW = Date.parse("2099-01-01T00:00:00.000Z");
 
-function request(type: string, error: Error): PublishTransitionRequest {
-    const event: EventMessage = { messageId: "6b0f6c3e-2d1a-4f0e-9a51-1f2e3d4c5b6a", type, payload: {} };
+function request(type: string, error: Error, firedAt = new Date(NOW - 1000).toISOString()): PublishTransitionRequest {
+    const event: EventMessage = { messageId: "6b0f6c3e-2d1a-4f0e-9a51-1f2e3d4c5b6a", type, payload: { fired_at: firedAt } };
 
     return { event, fencingToken: "1", serviceId: "service", instanceId: "instance", now: NOW, nextAttemptAt: NOW + 5000, error };
 }
 
-function stores(): { inner: DistributedPublisherEventStore; settled: DistributedPublisherEventStore } {
+function stores(): { inner: DistributedPublisherEventStore; settled: DistributedPublisherEventStore; abandon: ReturnType<typeof vi.fn> } {
     const inner = {
         completePublishedEvent: vi.fn(async () => true),
         releasePublishEvent: vi.fn(async () => true),
         claimPendingEvents: vi.fn(async () => []),
     } as unknown as DistributedPublisherEventStore;
 
-    return { inner, settled: OutboxSettlement.over(inner, { namespace: NAMESPACE, orderRetryMs: 60_000 }) };
+    const abandon = vi.fn(async () => true);
+
+    return { inner, abandon, settled: OutboxSettlement.over(inner, { namespace: NAMESPACE, orderRetryMs: 60_000, orderMaxAgeMs: 3_600_000, abandon }) };
 }
 
 /**
@@ -58,6 +60,22 @@ describe("how the outbox settles what the broker returns", () => {
 
         expect(inner.completePublishedEvent).not.toHaveBeenCalled();
         expect(inner.releasePublishEvent).toHaveBeenCalledWith(expect.objectContaining({ nextAttemptAt: NOW + 60_000 }));
+    });
+
+    it("gives up on an order no queue takes once it is past its maximum age, instead of trying it for ever", async () => {
+        const { inner, settled, abandon } = stores();
+        const old = request("another-service.some_order", unroutable(), new Date(NOW - 3_600_000).toISOString());
+
+        await settled.releasePublishEvent(old);
+
+        expect(abandon).toHaveBeenCalledWith(old);
+        expect(inner.releasePublishEvent).not.toHaveBeenCalled();
+        expect(inner.completePublishedEvent).not.toHaveBeenCalled();
+    });
+
+    it("matches the sentence of the library whole, not any message that mentions it", () => {
+        expect(OutboxSettlement.isUnroutable(unroutable())).toBe(true);
+        expect(OutboxSettlement.isUnroutable(new Error("upstream said: message was returned as unroutable by a proxy"))).toBe(false);
     });
 
     it("leaves every other failure as the library reports it", async () => {

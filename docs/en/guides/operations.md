@@ -120,7 +120,8 @@ The content of a request is not on this list: it is deleted when the request end
 | Watch | Healthy | Look closer when |
 |---|---|---|
 | `notification_generated` events | None | Any arrives: a job ran out of attempts |
-| `retrying` blocks in the queue | Zero or few | They grow: the engine fails or does not answer. Each failed call spends an attempt, and a block that spends all of them fails its language with `engine_unavailable` |
+| `retrying` blocks in the queue | Zero or few | They grow: the engine fails, or answers short or broken. Each such call spends an attempt, and a block that spends all of them fails its language |
+| Requests with `waiting_for: engine_unavailable` | None | Any stays: the engine does not answer, hangs past `ENGINE_TIMEOUT_MS` or refuses the token. Its blocks wait without spending attempts, up to the ceiling of the worker |
 | `oldest_pending_seconds` of `TRANSLATION_BLOCK` | Seconds to a few minutes | It keeps growing: the engine cannot keep up. Add cores to the engine, or check `WORKER_CONCURRENCY` against its slots |
 | `failed` of `engine_calls` | A small share of `total` | Most calls fail: the engine is full most of the time, or does not answer |
 | `translation_engine_refused_full_total` | Grows slowly | Grows as fast as the calls: the workers ask for many more blocks than there are slots |
@@ -133,6 +134,8 @@ The content of a request is not on this list: it is deleted when the request end
 - Send every `notification_generated` to whoever runs the service. Its `details` name the job, the request, the language, the block, the reason and the attempts.
 - Alert when the API is not ready for more than a few minutes.
 - Alert when `retrying` blocks stay above zero for several minutes: the engine is failing. With the default 10 attempts, the waits between the attempts of a block (up to 2, 4, 8 … 512 seconds) add up to about 8.5 minutes on average and at most about 17 minutes before its language fails with `engine_unavailable`.
+- Alert when requests stay with `waiting_for: engine_unavailable` for several minutes: the engine cannot be used, and nothing moves until it can.
+- A `notification_generated` of kind `order_undeliverable` means an order to another service was set aside after `OUTBOX_ORDER_MAX_AGE_MS` without a queue to take it; it stays in the outbox as `ABANDONED` until `RETENTION_MESSAGE_DAYS`.
 - Alert when the queue `ORDER_DEAD_LETTER_QUEUE` (`<ORDER_QUEUE>.dead` by default) of RabbitMQ is not empty.
 
 ## Audit

@@ -8,8 +8,9 @@ const PLACEHOLDER_ORIGIN = "http://service.invalid";
 /**
  * Writes the pages of a list in HAL, as `@didactika/prisma-autoread` does:
  * `data`, `pagination` and `_links`. By page, the links are `self`, `first`,
- * `last`, `prev` and `next`; by cursor, `self` and `next`, which disappears
- * on the last page. Links are absolute, under `PUBLIC_BASE_URL`, and keep the
+ * `last`, `prev` and `next`, and the summary counts the whole list; by
+ * cursor, `self` and `next`, which disappears on the last page, and nothing
+ * is counted. Links are absolute, under `PUBLIC_BASE_URL`, and keep the
  * filters of the request.
  */
 @Injectable()
@@ -28,18 +29,19 @@ export class HalPages {
      * @returns The page.
      */
     public page<T>(slice: PageSlice<T>, url: string): HalPage<T> {
-        const { data, total, page, limit, cursorMode, nextCursor } = slice;
-        const totalPages = Math.ceil(total / limit) || 0;
+        const { data, page, limit, cursorMode, nextCursor } = slice;
         const link = (params: Record<string, string>): HalLink => ({ href: this.href(url, params) });
 
         if (cursorMode) {
             return {
                 data,
-                pagination: { page, limit, total, totalPages, hasNext: nextCursor !== null, hasPrev: false, ...(nextCursor !== null ? { nextCursor } : {}) },
+                pagination: { page, limit, hasNext: nextCursor !== null, hasPrev: false, ...(nextCursor !== null ? { nextCursor } : {}) },
                 _links: { self: { href: `${this.base}${url}` }, ...(nextCursor !== null ? { next: link({ cursor: nextCursor, limit: String(limit) }) } : {}) },
             };
         }
 
+        const total = slice.total ?? 0;
+        const totalPages = Math.ceil(total / limit) || 0;
         const at = (number: number): HalLink => link({ page: String(number), limit: String(limit) });
 
         return {

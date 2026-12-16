@@ -1,11 +1,16 @@
+import PieceBuilder from "./piece-builder";
 import type { DocumentFormat } from "../../types/translation/translation.types";
 import type { ParsedDocument } from "../../types/content/document-codec.types";
-
-const LETTER = /\p{L}/u;
 
 const HTML_ENTITIES: Readonly<Record<string, string>> = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " " };
 
 const HTML_LITERAL_ELEMENTS = new Set(["script", "style", "pre", "code", "textarea", "svg", "math"]);
+
+/** What a numeric entity that names no character, or names one a database cannot hold, becomes. */
+const REPLACEMENT_CHARACTER = "\uFFFD";
+
+/** The largest code point of Unicode. */
+const MAX_CODE_POINT = 0x10ffff;
 
 /**
  * Takes a document apart into the text to translate and everything else, and
@@ -18,7 +23,10 @@ const HTML_LITERAL_ELEMENTS = new Set(["script", "style", "pre", "code", "textar
  *   indented code blocks and horizontal rules are kept whole; the rest is translated.
  * - `html`: tags, comments and the content of `script`, `style`, `pre`, `code`,
  *   `textarea`, `svg` and `math` are kept; every text node is translated, its
- *   entities decoded before and the text escaped after.
+ *   entities decoded before and the text escaped after. A numeric entity that
+ *   names no character (past U+10FFFF, a surrogate) or names NUL becomes U+FFFD,
+ *   as HTML parsers do, so that no document makes the parse throw or the text
+ *   impossible to store.
  *
  * A piece of text without any letter (numbers, punctuation) is kept, not translated.
  */
@@ -168,68 +176,28 @@ export default class DocumentCodec {
 
     private static decodeHtml(text: string): string {
         return text.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (whole, entity: string) => {
-            if (entity.startsWith("#x")) return String.fromCodePoint(Number.parseInt(entity.slice(2), 16));
-            if (entity.startsWith("#")) return String.fromCodePoint(Number.parseInt(entity.slice(1), 10));
+            if (entity.startsWith("#x")) return DocumentCodec.character(Number.parseInt(entity.slice(2), 16));
+            if (entity.startsWith("#")) return DocumentCodec.character(Number.parseInt(entity.slice(1), 10));
 
             return HTML_ENTITIES[entity] ?? whole;
         });
     }
 
+    /**
+     * The character a numeric entity names, or U+FFFD when it names none a text can hold.
+     *
+     * @param codePoint - The number of the entity.
+     * @returns The character.
+     */
+    private static character(codePoint: number): string {
+        const surrogate = codePoint >= 0xd800 && codePoint <= 0xdfff;
+
+        if (!Number.isSafeInteger(codePoint) || codePoint <= 0 || codePoint > MAX_CODE_POINT || surrogate) return REPLACEMENT_CHARACTER;
+
+        return String.fromCodePoint(codePoint);
+    }
+
     private static escapeHtml(text: string): string {
         return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    }
-}
-
-/** Collects literal pieces and slots, keeping the spaces around a slot as literals. */
-class PieceBuilder {
-    private readonly pieces: (string | number)[] = [];
-
-    private readonly slots: string[] = [];
-
-    /**
-     * Adds a piece kept as it is.
-     *
-     * @param text - The piece.
-     */
-    public literal(text: string): void {
-        if (text.length === 0) return;
-
-        const last = this.pieces.length - 1;
-
-        if (typeof this.pieces[last] === "string") this.pieces[last] += text;
-        else this.pieces.push(text);
-    }
-
-    /**
-     * Adds a piece of text: a slot when it has a letter, a literal otherwise.
-     *
-     * @param text - The text to translate, decoded.
-     * @param original - The piece as written, kept when it is not translated.
-     */
-    public text(text: string, original: string = text): void {
-        if (!LETTER.test(text)) {
-            this.literal(original);
-
-            return;
-        }
-
-        const leading = /^\s*/.exec(text)![0];
-        const trailing = /\s*$/.exec(text)![0];
-        const originalLeading = /^\s*/.exec(original)![0];
-        const originalTrailing = /\s*$/.exec(original)![0];
-
-        this.literal(originalLeading);
-        this.pieces.push(this.slots.length);
-        this.slots.push(text.slice(leading.length, text.length - trailing.length).replace(/\s+/g, " "));
-        this.literal(originalTrailing);
-    }
-
-    /**
-     * The document taken apart.
-     *
-     * @returns Its pieces and slots.
-     */
-    public build(): ParsedDocument {
-        return { pieces: this.pieces, slots: this.slots };
     }
 }

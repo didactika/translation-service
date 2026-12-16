@@ -26,14 +26,14 @@ describe("HAL pages", () => {
         expect(hal.page({ ...slice, data: [], total: 0, page: 1 }, "/v1/items")).toMatchObject({ pagination: { total: 0, totalPages: 0, hasNext: false, hasPrev: false }, _links: { last: { href: "https://api.example.org/service/v1/items?page=1&limit=2" } } });
     });
 
-    it("writes a page by cursor with the next cursor and only self and next", () => {
-        const page = hal.page({ ...slice, page: 1, cursorMode: true, nextCursor: "eyJ1dWlkIjoiMSJ9" }, "/v1/items?cursor=eyJ1dWlkIjoiMCJ9&limit=2");
+    it("writes a page by cursor with the next cursor and only self and next, and counts nothing", () => {
+        const page = hal.page({ ...slice, total: null, page: 1, cursorMode: true, nextCursor: "eyJ1dWlkIjoiMSJ9" }, "/v1/items?cursor=eyJ1dWlkIjoiMCJ9&limit=2");
 
-        expect(page.pagination).toEqual({ page: 1, limit: 2, total: 5, totalPages: 3, hasNext: true, hasPrev: false, nextCursor: "eyJ1dWlkIjoiMSJ9" });
+        expect(page.pagination).toEqual({ page: 1, limit: 2, hasNext: true, hasPrev: false, nextCursor: "eyJ1dWlkIjoiMSJ9" });
         expect(page._links).toEqual({
             self: { href: "https://api.example.org/service/v1/items?cursor=eyJ1dWlkIjoiMCJ9&limit=2" },
             next: { href: "https://api.example.org/service/v1/items?cursor=eyJ1dWlkIjoiMSJ9&limit=2" },
         });
-        expect(hal.page({ ...slice, cursorMode: true, nextCursor: null }, "/v1/items?cursor=x")).toMatchObject({ pagination: { hasNext: false }, _links: { self: { href: "https://api.example.org/service/v1/items?cursor=x" } } });
+        expect(hal.page({ ...slice, total: null, cursorMode: true, nextCursor: null }, "/v1/items?cursor=x")).toMatchObject({ pagination: { hasNext: false }, _links: { self: { href: "https://api.example.org/service/v1/items?cursor=x" } } });
     });
 });

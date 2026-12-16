@@ -15,5 +15,7 @@ export const EngineEnvironmentSchema: EnvironmentSection = {
         ENGINE_BUSY_RETRY_MS: EnvironmentValues.integer(2000, 100),
         ENGINE_CAPACITY_REFRESH_MS: EnvironmentValues.integer(60_000, 1000),
         ENGINE_UNAVAILABLE_GRACE_MS: EnvironmentValues.integer(300_000, 0),
+        ENGINE_URGENT_WAIT_MS: EnvironmentValues.integer(5000, 0, 600_000),
+        ENGINE_NOT_RESIDENT_LIMIT: EnvironmentValues.integer(30, 1, 10_000),
     },
 };

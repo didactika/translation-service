@@ -41,9 +41,12 @@ A problem never carries a stack trace or internal data.
 | 405 | `method_not_allowed` | The route does not take that method | No | Correct the method |
 | 409 | `request_uuid_taken` | Another requester already used this `request.uuid` | No | Use another uuid |
 | 409 | `result_not_ready` | The target language is not `done`; `detail` says its status | Yes, later | Wait until the language is `done`, or read its failure |
-| 410 | `result_expired` | The result was deleted: past `RESULT_RETENTION_HOURS`, or after a cancellation | No | Ask for the translation again |
+| 410 | `result_expired` | The result passed `RESULT_RETENTION_HOURS` and was deleted | No | Ask for the translation again |
+| 410 | `result_canceled` | The translation was canceled before it ended; its results were deleted | No | Ask for the translation again if you still need it |
+| 410 | `result_failed` | This language failed; it has no result and will have none. Its `failure` says why | No | Read the failure of the language |
 | 413 | `payload_too_large` | The body is larger than `BODY_LIMIT_BYTES` | No | Split the content |
 | 415 | `unsupported_media_type` | The body is not sent as JSON | No | Send `content-type: application/json` |
+| 422 | `content_invalid` | The content, or `request.reference`, holds a character that cannot be stored (NUL, U+0000, or half of a surrogate pair), or cannot be taken apart | No | Remove those characters |
 | 422 | `content_too_large` | Over `MAX_TARGETS`, `MAX_UNITS`, `MAX_CHARACTERS` or `UNIT_MAX_CHARACTERS`, or, for `POST /v1/translate`, over `IMMEDIATE_MAX_TEXTS` or `IMMEDIATE_MAX_CHARACTERS` | No | Split the content, or use `POST /v1/translations` |
 | 422 | `format_unsupported` | The `format` asked for does not fit the kind of content | No | Use `json` or `text` |
 | 422 | `pair_unsupported` | `POST /v1/translate`: no route for the pair | No | Check `GET /v1/languages` |
@@ -70,11 +73,15 @@ It appears in `GET /v1/translations/{uuid}`, in `targets[].failure` for a langua
 |---|---|---|---|---|
 | `pair_unsupported` | A language | No route translates the main language into this language | No | Choose a model that covers the pair; see [Choose a model](page:guides/choose-a-model) |
 | `translation_broken` | A language | Three translations in a row, or all the translations of a block, came out broken, even after a second try | No | Check the text: noise, repetitions or text that is not language |
-| `content_too_large` | The request, through an order | The content of an order is over the limits. Through the API the same case is refused with `422` | No | Split the content |
-| `engine_unavailable` | A language, or the request | The job ran out of attempts (`WORKER_MAX_ATTEMPTS`, 10 by default), and at least one of them failed because of the engine: no answer, a timeout, an error of the engine or a refused call | Yes | Ask again once the engine works |
-| `retries_exhausted` | A language, or the request | The job ran out of attempts for other reasons, such as errors of the database | Yes | Ask again; tell whoever runs the service |
+| `content_too_large` | The request, through an order; or a language | The content of an order is over the limits (through the API the same case is refused with `422`); or the translation of a language does not fit in events of `EVENT_MAX_BYTES` | No | Split the content |
+| `content_invalid` | The request, through an order | The content of an order holds a character that cannot be stored (NUL or half of a surrogate pair). Through the API the same case is refused with `422` | No | Remove those characters |
+| `model_not_resident` | A language | The engine answered `ENGINE_NOT_RESIDENT_LIMIT` times in a row that the model of the route is not loaded | No | Tell whoever runs the service: the routes name a model the engine does not load |
+| Another code of the engine, such as `invalid_request` | A language | The engine refused the call and said asking again cannot work | No | Tell whoever runs the service |
+| `engine_unavailable` | A language, or the request | The job ran out of attempts (`WORKER_MAX_ATTEMPTS`, 10 by default) after errors of the engine, or waited for an engine that does not answer longer than the worker allows | Yes | Ask again once the engine works |
+| `retries_exhausted` | A language, the request, or an order | The job ran out of attempts for other reasons, such as errors of the database | Yes | Ask again; tell whoever runs the service |
+| `targets_failed` | The request | Every language failed, with different codes; each language carries its own | Depends | Read the failure of each language |
 
-A language fails alone: the others go on, and the request completes if at least one is done. The whole request fails when its plan runs out of attempts, when an order is over the limits, or when every language has failed.
+A language fails alone: the others go on. The request ends `completed` when every language is done, `partially_completed` when some are done and some failed, and `failed`, with a `failure`, when none is done. The whole request also fails when its plan runs out of attempts, or when an order is over the limits or cannot be stored.
 
 In `translation_request_completed`, each failed language carries its `reason_code`.
 
@@ -87,10 +94,14 @@ These codes travel between the control plane and the engine and do not reach a r
 | 429 | `engine_full` | Every slot is busy; `Retry-After: 2` | The block waits and comes back without spending an attempt; `POST /v1/translate` answers `503 engine_busy` |
 | 422 | `pair_unsupported` | No route for the pair | The language fails |
 | 422 | `translation_broken` | The translation came out broken | The language fails |
-| 400 | `invalid_request` | The call is malformed, or over `ENGINE_MAX_ITEMS` or `ENGINE_MAX_ITEM_CHARS` | Tried again |
-| 401 | `unauthorized` | The token does not match | Tried again |
-| 404 | `not_found` | No such route of `engine/v1` | Tried again |
+| 409 | `model_not_resident` | The model of the route is being loaded | The block waits without spending an attempt; after `ENGINE_NOT_RESIDENT_LIMIT` answers in a row the language fails |
+| 400 | `invalid_request` | The call is malformed, or over `ENGINE_MAX_ITEMS` or `ENGINE_MAX_ITEM_CHARS` (`retryable: false`) | The language fails at once with this code |
+| 4xx | Any other code with `retryable: false` | The engine refused the call and says asking again cannot work | The language fails at once with this code |
+| 4xx | Any other code with `retryable: true` | The engine refused the call and says it may work later | Tried again |
+| 401, 403, 404 | `unauthorized`, `not_found`… | The token does not match, or no such route of `engine/v1`: the engine cannot be used as configured | Waited for |
 | 500 | `engine_error` | The engine failed while translating | Tried again |
-| None | `engine_unavailable` | No answer, a closed connection or a call longer than `ENGINE_TIMEOUT_MS` | Tried again |
+| 502, 503, 504, none | `engine_unavailable` | No answer, a closed connection, a gateway error, or a call longer than `ENGINE_TIMEOUT_MS` from the moment it is sent to the end of its answer | Waited for |
 
-"Tried again" means that the attempt is spent and the job comes back after a random wait: up to 2 seconds after the first attempt, up to 4 after the second, up to 8 after the third, doubling each time, at most 15 minutes. The attempt that reaches `WORKER_MAX_ATTEMPTS` (10 by default) ends the job: its language, or its request for a plan, fails with `engine_unavailable`, and `notification_generated` is published. With the default, a job survives an engine that is away for about 8.5 minutes on average and at most about 17 minutes. See [How it works](page:concepts/how-it-works).
+"Tried again" means that the attempt is spent and the job comes back after a random wait: up to 2 seconds after the first attempt, up to 4 after the second, up to 8 after the third, doubling each time, at most 15 minutes. The attempt that reaches `WORKER_MAX_ATTEMPTS` (10 by default) ends the job: its language, or its request for a plan, fails with `engine_unavailable`, and `notification_generated` is published.
+
+"Waited for" means that no attempt is spent: the job asks again every 5 seconds during `ENGINE_UNAVAILABLE_GRACE_MS` from its own first unanswered call, then every 30 seconds, and the request says `waiting_for: engine_unavailable`. How long a job waits in all is the ceiling of the worker; past it, its language, or its request for a plan, fails with `engine_unavailable`. See [How it works](page:concepts/how-it-works).

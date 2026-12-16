@@ -3,8 +3,10 @@
  *
  * - `busy`: the engine is full or is loading the model; the job waits without
  *   spending an attempt.
- * - `rejected`: the pair has no route or the text cannot be translated; the
- *   target fails with the engine's code.
- * - `unavailable`: the engine failed or did not answer; the job is tried again.
+ * - `rejected`: the engine refused the call; the target fails with the code of
+ *   the engine when asking again cannot help (`retryable: false`), and the job
+ *   is tried again otherwise.
+ * - `unavailable`: the engine failed, or cannot be used now (`outage`); the job
+ *   is tried again, or waits for the engine without spending an attempt.
  */
 export type EngineErrorKind = "busy" | "rejected" | "unavailable";

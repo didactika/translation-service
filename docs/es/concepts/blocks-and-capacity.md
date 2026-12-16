@@ -131,7 +131,25 @@ Un worker ejecuta hasta `WORKER_CONCURRENCY` bloques a la vez (8 por defecto) y 
 | Aproximadamente tantos bloques como ranuras hay | El motor se usa por completo y se rechaza poco trabajo |
 | Muchos más bloques que ranuras hay | No se rompe nada, pero el motor rechaza muchas llamadas y los bloques pasan el tiempo esperando y volviendo a pedir |
 
-La regla es: ajuste `WORKER_CONCURRENCY` de modo que todos los workers juntos pidan aproximadamente tantos bloques como ranuras tiene el motor. Con un worker y un motor de 4 ranuras, `WORKER_CONCURRENCY=4`. Con dos workers y 8 ranuras, `WORKER_CONCURRENCY=4` en cada uno. Las llamadas de `POST /v1/translate` usan las mismas ranuras.
+La regla es: deje `WORKER_CONCURRENCY=0` y fije `ENGINE_WORKER_REPLICAS` en el número de workers. Así cada worker envía al motor como mucho sus ranuras divididas entre los workers, y ejecuta el doble de bloques, para que una ranura nunca espere mientras un bloque lee o escribe en la base de datos. Las llamadas de `POST /v1/translate` usan las mismas ranuras, por delante de cualquier bloque.
+
+## Reparto de las ranuras entre solicitudes
+
+Si no, los bloques de una solicitud grande podrían ocupar todas las ranuras mientras otras solicitudes esperan. El worker reparte las ranuras: con S ranuras y N solicitudes que tienen bloques en marcha o listos para empezar, cada solicitud puede tener a la vez como mucho `ceil(S / N)` llamadas en el motor, es decir, el doble de bloques en marcha en los workers. El reparto cuenta solicitudes, no idiomas de destino: una solicitud a cinco idiomas es un solo trabajo para quien la pidió, y contar sus idiomas le daría cinco veces la parte de una solicitud a un idioma.
+
+Dentro de esa parte, los bloques se toman en el orden de siempre: una solicitud pedida a través de la API antes que las órdenes del bus, después `high`, `normal`, `low`, y después la más antigua. Entre solicitudes de la misma prioridad, cada solicitud recibe su primer bloque antes de que ninguna reciba el segundo, así que una solicitud que llega mientras se ejecuta una larga empieza en la siguiente ranura libre.
+
+| Ranuras | Solicitudes con bloques | Llamadas en el motor por solicitud, como mucho | Bloques en marcha, primero la solicitud más antigua |
+|---|---|---|---|
+| 2 | 1 | 2 | 4 |
+| 2 | 2 | 1 | 2 y 2 |
+| 2 | 3 | 1 | 2, 1 y 1 |
+| 4 | 3 | 2 | 3, 3 y 2 |
+| 8 | 3 | 3 | 6, 5 y 5 |
+
+Entre todos, los workers ejecutan como mucho el doble de bloques que ranuras tiene el motor; cuando las partes suman más, cada solicitud recibe un bloque antes de que ninguna reciba otro, y las más antiguas van primero.
+
+Una solicitud que ya no tiene bloques deja su parte a las demás de inmediato. `WORKER_BLOCKS_PER_REQUEST` sustituye el reparto por un número fijo de bloques por solicitud a la vez; `0`, el valor predeterminado, es el reparto.
 
 ## Límites de una llamada al motor
 

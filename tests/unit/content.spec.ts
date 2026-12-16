@@ -7,6 +7,8 @@ import DocumentCodec from "../../src/modules/content/document-codec";
 import { EngineError } from "../../src/modules/engine/engine.error";
 import { TranslateContentOrderSchema, TranslationBodySchema } from "../../src/modules/requests/request.schemas";
 import EngineOutcomes from "../../src/modules/translation/engine-outcomes";
+import { BlockRunner } from "../../src/modules/translation/block.runner";
+import StorableTextUtils from "../../src/shared/utils/storable-text.utils";
 import type { DocumentFormat, Unit } from "../../src/types/translation/translation.types";
 
 const roundTrip = (format: DocumentFormat, text: string, translate: (slot: string) => string = (slot) => slot.toUpperCase()) => {
@@ -47,8 +49,36 @@ describe("documents", () => {
         expect(rendered).toBe("<h1>TOM &amp; JERRY</h1>\n<p>FAST <b>AND</b> SAFE.</p><code>keep me</code><script>let s = 'x';</script>");
     });
 
+    it("decodes a numeric entity that names no character, or names NUL, as U+FFFD instead of throwing", () => {
+        const { parsed } = roundTrip("html", "<p>a&#x110000;b &#0; c&#xD800;d &#99999999999999999999; e&#233;</p>");
+
+        expect(parsed.slots).toEqual(["a\uFFFDb \uFFFD c\uFFFDd \uFFFD e\u00e9"]);
+        expect(StorableTextUtils.isStorable(parsed.slots)).toBe(true);
+    });
+
+    it("takes apart a line with long runs of spaces in linear time", () => {
+        const text = `Hola${" ".repeat(100_000)}x${" ".repeat(100_000)}!`;
+        const started = Date.now();
+        const { parsed, rendered } = roundTrip("plain", text, (slot) => slot);
+
+        expect(Date.now() - started).toBeLessThan(1000);
+        expect(parsed.slots).toEqual(["Hola x !"]);
+        expect(rendered).toBe("Hola x !");
+    });
+
     it("keeps pieces without letters as they are", () => {
         expect(DocumentCodec.parse("plain", "2026\n---\nOne").slots).toEqual(["One"]);
+    });
+});
+
+describe("storable text", () => {
+    it("finds and replaces NUL and lone halves of surrogate pairs, in strings and keys, and leaves whole pairs", () => {
+        const bad = { items: [{ text: `a${String.fromCharCode(0)}b` }, "\ud800x"], ["k\udc00"]: 1 };
+
+        expect(StorableTextUtils.isStorable({ items: ["Hola", "😀"] })).toBe(true);
+        expect(StorableTextUtils.isStorable(bad)).toBe(false);
+        expect(StorableTextUtils.sanitize(bad)).toEqual({ items: [{ text: "a\uFFFDb" }, "\uFFFDx"], ["k\uFFFD"]: 1 });
+        expect(StorableTextUtils.isStorable(StorableTextUtils.sanitize(bad))).toBe(true);
     });
 });
 
@@ -145,13 +175,54 @@ describe("the bodies", () => {
 });
 
 describe("the errors of the engine", () => {
-    const job = { id: 7, attempts: 0, details: { requestUuid: "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11" } } as unknown as ProcessQueue;
+    const job = (details: Record<string, unknown> = {}) => ({ id: 7, attempts: 0, details: { requestUuid: "5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11", language: "en", index: 0, ...details } }) as unknown as ProcessQueue;
+    const policy = { outageGraceMs: 60_000, notResidentLimit: 3 };
+    const NOW = Date.parse("2026-12-16T10:00:00.000Z");
+    const outage = new EngineError("unavailable", "engine_unavailable", "connect ECONNREFUSED", true, 5000, true);
 
     it("waits without an attempt when the engine is full, tries again when it failed, fails on a pair without route", () => {
-        expect(EngineOutcomes.judge(job, new EngineError("busy", "engine_full", "Every slot is busy", true, 2000))).toMatchObject({ action: "wait", outcome: { result: "notYet", retryAfterMs: 2000 } });
-        expect(EngineOutcomes.judge(job, new EngineError("unavailable", "engine_error", "The engine failed", true))).toMatchObject({ action: "retry", outcome: { newDetails: { failureCode: "engine_unavailable" } } });
-        expect(EngineOutcomes.judge(job, new Error("connect ECONNREFUSED"))).toMatchObject({ action: "retry" });
-        expect(EngineOutcomes.judge(job, new EngineError("rejected", "pair_unsupported", "No route", false))).toEqual({ action: "fail", code: "pair_unsupported", message: "No route", retryable: false });
-        expect(EngineOutcomes.judge(job, new EngineError("rejected", "invalid_request", "Bad", false))).toMatchObject({ action: "retry" });
+        expect(EngineOutcomes.judge(job(), new EngineError("busy", "engine_full", "Every slot is busy", true, 2000), policy, NOW)).toMatchObject({ action: "wait", waitingFor: "engine_capacity", outcome: { result: "notYet", retryAfterMs: 2000, newDetails: { waitReason: "engine_full" } } });
+        expect(EngineOutcomes.judge(job(), new EngineError("unavailable", "engine_error", "The engine failed", true), policy, NOW)).toMatchObject({ action: "retry", outcome: { newDetails: { failureCode: "engine_unavailable" } } });
+        expect(EngineOutcomes.judge(job(), new EngineError("rejected", "pair_unsupported", "No route", false), policy, NOW)).toEqual({ action: "fail", code: "pair_unsupported", message: "No route", retryable: false });
+    });
+
+    it("fails the target at once when the engine refuses a call it says cannot work again, whatever its code", () => {
+        expect(EngineOutcomes.judge(job(), new EngineError("rejected", "invalid_request", "items must be 1 to 512 valid texts", false), policy, NOW)).toEqual({ action: "fail", code: "invalid_request", message: "items must be 1 to 512 valid texts", retryable: false });
+        expect(EngineOutcomes.judge(job(), new EngineError("rejected", "example_refusal", "Try later", true), policy, NOW)).toMatchObject({ action: "retry" });
+    });
+
+    it("waits for an engine that does not answer or hangs, without spending attempts, faster during the grace of the job itself", () => {
+        const first = EngineOutcomes.judge(job(), outage, policy, NOW);
+        const inGrace = EngineOutcomes.judge(job({ outageSince: NOW - 30_000 }), new EngineError("unavailable", "engine_unavailable", "The engine did not answer within 1000 ms", true, 5000, true), policy, NOW);
+        const pastGrace = EngineOutcomes.judge(job({ outageSince: NOW - 120_000 }), outage, policy, NOW);
+
+        expect(first).toMatchObject({ action: "wait", waitingFor: "engine_unavailable", outcome: { result: "notYet", retryAfterMs: 5000, newDetails: { outageSince: NOW, waitReason: "engine_unavailable" } } });
+        expect(inGrace).toMatchObject({ action: "wait", outcome: { retryAfterMs: 5000, newDetails: { outageSince: NOW - 30_000 } } });
+        expect(pastGrace).toMatchObject({ action: "wait", outcome: { result: "notYet", retryAfterMs: 30_000 } });
+        expect(EngineOutcomes.judge(job({ outageSince: NOW - 120_000 }), new EngineError("busy", "engine_full", "Every slot is busy", true, 2000), policy, NOW)).not.toMatchObject({ outcome: { newDetails: { outageSince: expect.anything() } } });
+    });
+
+    it("keeps waiting for a model the engine loads, and fails the target once it says so too many times in a row", () => {
+        const notResident = new EngineError("busy", "model_not_resident", "The model is loading", true, 2000);
+        const once = EngineOutcomes.judge(job(), notResident, policy, NOW);
+        const twice = EngineOutcomes.judge(job({ notResidentAnswers: 1 }), notResident, policy, NOW);
+        const reset = EngineOutcomes.judge(job({ notResidentAnswers: 2 }), new EngineError("busy", "engine_full", "Every slot is busy", true, 2000), policy, NOW);
+
+        expect(once).toMatchObject({ action: "wait", outcome: { newDetails: { notResidentAnswers: 1, waitReason: "model_not_resident" } } });
+        expect(twice).toMatchObject({ action: "wait", outcome: { newDetails: { notResidentAnswers: 2 } } });
+        expect(EngineOutcomes.judge(job({ notResidentAnswers: 2 }), notResident, policy, NOW)).toMatchObject({ action: "fail", code: "model_not_resident", retryable: false });
+        expect((reset as unknown as { outcome: { newDetails: Record<string, unknown> } }).outcome.newDetails).not.toHaveProperty("notResidentAnswers");
+    });
+});
+
+describe("the answers of the engine", () => {
+    const texts = [{ text: "Hola" }, { text: "Adiós" }];
+
+    it("keeps an answer only with one translation per item and none broken", () => {
+        expect(BlockRunner.problemOf(texts, { items: ["Hello", "Goodbye"], route: { model: "m", score: null }, broken: 0 }, false)).toBeNull();
+        expect(BlockRunner.problemOf(texts, { items: ["Hello"], route: { model: "m", score: null }, broken: 0 }, false)).toMatch(/1 translations for 2 items/);
+        expect(BlockRunner.problemOf(texts, { items: ["Hello", ""], route: { model: "m", score: null }, broken: 1 }, false)).toMatch(/broken/);
+        expect(BlockRunner.problemOf(texts, { items: ["Hello", " "], route: { model: "m", score: null }, broken: 0 }, false)).toMatch(/blank translation/);
+        expect(BlockRunner.problemOf([{ start_ms: 0, end_ms: 900, text: "Hola," }, { start_ms: 1000, end_ms: 1900, text: "amigos." }], { items: ["Hello, friends.", ""], route: { model: "m", score: null }, broken: 0 }, true)).toBeNull();
     });
 });

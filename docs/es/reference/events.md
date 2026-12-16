@@ -11,7 +11,7 @@ El servicio acepta dos órdenes y publica seis eventos en el exchange de tipo to
 | Tema | Regla |
 |---|---|
 | Clave de enrutamiento | `<EVENT_NAMESPACE>.<name>`, `translation.<name>` por defecto. La propiedad AMQP `type` contiene el mismo valor |
-| Sobre | Todo mensaje empieza con `uuid`, el identificador del mensaje, y `fired_at`, cuándo ocurrió, en ISO 8601 UTC con milisegundos |
+| Sobre | Todo mensaje empieza con `uuid`, el identificador del mensaje, y `fired_at`, cuándo ocurrió, según el reloj de la base de datos (el instante de la transacción que hizo el cambio), en ISO 8601 UTC con milisegundos; es la clave para ordenar los eventos |
 | Nombres | Campos en snake_case; todo identificador que es un uuid se llama `uuid` |
 | La solicitud | Las órdenes llevan `request` con `uuid`, `reference` y `priority`. Los eventos llevan `request` con `uuid` y, cuando la había, `reference`, y nada más de la solicitud |
 | Tamaño | Ningún mensaje supera `EVENT_MAX_BYTES` (1 MiB por defecto) como JSON en UTF-8 |
@@ -171,7 +171,7 @@ Se envía cuando falla un idioma de destino, con `target_language`, o cuando fal
 | Campo | Significado |
 |---|---|
 | `target_language` | El idioma que ha fallado; ausente cuando ha fallado la solicitud entera |
-| `failure.reason_code` | `pair_unsupported`, `translation_broken`, `content_too_large`, `engine_unavailable` o `retries_exhausted`; véase [Errores](page:reference/errors) |
+| `failure.reason_code` | `pair_unsupported`, `translation_broken`, `content_too_large`, `content_invalid`, `model_not_resident`, `engine_unavailable`, `retries_exhausted`, o el código del motor cuando rechazó una llamada que dice que no puede volver a funcionar; véase [Errores](page:reference/errors) |
 | `failure.message` | Lo que ha ocurrido, en palabras |
 | `failure.retryable` | Si volver a pedirla, con un `request.uuid` nuevo, puede funcionar |
 | `failure.attempts` | Cuántas veces se intentó el trabajo |
@@ -191,7 +191,9 @@ Se envía una vez, cuando han terminado todos los idiomas de destino de una soli
 
 | Campo | Significado |
 |---|---|
-| `status` | `completed` cuando al menos un idioma ha terminado, `failed` cuando no ha terminado ninguno |
+| `status` | `completed` cuando todos los idiomas están hechos, `partially_completed` cuando unos están hechos y otros han fallado, `failed` cuando ninguno está hecho |
+| `partial` | `true` exactamente cuando `status` es `partially_completed` |
+| `failure` | Solo con `failed`: por qué no se pudo traducir ningún idioma, el código que comparten o `targets_failed` |
 | `targets` | Cada idioma con `status`, `done` o `failed`, y el `reason_code` de un fallo |
 
 ```json
@@ -246,6 +248,6 @@ Una solicitud termina exactamente con uno de estos:
 
 | Evento | Significado |
 |---|---|
-| `translation_request_completed` | Todos los idiomas han terminado; `status` indica si al menos uno está hecho |
+| `translation_request_completed` | Todos los idiomas han terminado; `status` y `partial` indican si están hechos todos, algunos o ninguno |
 | `translation_failed` sin `target_language` | Ha fallado la solicitud entera: su plan agotó los intentos, o una orden superaba los límites |
 | `translation_canceled` | Se ha cancelado |

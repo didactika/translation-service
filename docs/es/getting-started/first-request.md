@@ -105,7 +105,7 @@ La respuesta es `201 Created`, con la solicitud en el estado `queued` y una entr
 curl -H "$AUTH" $TL/v1/translations/5b0c9a52-7f1e-4c58-9d0a-2f6f3f1f8a11
 ```
 
-La solicitud pasa por `queued`, `planning` y `translating`, y termina en `completed`, `failed` o `canceled`. Cada idioma de destino pasa por `pending`, `translating` y `assembling`, y termina en `done`, `failed` o `canceled`. Vuelva a preguntar cada pocos segundos hasta que la solicitud termine. Una vez completada:
+La solicitud pasa por `queued`, `planning` y `translating`, y termina en `completed`, `partially_completed`, `failed` o `canceled`. Cada idioma de destino pasa por `pending`, `translating` y `assembling`, y termina en `done`, `failed` o `canceled`. Vuelva a preguntar cada pocos segundos hasta que la solicitud termine. Una vez completada:
 
 ```json
 {

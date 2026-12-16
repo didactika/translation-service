@@ -78,7 +78,9 @@ Un resultado se conserva `RESULT_RETENTION_HOURS` después de terminar su idioma
 | `200` | El resultado |
 | `404 not_found` | La solicitud no existe, no es suya o no tiene ese idioma de destino |
 | `409 result_not_ready` | El idioma aún no está `done`: está pendiente, traduciéndose, ensamblándose, ha fallado o se ha cancelado. `detail` indica su estado |
-| `410 result_expired` | El idioma terminó, pero su resultado se ha borrado: venció su retención o la solicitud se canceló después |
+| `410 result_expired` | El idioma terminó, pero su resultado superó su retención y se ha borrado |
+| `410 result_canceled` | La traducción se canceló antes de terminar; sus resultados se han borrado |
+| `410 result_failed` | El idioma ha fallado; lea su `failure` |
 | `422 format_unsupported` | El formato no corresponde al tipo de contenido |
 
 Copie los resultados que quiera conservar antes de `expires_at`. Con el bus de mensajes, el contenido completo llega en el evento `translation_completed` y no necesita leerlo de la API; véase [Eventos y órdenes](page:guides/events-and-orders).
