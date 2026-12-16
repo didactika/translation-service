@@ -5,9 +5,9 @@ import { EventStores } from "../events/event-stores";
 import { MessageGuard } from "../events/security/message-guard";
 import ResilientMqLoggingAdapter from "../events/resilient-mq-logging.adapter";
 import { CancelTranslationOrderSchema, TranslateContentOrderSchema } from "../requests/request.schemas";
-import StorableTextUtils from "../../shared/utils/storable-text.utils";
+import StorableText from "../../shared/utils/storable-text.utils";
 import { OrderIntake } from "./order-intake";
-import { StorableInbox } from "./storable-inbox";
+import { StorableInbox } from "../events/storable-inbox";
 import type { z } from "zod";
 import type { CheckedOrderIntakeDetails } from "../../types/orders/order-intake.types";
 import type { OrderIntakeDetails } from "../../types/queue/process-details.types";
@@ -78,7 +78,7 @@ export class OrderSubscriberService implements OnApplicationShutdown {
             ignoreUnknownEvents: true,
             middleware: [this.guard.middleware({})],
             ...stores.consumerOptions,
-            store: StorableInbox.over(stores.consumerOptions.store),
+            store: new StorableInbox(stores.consumerOptions.store),
             eventsToProcess: this.handlers(namespace),
         });
 
@@ -152,12 +152,12 @@ export class OrderSubscriberService implements OnApplicationShutdown {
     public static recordOf(name: OrderIntakeDetails["name"], order: Record<string, unknown>): CheckedOrderIntakeDetails {
         const orderUuid = String(order.uuid);
 
-        if (StorableTextUtils.isStorable(order)) return { orderUuid, name, order };
+        if (StorableText.within(order)) return { orderUuid, name, order };
 
         return {
             orderUuid,
             name,
-            order: StorableTextUtils.sanitize(order),
+            order: StorableText.cleaned(order),
             problem: { reason_code: "content_invalid", message: "The content holds a character that cannot be stored: NUL (U+0000) or half of a surrogate pair.", retryable: false, attempts: 0 },
         };
     }

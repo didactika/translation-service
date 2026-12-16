@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { PageQuerySchema } from "../../shared/http/page-query.schema";
-import StorableTextUtils from "../../shared/utils/storable-text.utils";
+import StorableText from "../../shared/utils/storable-text.utils";
 
 /** A language code as the catalogue writes it: ISO 639-1 or 639-3, with an optional region. */
 export const LanguageCodeSchema = z.string().trim().toLowerCase().regex(/^[a-z]{2,3}(-[a-z0-9]{2,8})?$/, "must be a language code such as es or pt-br");
@@ -102,7 +102,7 @@ export const ImmediateTranslationSchema = z.object({
 /** The filters of `GET /v1/translations`. */
 export const TranslationListQuerySchema = PageQuerySchema.extend({
     status: z.enum(["queued", "planning", "translating", "completed", "partially_completed", "failed", "canceled"]).optional(),
-    reference: z.string().max(200).refine((value) => StorableTextUtils.isStorable(value), "must be text without NUL characters or broken UTF-16").optional(),
+    reference: z.string().max(200).refine((value) => StorableText.within(value), "must be text without NUL characters or broken UTF-16").optional(),
 }).strict();
 
 /** The position a cursor of `GET /v1/translations` carries: the last request of the page before. */

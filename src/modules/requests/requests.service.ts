@@ -6,7 +6,7 @@ import { PrismaService } from "../../database/prisma.service";
 import { activeClient, runTransaction } from "../../database/transaction-context";
 import { ProblemError } from "../../shared/http/problem.error";
 import CursorUtils from "../../shared/utils/cursor.utils";
-import StorableTextUtils from "../../shared/utils/storable-text.utils";
+import StorableText from "../../shared/utils/storable-text.utils";
 import SubtitleFormats from "../assembly/subtitle-formats";
 import ContentUnitsBuilder from "../content/content-units";
 import { EventOutbox } from "../events/event-outbox";
@@ -270,7 +270,7 @@ export class RequestsService {
     private check(body: Pick<TranslationBody, "request" | "content" | "target_languages" | "source_language">): FailureBody | null {
         const invalid = (message: string): FailureBody => ({ reason_code: "content_invalid", message, retryable: false, attempts: 0 });
 
-        if (!StorableTextUtils.isStorable(body.content) || !StorableTextUtils.isStorable(body.request.reference ?? "")) {
+        if (!StorableText.within(body.content) || !StorableText.within(body.request.reference ?? "")) {
             return invalid("The content holds a character that cannot be stored: NUL (U+0000) or half of a surrogate pair.");
         }
 
@@ -425,7 +425,7 @@ export class RequestsService {
 
         return {
             uuid,
-            reference: reference === null ? null : StorableTextUtils.sanitize(reference),
+            reference: reference === null ? null : StorableText.cleaned(reference),
             priority: body.request.priority,
             source: requester.source,
             owner: requester.subject,

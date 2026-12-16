@@ -8,6 +8,14 @@ Every change that matters to whoever deploys or calls the service. The format fo
 
 ### Fixed
 
+- Documents: the Markdown inline markup, the separator rows of Markdown tables and the tags of HTML
+  were found with regular expressions that took polynomial time on crafted input (50 000 `<!--`
+  took seconds); they are now found by scanners that run in linear time and give the same pieces.
+- Orders: a message whose id holds a NUL character came back from the queue for ever, because the
+  inbox could not record it. The inbox (`StorableInbox`, now in `src/modules/events/`, as in the
+  other media services) records a copy with NUL and halves of surrogate pairs written as U+FFFD in
+  the payload, the properties, the id, the type, the routing key and the error of a transition.
+  `StorableTextUtils` is now `StorableText`.
 - API limit of requests: `RATE_LIMIT_PER_MINUTE` is now kept by the auth guard (`RequestLimiter`),
   per identity over every route together once its credential is checked, and per address for failed
   authentications; an address past it is refused before any credential is checked. The limit ran

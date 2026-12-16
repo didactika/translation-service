@@ -1,47 +1,55 @@
-/** A character PostgreSQL cannot keep in `text` or `jsonb`: NUL, or half of a surrogate pair. */
-const UNSTORABLE = new RegExp(`${String.fromCharCode(0)}|[\\uD800-\\uDBFF](?![\\uDC00-\\uDFFF])|(?<![\\uD800-\\uDBFF])[\\uDC00-\\uDFFF]`);
+/** Half of a surrogate pair: broken UTF-16, which PostgreSQL refuses to store in JSON. */
+const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
 
-/** The same, every occurrence. */
-const UNSTORABLE_ALL = new RegExp(UNSTORABLE.source, "g");
+/** The same, to replace every one. */
+const LONE_SURROGATES = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
 
-/** What an unstorable character becomes. */
-const REPLACEMENT_CHARACTER = "\uFFFD";
+/** What a character that cannot be stored becomes. */
+const REPLACEMENT_CHARACTER = "�";
 
 /**
- * Finds and replaces the characters a database cannot store. PostgreSQL refuses
- * NUL in `text` and in `jsonb`, and a lone half of a surrogate pair in `jsonb`;
- * JSON can carry both (`\u0000`, `\ud800`), so a body that validates against
- * its schema can still make every statement that stores it fail.
+ * Text PostgreSQL can store as it is: it refuses the NUL character in text
+ * and in JSON, and broken UTF-16 in JSON. JSON can carry both (`\u0000`,
+ * `\ud800`), so a body that follows its schema can still make every statement
+ * that stores it fail.
  */
-export default class StorableTextUtils {
+export default class StorableText {
     /**
-     * Whether every string inside a value can be stored.
+     * Whether a text can be stored as it came.
      *
-     * @param value - Any value read from JSON.
-     * @returns `false` when a string, or a key, holds NUL or a lone surrogate.
+     * @param value - The text.
+     * @returns Whether it can.
      */
-    public static isStorable(value: unknown): boolean {
-        if (typeof value === "string") return !UNSTORABLE.test(value);
-        if (Array.isArray(value)) return value.every((item) => StorableTextUtils.isStorable(item));
-        if (value !== null && typeof value === "object") {
-            return Object.entries(value).every(([key, item]) => !UNSTORABLE.test(key) && StorableTextUtils.isStorable(item));
-        }
+    public static is(value: string): boolean {
+        return !value.includes("\u0000") && !LONE_SURROGATE.test(value);
+    }
+
+    /**
+     * Whether every text inside a value, keys included, can be stored as it came.
+     *
+     * @param value - Any JSON value.
+     * @returns Whether it can.
+     */
+    public static within(value: unknown): boolean {
+        if (typeof value === "string") return StorableText.is(value);
+        if (Array.isArray(value)) return value.every((item) => StorableText.within(item));
+        if (value !== null && typeof value === "object") return Object.entries(value).every(([key, item]) => StorableText.is(key) && StorableText.within(item));
 
         return true;
     }
 
     /**
-     * The same value with every unstorable character replaced by U+FFFD.
+     * A copy of a value whose texts can be stored: every NUL character and every
+     * half of a surrogate pair is written as U+FFFD. Only for a copy kept as a
+     * record, never for what the service works with.
      *
-     * @param value - Any value read from JSON.
-     * @returns A copy that can be stored.
+     * @param value - Any JSON value.
+     * @returns The copy.
      */
-    public static sanitize<T>(value: T): T {
-        if (typeof value === "string") return value.replace(UNSTORABLE_ALL, REPLACEMENT_CHARACTER) as T;
-        if (Array.isArray(value)) return value.map((item: unknown) => StorableTextUtils.sanitize(item)) as T;
-        if (value !== null && typeof value === "object") {
-            return Object.fromEntries(Object.entries(value).map(([key, item]) => [StorableTextUtils.sanitize(key), StorableTextUtils.sanitize(item)])) as T;
-        }
+    public static cleaned<T>(value: T): T {
+        if (typeof value === "string") return (StorableText.is(value) ? value : value.replaceAll("\u0000", REPLACEMENT_CHARACTER).replace(LONE_SURROGATES, REPLACEMENT_CHARACTER)) as T;
+        if (Array.isArray(value)) return value.map((item: unknown) => StorableText.cleaned(item)) as T;
+        if (value !== null && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, item]) => [StorableText.cleaned(key), StorableText.cleaned(item)])) as T;
 
         return value;
     }
