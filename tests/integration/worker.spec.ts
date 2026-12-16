@@ -65,7 +65,7 @@ describe("the background work", () => {
 
         await prisma.request.create({ data: { ...request(REQUEST_UUID, "TRANSLATING"), targets: { createMany: { data: [{ language: "en", status: "TRANSLATING", blocksTotal: 1 }] } } } });
 
-        const job = await prisma.processQueue.create({ data: { type: ProcessType.TRANSLATION_BLOCK, status: ProcessStatus.PROCESSING, details: { requestUuid: REQUEST_UUID, language: "en", index: 0, failureCode: "engine_unavailable" } } });
+        const job = await prisma.processQueue.create({ data: { type: ProcessType.TRANSLATION_BLOCK, status: ProcessStatus.PROCESSING, lockedBy: (app.get(ServiceWorker) as unknown as { workerId: string }).workerId, details: { requestUuid: REQUEST_UUID, language: "en", index: 0, failureCode: "engine_unavailable" } } });
 
         await (app.get(ServiceWorker) as unknown as { saveResult(process: unknown, update: unknown): Promise<void> }).saveResult(job, { id: job.id, status: ProcessStatus.FAILED, attempts: 6, details: job.details, lastError: "EngineError: The engine failed" });
 
@@ -83,7 +83,7 @@ describe("the background work", () => {
 
         await prisma.request.create({ data: { ...request(REQUEST_UUID, "TRANSLATING"), status: "PLANNING", targets: { createMany: { data: [{ language: "en" }] } } } });
 
-        const job = await prisma.processQueue.create({ data: { type: ProcessType.TRANSLATION_PLAN, status: ProcessStatus.PROCESSING, details: { requestUuid: REQUEST_UUID } } });
+        const job = await prisma.processQueue.create({ data: { type: ProcessType.TRANSLATION_PLAN, status: ProcessStatus.PROCESSING, lockedBy: (app.get(ServiceWorker) as unknown as { workerId: string }).workerId, details: { requestUuid: REQUEST_UUID } } });
 
         await (app.get(ServiceWorker) as unknown as { saveResult(process: unknown, update: unknown): Promise<void> }).saveResult(job, { id: job.id, status: ProcessStatus.FAILED, attempts: 6, details: job.details });
 

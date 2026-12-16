@@ -124,7 +124,8 @@ An order to cancel may arrive before the order that asks for the request. The se
 | The engine cannot produce a usable translation | The language fails with `translation_broken`. See [Segments and alignment](page:concepts/segments-and-alignment) |
 | Any other error inside a job, such as a database error | The attempt is spent and the job is tried again with the same growing wait |
 | A job spends its last attempt | The attempt that reaches `WORKER_MAX_ATTEMPTS` (10 by default) ends the job `FAILED`. With the default, the waits between the attempts add up to about 8.5 minutes on average and at most about 17 minutes, so a job rides out an engine that restarts or is updated. When the last attempt is spent, a block or an assembly fails its language, a plan fails the whole request. The reason is `engine_unavailable` when an attempt of the job failed because of the engine, `retries_exhausted` otherwise. `notification_generated` is published |
-| A worker dies | Its jobs stay reserved until their lease expires, five minutes after the last renewal; then another worker takes them. A block that was half done is translated again from the start |
+| A worker dies | Its jobs stay reserved until their *lease* (the reservation, five minutes with the default settings) expires; another worker then takes them, and the lost run counts as an attempt, so a job that keeps stopping its worker fails at `WORKER_MAX_ATTEMPTS`. A late result of the dead worker is discarded: only the worker that holds the lease can write it |
+| A job keeps waiting | Every wait is counted from the first one; after six hours of waits the job fails and says what it was waiting for |
 | Two languages end at the same moment | The row of the request is locked before it is closed, so exactly one of them closes it |
 | The message bus is down | Events wait in the outbox and orders wait in the broker. Nothing is lost |
 | The API restarts | Requests are already stored; nothing is lost |
