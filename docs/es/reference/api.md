@@ -71,7 +71,7 @@ Responde `200` con la traducción, o `404 not_found`. Sus campos se describen en
 
 ### `DELETE /v1/translations/{uuid}`
 
-Responde `202` con la traducción en el estado `canceled`. Se cancelan los idiomas abiertos, se retiran los trabajos aún en cola, su plan incluido, y se borran el contenido, los textos de los bloques y todos los resultados. Una traducción que ya ha terminado (`completed`, `partially_completed`, `failed` o `canceled`) recibe `202` tal como está, sin cambios y con sus resultados. `404 not_found` cuando no existe o no es suya.
+Responde `202` con la traducción en el estado `canceled`. Se cancelan los idiomas abiertos, se retiran los trabajos aún en cola, su plan incluido, y se borran el contenido, los textos de los bloques y todos los resultados. Una traducción que ya ha terminado (`completed`, `partially_completed`, `failed` o `canceled`) recibe `202` tal como está, sin cambios y con sus resultados. `404 not_found` cuando no existe o no es suya, también con `translations:read_all`, que lee las traducciones de otros pero nunca las cancela.
 
 ### `GET /v1/translations/{uuid}/targets/{language}/result`
 
@@ -153,5 +153,5 @@ Véase [Operación](page:guides/operations).
 | `403 insufficient_scope` | A la credencial le falta el ámbito de la ruta |
 | `413 payload_too_large` | El cuerpo supera `BODY_LIMIT_BYTES` |
 | `415 unsupported_media_type` | El cuerpo no se envía como `application/json` |
-| `429 rate_limited` | Demasiadas llamadas desde esta identidad, o desde esta dirección sin credencial válida |
+| `429 rate_limited` | Demasiadas llamadas desde esta identidad, o demasiadas autenticaciones fallidas desde esta dirección |
 | `500 internal_error` | Un error inesperado; se escribe en el registro de la API |
