@@ -34,7 +34,7 @@ Analysis: [README](../../../analysis/use-cases/createKeys/README.md)
 | Operation | Input | Output | Errors |
 | --- | --- | --- | --- |
 | `keys --id --scopes [--expires]` | id, scopes, expiry | key and entry for `AUTH_KEYS_FILE` | invalid id, no or unknown scope, invalid date: message on stderr, exit 1 |
-| `keys --event-keys --namespace [--types]` | namespace, message types | signing and encryption private keys; entries for the key files of the other services, with fingerprints | missing or invalid namespace: message on stderr, exit 1 |
+| `keys --event-keys --namespace [--types]` | namespace, message types | signing and encryption private keys; entries for the key files of the other services, with fingerprints | missing or invalid namespace, no type in `--types`: message on stderr, exit 1 |
 
 ## Data touched
 

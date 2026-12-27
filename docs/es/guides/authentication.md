@@ -21,7 +21,7 @@ Desde una copia del repositorio, después de `npm ci` y `npm run build`, la mism
 |---|---|---|
 | `--id` | Sí | El nombre de la clave: letras, dígitos, `_` y `-`, hasta 64 caracteres, empezando por una letra o un dígito. Identifica al solicitante: las solicitudes hechas con la clave pertenecen a `key:<id>` |
 | `--scopes` | Sí | Los ámbitos, separados por comas: `translations:read`, `translations:write`, `translations:read_all`, `operations:read` |
-| `--expires` | No | Una fecha en ISO 8601 a partir de la cual la clave deja de funcionar |
+| `--expires` | No | Una fecha, o una fecha y hora con `Z` o un desfase, en ISO 8601, a partir de la cual la clave deja de funcionar |
 
 La orden imprime la clave y la entrada para el archivo de claves:
 

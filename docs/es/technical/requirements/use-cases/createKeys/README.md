@@ -74,7 +74,7 @@ La API acepta claves de servicio de un fichero, y los mensajes se pueden firmar.
 | ID | Empieza en el paso | Condición | Comportamiento | Termina |
 | --- | --- | --- | --- | --- |
 | E1 | 1 | Falta el id o no es válido, no hay ningún permiso o hay uno desconocido, o la fecha no está en ISO 8601. | Imprime el error; no se crea nada; estado de salida 1. | Fin |
-| E2 | A1 | Falta el namespace o no es válido. | Imprime el error; no se crea nada; estado de salida 1. | Fin |
+| E2 | A1 | Falta el namespace o no es válido, o `--types` no nombra ningún tipo. | Imprime el error; no se crea nada; estado de salida 1. | Fin |
 
 ## Reglas de negocio
 
@@ -102,7 +102,7 @@ Ninguno.
 | S2 | Paso 3, caducidad | Una clave caducada o desactivada se rechaza; una clave deja de valer al caducar aunque se recuerde | `tests/unit/auth.spec.ts:40`, `tests/integration/api-edges.spec.ts:238` |
 | S3 | A2 | Una clave quitada del fichero deja de aceptarse sin reiniciar | `tests/unit/auth.spec.ts:46` |
 | S4 | A1 | Una comprobación sin sus claves, o un fichero de claves que no es una clave, se rechaza al arrancar | `tests/unit/message-security.spec.ts:96` |
-| S5 | E1 y E2 | Los errores del comando | sin cubrir |
+| S5 | E1 y E2 | Los errores del comando | `tests/unit/keys-command.spec.ts:201` |
 
 ## Especificación
 

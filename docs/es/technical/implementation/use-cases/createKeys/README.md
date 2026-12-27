@@ -35,3 +35,6 @@ Diseño: [README](../../../design/use-cases/createKeys/README.md)
 | stops taking a key at its expiry, even while it is remembered | S2 | `tests/integration/api-edges.spec.ts:238` |
 | stops accepting a key removed from the file, without restarting | S3, A2, RN-019 | `tests/unit/auth.spec.ts:46` |
 | refuses at start a check without its keys and a key file that is not a key | S4, A1 | `tests/unit/message-security.spec.ts:96` |
+| prints a key that the printed entry identifies with its id and scopes, and no changed secret | flujo principal | `tests/unit/keys-command.spec.ts:82` |
+| prints keys and entries with which a signed and sealed message passes | A1 | `tests/unit/keys-command.spec.ts:154` |
+| exits with 1 and prints no key for %s | S5, E1, E2 | `tests/unit/keys-command.spec.ts:201` |
