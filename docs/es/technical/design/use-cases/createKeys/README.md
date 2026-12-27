@@ -34,7 +34,7 @@ Análisis: [README](../../../analysis/use-cases/createKeys/README.md)
 | Operación | Entrada | Salida | Errores |
 | --- | --- | --- | --- |
 | `keys --id --scopes [--expires]` | id, permisos, caducidad | clave y entrada para `AUTH_KEYS_FILE` | id no válido, ningún permiso o uno desconocido, fecha no válida: mensaje en stderr, salida 1 |
-| `keys --event-keys --namespace [--types]` | namespace, tipos de mensaje | claves privadas de firma y de cifrado; entradas para los ficheros de claves de los demás servicios, con las huellas | namespace ausente o no válido: mensaje en stderr, salida 1 |
+| `keys --event-keys --namespace [--types]` | namespace, tipos de mensaje | claves privadas de firma y de cifrado; entradas para los ficheros de claves de los demás servicios, con las huellas | namespace ausente o no válido, ningún tipo en `--types`: mensaje en stderr, salida 1 |
 
 ## Datos que toca
 

@@ -21,7 +21,7 @@ From a copy of the repository, after `npm ci` and `npm run build`, the same comm
 |---|---|---|
 | `--id` | Yes | The name of the key: letters, digits, `_` and `-`, up to 64 characters, starting with a letter or a digit. It identifies the requester: requests made with the key belong to `key:<id>` |
 | `--scopes` | Yes | The scopes, separated by commas: `translations:read`, `translations:write`, `translations:read_all`, `operations:read` |
-| `--expires` | No | A date in ISO 8601 after which the key stops working |
+| `--expires` | No | A date, or a date and time with `Z` or an offset, in ISO 8601, after which the key stops working |
 
 The command prints the key and the entry for the keys file:
 
