@@ -1,0 +1,59 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty members
+top to bottom direction
+skinparam nodesep 25
+
+class ServiceWorker
+class OrderIntakeRunner {
+  run()
+  giveUp()
+}
+class PlanRunner {
+  run()
+}
+class BlockRunner {
+  run()
+  problemOf()
+  brokenOf()
+}
+class AssemblyRunner {
+  run()
+}
+class RetentionRunner {
+  run()
+}
+class BlockFairShare {
+  condition()
+}
+class RequestLedger {
+  lock()
+  move()
+  waiting()
+  fail()
+  failTarget()
+  closeIfDone()
+  cancel()
+  endTargets()
+}
+class JobFailureNotice {
+  record()
+}
+
+ServiceWorker -down-> OrderIntakeRunner
+ServiceWorker -down-> PlanRunner
+ServiceWorker -down-> BlockRunner
+ServiceWorker -down-> AssemblyRunner
+ServiceWorker -down-> RetentionRunner
+ServiceWorker -down-> BlockFairShare
+ServiceWorker -down-> RequestLedger
+ServiceWorker -down-> JobFailureNotice
+OrderIntakeRunner -[hidden]down- AssemblyRunner
+PlanRunner -[hidden]down- RetentionRunner
+BlockRunner -[hidden]down- BlockFairShare
+RequestLedger -[hidden]down- JobFailureNotice
+legend
+  No dibujado: lo que usa cada ejecutor, en las otras vistas
+end legend
+@enduml

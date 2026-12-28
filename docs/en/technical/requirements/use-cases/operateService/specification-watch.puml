@@ -1,0 +1,22 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
+
+state "operateService" as operateService {
+  state "Operator connected" as Start
+  state "Figures read" as Watched
+  state "Refused" as Refused
+
+  [*] --> Start
+  Start --> Watched : Operator reads health,\nqueue, metrics, engine\ncapacity and the\ncounters of the engine
+  Start --> Refused : E1, E2: System answers\n503 for health, or\n401, 403 or 429; E3,\n E4: it answers 503\nengine_unavailable,\nand the engine 401\nwithout its token
+  Watched --> Watched : A3: Operator sees\nbroken translations\ngrow and checks the\nreview of the results
+  Watched --> [*]
+  Refused --> [*]
+}
+note "Operator: /health/*, /v1/operations/*,\nengine /metrics" as N
+@enduml

@@ -2,30 +2,20 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
 
 state "operateService" as operateService {
-  state " " as Start
-  state " " as Watched
-  state " " as Cleaned
-  state " " as Alerted
-  state " " as Refused
+  state "Worker en marcha" as Start
+  state "Datos antiguos borrados" as Cleaned
+  state "Alerta emitida" as Alerted
 
   [*] --> Start
-  Start --> Watched : Operador lee la salud, la cola, las métricas, la capacidad del motor y los contadores del motor
-  Start --> Refused : E1-E4: Sistema responde 503 para la salud, 401, 403 o 429, o 503 engine_unavailable
-  Watched --> Watched : A3: Operador ve crecer las traducciones rotas y revisa el review de los resultados
-  Start --> Cleaned : Sistema borra lo que superó su retención cada RETENTION_INTERVAL_MS
-  Start --> Alerted : A1: Sistema hace fallar aquello a lo que pertenece un trabajo FAILED y publica notification_generated
-  Start --> Alerted : A2: Sistema aparta una orden antigua que no se puede entregar y publica notification_generated
-  Watched --> [*]
+  Start --> Cleaned : Sistema borra lo que\nsuperó su retención\ncada\nRETENTION_INTERVAL_MS
+  Start --> Alerted : A1: Sistema falla\naquello a lo que\npertenece un trabajo\nFAILED; A2: aparta una\norden antigua sin\ndestino; en ambos\ncasos publica\nnotification_generated
   Cleaned --> [*]
   Alerted --> [*]
-  Refused --> [*]
-
-  note on link
-    Operador: /health/*, /v1/operations/*, /metrics del motor
-    Sistema: retención y alertas
-  end note
 }
 
 @enduml

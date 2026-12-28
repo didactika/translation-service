@@ -32,7 +32,17 @@ Análisis: [README](../../../analysis/use-cases/orderTranslation/README.md)
 
 ## Secuencia
 
-![Secuencia](./sequence.svg)
+### Anotación de una orden
+
+![Anotación de una orden](./sequence.svg)
+
+### Aplicación de un lote
+
+![Aplicación de un lote](./sequence-apply.svg)
+
+### Los eventos
+
+![Los eventos](./sequence-events.svg)
 
 ## Contratos
 

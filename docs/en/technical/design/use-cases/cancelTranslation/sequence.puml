@@ -1,42 +1,44 @@
 @startuml
 !theme plain
 skinparam linetype polyline
+skinparam maxMessageSize 90
 autonumber
-
 actor "Requester" as R
-actor "Ordering service" as O
-participant "TranslationsController" as C
-participant "OrderIntakeRunner" as W
+actor "Ordering\nservice" as O
+participant "Translations\nController" as C
+participant "OrderIntake\nRunner" as W
 participant "RequestsService" as S
 participant "RequestLedger" as L
 database "PostgreSQL" as D
 
 alt over HTTP
   R -> C : DELETE /v1/translations/{uuid}
+  note right of C : E1: 401, 403, 429\n E2: 400
   C -> S : cancel(requester, uuid)
-  S -> D : request by uuid, of the caller
-  alt not found or not asked for by the caller
+  S -> D : request of the caller
+  alt E3: not found or not the caller's
     S --> C : 404 not_found
   else owned
     S -> L : cancel(uuid)
   end
-else by order
-  O -> W : cancel_translation (recorded by the subscriber)
-  W -> S : cancelOrder(order), first in its batch
-  alt request not known yet
+else A1: by order
+  O -> W : cancel_translation
+  note right of W : E4: an order it cannot read\nis only acknowledged
+  W -> S : cancelOrder(order),\nfirst in its batch
+  alt A3: request not known yet
     S -> D : insert CANCELED, translation_canceled
-  else
+  else known
     S -> L : cancel(uuid)
   end
 end
 group one transaction
   L -> D : lock the request
-  alt being worked on
-    L -> D : CANCELED, content erased, history canceled
-    L -> D : open targets and blocks CANCELED, block texts erased,\ncalls failed, queued jobs withdrawn, results deleted
+  alt being worked on (A4: one wins)
+    L -> D : CANCELED, content erased
+    L -> D : open targets and blocks CANCELED,\nblock texts erased, calls failed,\nqueued jobs withdrawn, results deleted
     L -> D : translation_canceled
-  else already ended
-    L -> L : leave it as it is, publish nothing
+  else A2: already ended
+    L -> L : leave it as it is,\npublish nothing
   end
 end
 opt over HTTP

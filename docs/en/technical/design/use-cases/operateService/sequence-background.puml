@@ -1,0 +1,22 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam maxMessageSize 90
+autonumber
+participant "ServiceWorker" as W
+participant "RetentionRunner" as RR
+database "PostgreSQL" as D
+
+opt every RETENTION_INTERVAL_MS, when idle
+  W -> D : queue RETENTION_CLEANUP\nfor each target
+  W -> RR : run(target)
+  RR -> D : delete past retention, in batches
+end
+opt A1: a job ends in FAILED
+  W -> D : job FAILED; its language, request or order\nfailed; notification_generated\ntranslation_job_failed (one transaction)
+end
+note over W, D
+  A2: an order of the outbox no queue takes is set aside by the publisher,
+  with notification_generated (order_undeliverable).
+end note
+@enduml

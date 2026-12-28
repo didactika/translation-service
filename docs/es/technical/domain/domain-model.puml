@@ -1,14 +1,14 @@
 @startuml
 !theme plain
+skinparam linetype polyline
 hide empty members
 hide circle
-skinparam linetype polyline
-skinparam nodesep 60
+skinparam nodesep 25
 skinparam ranksep 70
 top to bottom direction
 
-package "Nivel 1 - Núcleo" <<level1>> {
-  class Request {
+package "Nivel 1 - Núcleo\n " <<level1>> {
+  class "Solicitud" as Request {
     uuid
     reference
     priority
@@ -18,69 +18,69 @@ package "Nivel 1 - Núcleo" <<level1>> {
   }
 }
 
-package "Nivel 2 - Estructurales" <<level2>> {
-  class Content {
+package "Nivel 2 - Estructural\n " <<level2>> {
+  class "Contenido" as Content {
     kind
     texts, segments
     o document
   }
-  class Target {
+  class "Destino" as Target {
     language
     status
     copied
     untranslated
     review
   }
-  class Result {
+  class "Resultado" as Result {
     content
     sha256
     expires_at
   }
 }
 
-package "Nivel 3 - Detalle" <<level3>> {
-  class Unit {
-    posición
+package "Nivel 3 - Detalle\n " <<level3>> {
+  class "Pieza" as Unit {
+    position
     language
-    texto
+    text
   }
-  class Block {
+  class "Bloque" as Block {
     language
     index
     source
     broken
   }
-  class Job {
+  class "Trabajo" as Job {
     type
     status
     attempts
   }
 }
 
-package "Nivel 4 - Apoyo" <<level4>> {
-  class Route {
+package "Nivel 4 - Apoyo\n " <<level4>> {
+  class "Ruta" as Route {
     source, target
     model
     score
   }
-  class Credential {
+  class "Credencial" as Credential {
     id
-    permisos
+    scopes
   }
-  class Message {
-    tipo
+  class "Mensaje" as Message {
+    type
     fired_at
   }
 }
 
-Credential "1" -down- "0..*" Request : posee
-Request "1" *-down- "0..1" Content : lleva
-Request "1" *-down- "1..*" Target : pide
-Target "1" *-down- "0..1" Result : produce
-Content "1" *-down- "1..*" Unit : se corta en
-Target "1" *-down- "0..*" Block : se reparte en
-Block "1" o-down- "1..*" Unit : agrupa
-Request "1" o-down- "0..*" Job : se procesa con
-Block "0..*" -down- "1" Route : se traduce con
-Request "1" .down. "0..*" Message : se anuncia con
+Credential -down- "0..*" Request : es dueña de
+Request *-down- "0..1" Content : lleva
+Request *-down- "1..*" Target : pide
+Target *-down- "0..1" Result : produce
+Content *-down- "1..*" Unit : se corta en
+Target *-down- "0..*" Block : se divide en
+Block o-down- "1..*" Unit : agrupa
+Request o-down- "0..*" Job : la trabajan
+Block "0..*" -down- "1" Route : lo traduce
+Request .down. "0..*" Message : la anuncia
 @enduml

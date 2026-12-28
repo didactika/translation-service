@@ -33,7 +33,7 @@ Diseño: [README](../../../design/use-cases/followTranslation/README.md)
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
 | says what an open request waits for, and reads a list by cursor without counting it | S1, flujo principal | `tests/integration/request-lifecycle.spec.ts:118` |
-| lists by status and by reference, page by page, and shows each requester only its own | S2, E3, RN-008 | `tests/integration/translations.spec.ts:258` |
+| lists by status and by reference, page by page, and shows each requester only its own | S2, E3, RN-008, A1 | `tests/integration/translations.spec.ts:270` |
 | keeps an answer whose broken items the engine names, leaves them empty and lists them for review instead of failing the language | S3, A2, RN-023 | `tests/integration/engine-answers.spec.ts:93` |
 | refuses with 400 a page, a limit, a filter or a cursor outside the contract, and a cursor it did not write | S4, E4 | `tests/integration/api-edges.spec.ts:145` |
 | keeps the HAL shape on every page, past the end and read by cursor | S5 | `tests/integration/api-edges.spec.ts:168` |
@@ -41,3 +41,4 @@ Diseño: [README](../../../design/use-cases/followTranslation/README.md)
 | refuses with 400 a query parameter the route does not take | S7, E2 | `tests/integration/api-edges.spec.ts:128` |
 | answers every operation as the contract describes | S8 | `tests/contract/openapi.spec.ts:51` |
 | gives an empty request.reference back unchanged, in the API and in every event | paso 3 | `tests/integration/api-edges.spec.ts:354` |
+| responde 401 sin una credencial válida y 403 sin el permiso de la ruta | E1 | `tests/integration/api-edges.spec.ts:194`, `tests/integration/rate-limits.spec.ts:34` |

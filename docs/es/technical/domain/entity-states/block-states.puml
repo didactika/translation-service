@@ -2,16 +2,23 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
 
-[*] --> pending : planificado con sus elementos (UC-004)
-pending --> translating : enviado al motor (UC-004)
-translating --> pending : el motor está lleno, no responde, contestó corto\no dejó un blanco que no señaló (UC-004)
-translating --> done : una traducción por elemento; los elementos\nque el motor señala como rotos se guardan vacíos\ny se anotan en broken (UC-004)
-pending --> failed : su idioma ha fallado (UC-004)
-translating --> failed : su idioma ha fallado (UC-004)
-pending --> canceled : su solicitud se ha cancelado (UC-007)
-translating --> canceled : su solicitud se ha cancelado (UC-007)
-done --> [*] : textos borrados cuando\ntermina su idioma
-failed --> [*]
-canceled --> [*]
+state "pending" as Pending
+state "translating" as Translating
+state "done" as Done
+state "failed" as Failed
+state "canceled" as Canceled
+
+[*] -down-> Pending : planificado con sus elementos (UC-004)
+Pending -down-> Translating : enviado al motor (UC-004)
+Translating -up-> Pending : motor lleno o ausente, respuesta corta\no hueco sin avisar (UC-004)
+Translating -down-> Done : una traducción por elemento; las rotas\nvacías, en broken (UC-004)
+Pending -down-> Failed : falló su idioma (UC-004)
+Translating -down-> Failed
+Pending -down-> Canceled : solicitud cancelada (UC-007)
+Translating -down-> Canceled
+Done -down-> [*] : textos borrados al\nterminar su idioma
+Failed -down-> [*]
+Canceled -down-> [*]
 @enduml

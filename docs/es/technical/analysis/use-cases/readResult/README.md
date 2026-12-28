@@ -19,11 +19,11 @@ Requisitos: [README](../../../requirements/use-cases/readResult/README.md)
 
 | Clase | Estereotipo | Responsabilidad |
 | --- | --- | --- |
-| Requester | actor | Pide el resultado de un idioma en un formato. |
-| Translations API | boundary | Comprueba la credencial, el permiso y la consulta; devuelve el contenido con su tipo de contenido. |
-| Request reader | control | Comprueba la visibilidad, el estado del idioma y la caducidad de su resultado. |
-| Request views | control | Escribe el resultado JSON, con `review`. |
-| Timed text formats | control | Escribe WebVTT, SubRip y texto para los segmentos. |
+| Solicitante | actor | Pide el resultado de un idioma en un formato. |
+| API de traducciones | boundary | Comprueba la credencial, el permiso y la consulta; devuelve el contenido con su tipo de contenido. |
+| RequestController | control | Comprueba la visibilidad, el estado del idioma y la caducidad de su resultado. |
+| Vistas de la solicitud | control | Escribe el resultado JSON, con `review`. |
+| Formatos de texto con tiempos | control | Escribe WebVTT, SubRip y texto para los segmentos. |
 | Request, Target, Result | entity | La solicitud, su idioma con su `review` y su contenido guardado. |
 
 ## Colaboración
@@ -34,10 +34,15 @@ Requisitos: [README](../../../requirements/use-cases/readResult/README.md)
 
 | Camino de la especificación | Mensajes |
 | --- | --- |
-| Flujo principal, A4 | 1 a 6 |
-| A1-A3 | 1 a 5, y después 7 o el contenido tal cual |
-| E3-E7 | 3 o 4 rechazan |
-| E8 | 7 rechaza para un documento o para textos |
+| Flujo principal | 1 a 6 |
+| A1, A2, A3: subtítulos o texto | 1 a 5 y después 7 o el contenido tal cual |
+| A4: revisión | 6 |
+| A5: `translations:read_all` | 3 encuentra cualquier solicitud |
+| E1, E2: credencial, consulta | 2 rechazado |
+| E3: no visible o no pedido | 3 o 4 responden `404` |
+| E4, E5, E6: cancelado, fallido, sin terminar | 4 rechaza |
+| E7: pasada su retención | 5 no encuentra resultado vigente; `410` |
+| E8: formato que no encaja | 7 rechaza; `422` |
 
 ## Notas
 

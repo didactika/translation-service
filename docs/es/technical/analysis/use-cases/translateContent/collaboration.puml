@@ -1,38 +1,22 @@
 @startuml
 !theme plain
-hide empty members
 skinparam linetype polyline
+hide empty members
 top to bottom direction
 
 class "Worker" as worker <<boundary>>
-class "Plan runner" as plan <<control>>
-class "Content units" as units <<control>>
-class "Block runner" as block <<control>>
-class "Engine outcomes" as outcomes <<control>>
-class "Translation engine" as engine <<boundary>>
-class "Broken check" as check <<control>>
-class "Assembly runner" as assembly <<control>>
-class "Request ledger" as ledger <<control>>
-class "Request" as request <<entity>>
+class "Ejecutor de planificación" as plan <<control>>
+class "Unidades de contenido" as units <<control>>
+class "Motor de traducción" as engine <<boundary>>
 class "Target" as target <<entity>>
 class "Block" as blk <<entity>>
-class "Result" as result <<entity>>
 
-worker --> plan : 1: TRANSLATION_PLAN
-plan --> units : 2: piezas en su idioma
-plan --> engine : 3: rutas
-plan --> target : 4: TRANSLATING, ASSEMBLING o FAILED\n(pair_unsupported)
-plan --> blk : 5: bloques con sus elementos, un trabajo cada uno
-worker --> block : 6: TRANSLATION_BLOCK
-block --> ledger : 7: translation_started (primer bloque)
-block --> engine : 8: traducir los elementos
-block --> outcomes : 8a: un error: esperar, reintentar o fallar
-engine --> check : 9: vuelve a traducir lo que parece roto;\ndeja vacío y nombra lo que sigue roto
-block --> blk : 10: traducciones, ruta y posiciones rotas;\nel último bloque encola el montaje
-worker --> assembly : 11: TRANSLATION_ASSEMBLY
-assembly --> units : 12: contenido del mismo tipo;\nlas posiciones rotas pasan a review
-assembly --> result : 13: contenido, huella
-assembly --> target : 14: DONE con review
-assembly --> ledger : 15: translation_completed; cierra la solicitud\ncuando termina su último idioma
-ledger --> request : 15a: COMPLETED, PARTIALLY_COMPLETED o FAILED
+worker -down-> plan : 1: runPlan()
+plan -down-> units : 2: cutIntoPieces()
+plan -down-> engine : 3: [A5, A6, E1]\nroutes()
+plan -down-> target : 4: [A1, A2]\nsetTranslating()
+plan -down-> blk : 5: createBlocksAndJobs()
+legend
+  No dibujado: los bloques y el ensamblado, en sus propias vistas
+end legend
 @enduml

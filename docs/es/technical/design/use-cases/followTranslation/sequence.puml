@@ -1,36 +1,41 @@
 @startuml
 !theme plain
 skinparam linetype polyline
+skinparam maxMessageSize 90
 autonumber
-
-actor "Requester" as R
-participant "TranslationsController" as C
+actor "Solicitante" as R
+participant "Translations\nController" as C
 participant "RequestsService" as S
 participant "RequestViews" as V
 database "PostgreSQL" as D
 
 R -> C : GET /v1/translations/{uuid}
-C -> S : get(requester, uuid)
-S -> D : solicitud por uuid
-alt no existe o es de otro solicitante (sin read_all)
-  S --> C : 404 not_found
-else visible
-  S -> D : sus destinos, en orden alfabético
-  S -> V : translation(request, targets): cada destino con review
-  C --> R : 200
+alt E1: rechazada
+  C --> R : 401, 403 o 429
+else E2: no es un uuid o lleva consulta
+  C --> R : 400
+else admitida
+  C -> S : get(requester, uuid)
+  S -> D : solicitud por uuid\n (A1: read_all ve todas)
+  alt E3: no existe o es de otro solicitante
+    S --> C : 404 not_found
+  else visible
+    S -> D : sus destinos, en\norden alfabético
+    S -> V : translation(request, targets):\n A2: review de cada destino
+    C --> R : 200
+  end
 end
-R -> C : GET /v1/translations?status=&reference=&page= o &cursor=
+R -> C : GET /v1/translations?status=&reference=\n&page= | &cursor=
 C -> C : TranslationListQuerySchema.parse(query)
-alt consulta no válida
+alt E4: consulta o cursor no válidos
   C --> R : 400 invalid_request
-end
-C -> S : list(requester, query)
-alt page y cursor a la vez, o un cursor que no escribió el servicio
-  S --> C : 400 invalid_request
 else por página
-  S -> D : recuento, y una página de las más recientes primero por desplazamiento, con destinos
+  C -> S : list(requester, query)
+  S -> D : cuenta, y una página,\nlas nuevas primero
+  C --> R : 200 HAL: data, pagination, _links
 else por cursor
-  S -> D : una página a partir del cursor, con destinos; sin recuento
+  C -> S : list(requester, query)
+  S -> D : una página desde el cursor;\nsin contar
+  C --> R : 200 HAL: data, pagination, _links
 end
-C --> R : 200 HAL: data, pagination, _links
 @enduml

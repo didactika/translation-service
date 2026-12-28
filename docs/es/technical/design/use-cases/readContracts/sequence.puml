@@ -1,26 +1,29 @@
 @startuml
 !theme plain
 skinparam linetype polyline
+skinparam maxMessageSize 90
 autonumber
-
-actor "Requester" as R
-participant "ContractsController" as C
-participant "ContractDocuments" as M
+actor "Solicitante" as R
+participant "Contracts\nController" as C
+participant "Contract\nDocuments" as M
 collections "CONTRACTS_DIR" as F
 
 R -> C : GET /v1/openapi.json
-C -> M : document("openapi")
-M -> F : lee openapi.yaml
-alt el despliegue no lo lleva
-  M --> C : 404 not_found
-  C --> R : 404
-else
-  M -> M : servers = PUBLIC_BASE_URL, "This deployment"
-  C --> R : 200 application/json
+alt E1: rechazada
+  C --> R : 401, 403 o 429
+else admitida
+  C -> M : document("openapi")
+  M -> F : read openapi.yaml
+  alt E2: el despliegue no lo lleva
+    M --> C : 404 not_found
+    C --> R : 404
+  else encontrado
+    M -> M : servers = PUBLIC_BASE_URL
+    C --> R : 200 application/json
+  end
 end
 note over R, F
-  /v1/openapi.yaml responde el mismo documento como YAML;
-  /v1/asyncapi.json y /v1/asyncapi.yaml responden el documento
-  AsyncAPI tal como se guarda.
+  A1: /v1/openapi.yaml responde el mismo documento en YAML.
+  A2: /v1/asyncapi.json y .yaml responden el documento AsyncAPI tal cual.
 end note
 @enduml

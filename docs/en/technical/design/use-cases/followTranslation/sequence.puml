@@ -1,36 +1,41 @@
 @startuml
 !theme plain
 skinparam linetype polyline
+skinparam maxMessageSize 90
 autonumber
-
 actor "Requester" as R
-participant "TranslationsController" as C
+participant "Translations\nController" as C
 participant "RequestsService" as S
 participant "RequestViews" as V
 database "PostgreSQL" as D
 
 R -> C : GET /v1/translations/{uuid}
-C -> S : get(requester, uuid)
-S -> D : request by uuid
-alt not found or of another requester (without read_all)
-  S --> C : 404 not_found
-else visible
-  S -> D : its targets, in alphabetical order
-  S -> V : translation(request, targets): each target with review
-  C --> R : 200
+alt E1: refused
+  C --> R : 401, 403 or 429
+else E2: not a uuid or a query
+  C --> R : 400
+else accepted
+  C -> S : get(requester, uuid)
+  S -> D : request by uuid\n (A1: read_all sees all)
+  alt E3: not found or of another requester
+    S --> C : 404 not_found
+  else visible
+    S -> D : its targets, in\nalphabetical order
+    S -> V : translation(request, targets):\n A2: review of each target
+    C --> R : 200
+  end
 end
-R -> C : GET /v1/translations?status=&reference=&page= or &cursor=
+R -> C : GET /v1/translations?status=&reference=\n&page= | &cursor=
 C -> C : TranslationListQuerySchema.parse(query)
-alt query not valid
+alt E4: query or cursor not valid
   C --> R : 400 invalid_request
-end
-C -> S : list(requester, query)
-alt both page and cursor, or a cursor not written by the service
-  S --> C : 400 invalid_request
 else by page
-  S -> D : count, and one page newest first by offset, with targets
+  C -> S : list(requester, query)
+  S -> D : count, and one page\nnewest first
+  C --> R : 200 HAL: data, pagination, _links
 else by cursor
-  S -> D : one page past the cursor, with targets; no count
+  C -> S : list(requester, query)
+  S -> D : one page past the cursor;\nno count
+  C --> R : 200 HAL: data, pagination, _links
 end
-C --> R : 200 HAL: data, pagination, _links
 @enduml

@@ -1,15 +1,15 @@
 @startuml
 !theme plain
-hide empty members
 skinparam linetype polyline
+hide empty members
 top to bottom direction
 
-class "Requester" as user <<actor>>
-class "Ordering service" as orderer <<actor>>
-class "Translations API" as api <<boundary>>
-class "Order consumer" as consumer <<boundary>>
-class "Request intake" as intake <<control>>
-class "Request ledger" as ledger <<control>>
+class "Solicitante" as user <<actor>>
+class "Servicio que ordena" as orderer <<actor>>
+class "API de traducciones" as api <<boundary>>
+class "Consumidor de órdenes" as consumer <<boundary>>
+class "RequestController" as ctrl <<control>>
+class "Registro de solicitudes" as ledger <<control>>
 class "Request" as request <<entity>>
 class "Target" as target <<entity>>
 class "Block" as blk <<entity>>
@@ -17,15 +17,16 @@ class "Result" as result <<entity>>
 class "Job" as job <<entity>>
 class "Message" as message <<entity>>
 
-user --> api : 1: DELETE
-orderer --> consumer : 1b: cancel_translation
-api --> intake : 2: cancel(requester, uuid)
-consumer --> intake : 2b: cancelOrder, la primera de su lote
-intake --> ledger : 3: cancel(uuid)
-ledger --> request : 3a: CANCELED, contenido borrado,\nsolo mientras está en curso
-ledger --> target : 4: idiomas abiertos CANCELED
-ledger --> blk : 5: bloques abiertos CANCELED, textos borrados
-ledger --> job : 5a: trabajos en cola retirados
-ledger --> result : 6: borrados
-ledger --> message : 7: translation_canceled
+user -down-> api : 1: DELETE
+orderer -down-> consumer : 1b: cancel_translation
+api -down-> ctrl : 2: [E1, E2, E3]\ncancel(requester, uuid)
+consumer -down-> ctrl : 2b: [A1, E4]\ncancelOrder()
+ctrl -down-> ledger : 3: [A4]\ncancel(uuid)
+ledger -down-> request : 4: [A2]\ncancelWhileWorkedOn()
+ctrl -down-> request : 4b: [A3]\ncreateCanceled()
+ledger -down-> target : 5: cancelOpenTargets()
+ledger -down-> blk : 6: cancelOpenBlocks()
+ledger -down-> job : 7: withdrawQueuedJobs()
+ledger -down-> result : 8: deleteResults()
+ledger -down-> message : 9: saveCanceledEvent()
 @enduml

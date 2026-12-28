@@ -1,40 +1,32 @@
 @startuml
 !theme plain
 skinparam linetype polyline
+skinparam maxMessageSize 90
 autonumber
-
 actor "Requester" as R
 participant "AuthGuard" as G
-participant "TranslationsController" as C
+participant "Translations\nController" as C
 participant "RequestsService" as S
-participant "ContentUnitsBuilder" as U
-database "PostgreSQL" as D
+participant "ContentUnits\nBuilder" as U
 
 R -> G : POST /v1/translations
-alt no valid credential, no scope, or over the limit
+alt E1: credential, scope or limit
   G --> R : 401, 403 or 429
-end
-G -> C : identity
-C -> C : NoQuerySchema, TranslationBodySchema.parse
-alt body or query off the schema, not JSON, too large
-  C --> R : 400, 415 or 413
-end
-C -> S : submit(requester, body)
-S -> U : of(content, source_language)
-alt NUL, broken UTF-16 or a content it cannot take apart
-  S --> C : 422 content_invalid
-else over MAX_TARGETS, MAX_UNITS, MAX_CHARACTERS or UNIT_MAX_CHARACTERS
-  S --> C : 422 content_too_large
-else
-  S -> D : begin; insert request QUEUED ON CONFLICT DO NOTHING
-  alt inserted
-    S -> D : targets PENDING, TRANSLATION_PLAN by priority; commit
-    C -> C : audit request_translation
-    C --> R : 201 the request with its targets
-  else uuid of the same requester
-    C --> R : 200 the stored request
-  else uuid of another requester
-    C --> R : 409 request_uuid_taken
+else accepted
+  G -> C : identity
+  C -> C : NoQuerySchema,\nTranslationBodySchema.parse
+  alt E2: body or query not valid
+    C --> R : 400, 415 or 413
+  else valid
+    C -> S : submit(requester, body)
+    S -> U : of(content, source_language)
+    alt E3: content not acceptable
+      S --> C : 422 content_invalid
+    else E4: over a limit
+      S --> C : 422 content_too_large
+    else acceptable
+      ref over S : Storing it
+    end
   end
 end
 @enduml

@@ -1,40 +1,41 @@
 @startuml
 !theme plain
 skinparam linetype polyline
+skinparam maxMessageSize 90
 autonumber
-
-actor "Requester" as R
-participant "TranslationsController" as C
-participant "ImmediateTranslationService" as S
+actor "Solicitante" as R
+participant "Translations\nController" as C
+participant "Immediate\nTranslationService" as S
 participant "EngineClient" as EC
 participant "motor de traducción" as E
 
 R -> C : POST /v1/translate
-alt sin credencial, sin permiso, límite de frecuencia, cuerpo o consulta no válidos
+alt E1: rechazada, E2: cuerpo o consulta no válidos
   C --> R : 401, 403, 429 o 400
-end
-C -> S : translate(body)
-alt supera IMMEDIATE_MAX_TEXTS o IMMEDIATE_MAX_CHARACTERS
-  S --> R : 422 content_too_large
-else mismo idioma de origen y de destino
-  S --> R : 200 los textos tal cual, ruta copy
-else
-  S -> EC : translate(texts, urgent)
-  EC -> EC : espera hasta ENGINE_URGENT_WAIT_MS un hueco del proceso
-  EC -> E : POST /engine/v1/translate, X-Engine-Priority: urgent
-  E -> E : espera hasta ENGINE_URGENT_WAIT_SECONDS el siguiente hueco libre
-  alt ningún hueco a tiempo
-    E --> EC : 429 engine_full
-    S --> R : 503 engine_busy
-  else el motor no responde
-    S --> R : 503 engine_unavailable
-  else sin ruta
-    E --> EC : 422 pair_unsupported
-    S --> R : 422 pair_unsupported
-  else traducido
-    E -> E : traduce, vuelve a traducir lo que parece roto
-    E --> EC : items (uno roto, tal como lo escribió el modelo,\nkeep_broken), route, broken_items
-    S --> R : 200 textos en orden, ruta y\nerrors [{index, code: translation_broken}]
+else admitida
+  C -> S : translate(body)
+  alt E3: sobre los límites
+    S --> R : 422 content_too_large
+  else A1: mismo idioma
+    S --> R : 200 los textos tal cual, ruta copy
+  else otro idioma
+    S -> EC : translate(texts, urgent)
+    EC -> EC : espera hasta ENGINE_URGENT_WAIT_MS\nun hueco del proceso
+    EC -> E : POST /engine/v1/translate
+    E -> E : espera hasta\nENGINE_URGENT_WAIT_SECONDS\nel siguiente hueco libre
+    alt E4: sin hueco a tiempo
+      E --> EC : 429 engine_full
+      S --> R : 503 engine_busy
+    else E5: el motor no responde
+      S --> R : 503 engine_unavailable
+    else E6: sin ruta
+      E --> EC : 422 pair_unsupported
+      S --> R : 422 pair_unsupported
+    else traducido
+      E -> E : A2, A3: traduce otra vez\nlo que parece roto
+      E --> EC : items, route, broken_items
+      S --> R : 200 textos en orden, ruta, errors
+    end
   end
 end
 @enduml

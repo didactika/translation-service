@@ -1,5 +1,6 @@
 {
   "kind": "service",
+  "standard": { "external": ["technical"], "brand": "didactika" },
   "slug": "translation-service",
   "title": { "en": "Translation service", "es": "Servicio de traducción" },
   "summary": {

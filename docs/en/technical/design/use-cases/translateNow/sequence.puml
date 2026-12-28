@@ -1,40 +1,41 @@
 @startuml
 !theme plain
 skinparam linetype polyline
+skinparam maxMessageSize 90
 autonumber
-
 actor "Requester" as R
-participant "TranslationsController" as C
-participant "ImmediateTranslationService" as S
+participant "Translations\nController" as C
+participant "Immediate\nTranslationService" as S
 participant "EngineClient" as EC
 participant "translation engine" as E
 
 R -> C : POST /v1/translate
-alt no credential, no scope, rate, body or query not valid
+alt E1: refused, E2: body or query not valid
   C --> R : 401, 403, 429 or 400
-end
-C -> S : translate(body)
-alt over IMMEDIATE_MAX_TEXTS or IMMEDIATE_MAX_CHARACTERS
-  S --> R : 422 content_too_large
-else same source and target language
-  S --> R : 200 the texts as they are, route copy
-else
-  S -> EC : translate(texts, urgent)
-  EC -> EC : wait up to ENGINE_URGENT_WAIT_MS for a slot of the process
-  EC -> E : POST /engine/v1/translate, X-Engine-Priority: urgent
-  E -> E : wait up to ENGINE_URGENT_WAIT_SECONDS for the next free slot
-  alt no slot in time
-    E --> EC : 429 engine_full
-    S --> R : 503 engine_busy
-  else engine does not answer
-    S --> R : 503 engine_unavailable
-  else no route
-    E --> EC : 422 pair_unsupported
-    S --> R : 422 pair_unsupported
-  else translated
-    E -> E : translate, translate again what looks broken
-    E --> EC : items (a broken one as the model wrote it,\nkeep_broken), route, broken_items
-    S --> R : 200 texts in order, route,\nerrors [{index, code: translation_broken}]
+else accepted
+  C -> S : translate(body)
+  alt E3: over the limits
+    S --> R : 422 content_too_large
+  else A1: same language
+    S --> R : 200 the texts as they are, route copy
+  else another language
+    S -> EC : translate(texts, urgent)
+    EC -> EC : wait up to ENGINE_URGENT_WAIT_MS\nfor a slot of the process
+    EC -> E : POST /engine/v1/translate
+    E -> E : wait up to\nENGINE_URGENT_WAIT_SECONDS\nfor the next free slot
+    alt E4: no slot in time
+      E --> EC : 429 engine_full
+      S --> R : 503 engine_busy
+    else E5: engine does not answer
+      S --> R : 503 engine_unavailable
+    else E6: no route
+      E --> EC : 422 pair_unsupported
+      S --> R : 422 pair_unsupported
+    else translated
+      E -> E : A2, A3: translate again\nwhat looks broken
+      E --> EC : items, route, broken_items
+      S --> R : 200 texts in order, route, errors
+    end
   end
 end
 @enduml

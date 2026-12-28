@@ -21,7 +21,7 @@ Requirements: [README](../../../requirements/use-cases/listRoutes/README.md)
 | --- | --- | --- |
 | Requester | actor | Asks for the routes or the languages. |
 | Routes API | boundary | Checks the credential and the scope; answers the list. |
-| Engine client | control | Calls the engine and tells when it does not answer. |
+| RouteController | control | Calls the engine and tells when it does not answer. |
 | Translation engine | boundary | Knows its routes. |
 | Route | entity | A pair with its model and score. |
 
@@ -33,9 +33,10 @@ Requirements: [README](../../../requirements/use-cases/listRoutes/README.md)
 
 | Path of the specification | Messages |
 | --- | --- |
-| Main flow, A1 | 1 to 5 |
-| E1 | 1 refused |
-| E2 | 3 fails; 5 answers `503` |
+| Main flow | 1 to 5 |
+| A1: languages | 5 |
+| E1: credential, scope, rate | 1 refused |
+| E2: engine away | 3 fails; 5 answers `503 engine_unavailable` |
 
 ## Notes
 

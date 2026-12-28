@@ -2,25 +2,28 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
 
 state "readResult" as readResult {
-  state " " as Start
-  state " " as Found
-  state " " as Ready
-  state " " as Given
-  state " " as Refused
+  state "Resultado pedido" as Start
+  state "Llamante admitido" as Found
+  state "Resultado disponible" as Ready
+  state "Contenido entregado" as Given
+  state "Rechazada" as Refused
 
   [*] --> Start
-  Start --> Found : Solicitante pide el resultado de un idioma; Sistema comprueba credencial, permiso y consulta
-  Start --> Refused : E1-E2: Sistema responde 401, 403, 429 o 400
-  Found --> Ready : Sistema encuentra una solicitud visible (A5: read_all) y un idioma terminado con un resultado vigente
-  Found --> Refused : E3: Sistema responde 404 para una solicitud no visible o un idioma no pedido
-  Found --> Refused : E4-E5: Sistema responde 410 result_canceled o result_failed
-  Found --> Refused : E6-E7: Sistema responde 409 result_not_ready o 410 result_expired
-  Ready --> Given : Sistema escribe JSON con el contenido y review (A4)
-  Ready --> Given : A1-A3: Sistema escribe WebVTT, SubRip o texto, un documento en su formato, textos uno por línea
-  Ready --> Refused : E8: Sistema responde 422 format_unsupported
-  Given --> [*] : Sistema responde 200 con el tipo de contenido del formato
+  Start --> Found : Solicitante pide el\nresultado de un\nidioma; Sistema\ncomprueba credencial,\npermiso y consulta
+  Start --> Refused : E1, E2: Sistema\nresponde 401, 403, 429\no 400
+  Found --> Ready : Sistema encuentra una\nsolicitud visible (A5:\nread_all) y un idioma\nterminado con\nresultado vigente
+  Found --> Refused : E3: Sistema responde\n404 si la solicitud no\nes visible o el idioma\nno se pidió
+  Found --> Refused : E4, E5: Sistema\nresponde 410\nresult_canceled o\nresult_failed
+  Found --> Refused : E6, E7: Sistema\nresponde 409\nresult_not_ready o 410\nresult_expired
+  Ready --> Given : Sistema escribe JSON\ncon el contenido y\nreview (A4)
+  Ready --> Given : A1, A2, A3: Sistema\nescribe WebVTT, SubRip\no texto, un documento\nen su formato, los\ntextos uno por línea
+  Ready --> Refused : E8: Sistema responde\n422 format_unsupported
+  Given --> [*] : Sistema responde 200\ncon el tipo de\ncontenido del formato
   Refused --> [*]
 }
 

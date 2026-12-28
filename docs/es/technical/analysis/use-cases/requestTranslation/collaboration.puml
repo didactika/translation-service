@@ -1,21 +1,21 @@
 @startuml
 !theme plain
-hide empty members
 skinparam linetype polyline
+hide empty members
 top to bottom direction
 
-class "Requester" as user <<actor>>
-class "Translations API" as api <<boundary>>
-class "Request intake" as intake <<control>>
-class "Content units" as units <<control>>
+class "Solicitante" as user <<actor>>
+class "API de traducciones" as api <<boundary>>
+class "RequestController" as ctrl <<control>>
+class "Unidades de contenido" as units <<control>>
 class "Request" as request <<entity>>
 class "Target" as target <<entity>>
 class "Job" as job <<entity>>
 
-user --> api : 1: POST /v1/translations
-api --> intake : 2: submit(requester, body)
-intake --> units : 3: piezas, caracteres, límites
-intake --> request : 4: QUEUED, o el mismo request.uuid
-intake --> target : 5: un destino por idioma, PENDING
-intake --> job : 6: TRANSLATION_PLAN
+user -down-> api : 1: POST /v1/translations
+api -down-> ctrl : 2: [E1, E2]\nsubmit(requester, body)
+ctrl -down-> units : 3: [E3, E4]\ncheckLimits(content)
+ctrl -down-> request : 4: [A1, A2, E5]\ninsertQueued()
+ctrl -down-> target : 5: createTargets()
+ctrl -down-> job : 6: queuePlan()
 @enduml

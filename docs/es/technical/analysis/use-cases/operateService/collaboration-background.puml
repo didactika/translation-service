@@ -1,0 +1,21 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty members
+top to bottom direction
+
+class "Worker" as worker <<boundary>>
+class "Ejecutor de retención" as retention <<control>>
+class "Registro de solicitudes" as ledger <<control>>
+class "Bandeja de salida de eventos" as outbox <<control>>
+class "Job" as job <<entity>>
+class "Request" as request <<entity>>
+class "Message" as message <<entity>>
+
+worker -down-> retention : 1: runCleanup(target)
+retention -down-> request : 2: deletePastRetention()
+retention -down-> job : 3: deleteFinishedJobs()
+worker -down-> ledger : 4: [A1]\nfailOwner()
+ledger -down-> outbox : 5: record(translation_failed)
+outbox -down-> message : 6: [A2]\nsaveNotification()
+@enduml

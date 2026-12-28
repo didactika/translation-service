@@ -2,25 +2,28 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
 
 state "readResult" as readResult {
-  state " " as Start
-  state " " as Found
-  state " " as Ready
-  state " " as Given
-  state " " as Refused
+  state "Result asked for" as Start
+  state "Caller accepted" as Found
+  state "Result available" as Ready
+  state "Content given" as Given
+  state "Refused" as Refused
 
   [*] --> Start
-  Start --> Found : Requester asks for the result of a language; System checks credential, scope and query
-  Start --> Refused : E1-E2: System answers 401, 403, 429 or 400
-  Found --> Ready : System finds a visible request (A5: read_all) and a done language with a live result
-  Found --> Refused : E3: System answers 404 for a request not visible or a language not asked for
-  Found --> Refused : E4-E5: System answers 410 result_canceled or result_failed
-  Found --> Refused : E6-E7: System answers 409 result_not_ready or 410 result_expired
-  Ready --> Given : System writes JSON with the content and review (A4)
-  Ready --> Given : A1-A3: System writes WebVTT, SubRip or text, a document in its format, texts one per line
-  Ready --> Refused : E8: System answers 422 format_unsupported
-  Given --> [*] : System answers 200 with the content type of the format
+  Start --> Found : Requester asks for the\nresult of a language;\nSystem checks\ncredential, scope and\nquery
+  Start --> Refused : E1, E2: System answers\n401, 403, 429 or 400
+  Found --> Ready : System finds a visible\nrequest (A5: read_all)\nand a done language\nwith a live result
+  Found --> Refused : E3: System answers 404\nfor a request not\nvisible or a language\nnot asked for
+  Found --> Refused : E4, E5: System answers\n410 result_canceled or\nresult_failed
+  Found --> Refused : E6, E7: System answers\n409 result_not_ready\nor 410 result_expired
+  Ready --> Given : System writes JSON\nwith the content and\nreview (A4)
+  Ready --> Given : A1, A2, A3: System\nwrites WebVTT, SubRip\nor text, a document in\nits format, texts one\nper line
+  Ready --> Refused : E8: System answers 422\nformat_unsupported
+  Given --> [*] : System answers 200\nwith the content type\nof the format
   Refused --> [*]
 }
 

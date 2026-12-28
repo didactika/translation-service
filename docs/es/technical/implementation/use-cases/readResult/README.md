@@ -34,5 +34,10 @@ Diseño: [README](../../../design/use-cases/readResult/README.md)
 | gives segments as WebVTT, SubRip and text | S2, A1 | `tests/integration/translations.spec.ts:91` |
 | translates a Markdown document and keeps its format | S3, A2 | `tests/integration/translations.spec.ts:150` |
 | keeps an answer whose broken items the engine names, leaves them empty and lists them for review instead of failing the language | S4, A4, RN-023 | `tests/integration/engine-answers.spec.ts:93` |
-| answers 409 for a result not ready yet, 404 for a language not asked for and 410 for one past its retention | S5, E3, E6, E7, RN-009 | `tests/integration/translations.spec.ts:284` |
+| answers 409 for a result not ready yet, 404 for a language not asked for and 410 for one past its retention | S5, E3, E6, E7, RN-009 | `tests/integration/translations.spec.ts:296` |
 | answers 410 for a result past its expiry at once, before the retention job deletes it | S6, E7 | `tests/integration/api-edges.spec.ts:342` |
+| responde 401 sin una credencial válida y 403 sin el permiso de la ruta | E1 | `tests/integration/api-edges.spec.ts:194` |
+| rechaza con 400 un parámetro de consulta que la ruta no admite | E2 | `tests/integration/api-edges.spec.ts:128` |
+| cancela una solicitud, borra lo que queda y omite los bloques sin empezar: su resultado responde `410` | E4 | `tests/integration/translations.spec.ts:230` |
+| falla la solicitud cuando no se puede traducir ningún idioma: su resultado responde `410` | E5 | `tests/integration/translations.spec.ts:138` |
+| Sin prueba automática de los textos sueltos como texto, de `read_all` sobre el resultado ni de un formato que no encaja | A3, A5, E8 | — |

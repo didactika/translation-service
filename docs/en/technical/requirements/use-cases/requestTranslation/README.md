@@ -7,6 +7,7 @@ package: Requests
 status: draft
 origin: code
 sourceOfTruth: code
+entryPoints: POST /v1/translations
 requirement: RF-002
 includes: translateContent
 extends: 
@@ -110,9 +111,9 @@ An application has timed segments, a document or many texts to translate into se
 | ID | Path | Expected outcome | Covered by |
 | --- | --- | --- | --- |
 | S1 | Main flow | Segments translated into several languages, keeping their times | `tests/integration/translations.spec.ts:55` |
-| S2 | A1 and E5 | `201`, `200`, `409 request_uuid_taken`; one plan only | `tests/integration/translations.spec.ts:237` |
+| S2 | A1 and E5 | `201`, `200`, `409 request_uuid_taken`; one plan only | `tests/integration/translations.spec.ts:249` |
 | S3 | A2 | One request when the same `request.uuid` is asked for at once | `tests/integration/api-edges.spec.ts:276` |
-| S4 | E2 and E4 | Content over its limits and bodies off the schema refused | `tests/integration/translations.spec.ts:247`, `tests/integration/api-edges.spec.ts:60` |
+| S4 | E2 and E4 | Content over its limits and bodies off the schema refused | `tests/integration/translations.spec.ts:259`, `tests/integration/api-edges.spec.ts:60` |
 | S5 | E2 | `415`, `400` for broken JSON and `413` above the limit | `tests/integration/api-edges.spec.ts:111` |
 | S6 | E3 | Content that cannot be stored refused with `422 content_invalid`, never `500` | `tests/integration/request-lifecycle.spec.ts:50`, `tests/integration/api-edges.spec.ts:367` |
 | S7 | E1 | `401` and `403` | `tests/integration/api-edges.spec.ts:194` |

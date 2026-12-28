@@ -22,10 +22,10 @@ Design: [README](../../../design/use-cases/translateNow/README.md)
 | `TranslationsController.translate` | controller | `src/modules/requests/translations.controller.ts:131` | yes |
 | `ImmediateTranslationSchema` | schema | `src/modules/requests/request.schemas.ts:96` | yes |
 | `ImmediateTranslationService.translate` | service | `src/modules/requests/immediate-translation.service.ts:37` | yes |
-| `EngineClient.translate` | client | `src/modules/engine/engine.client.ts:111` | yes |
+| `EngineClient.translate` | client | `src/modules/engine/engine.client.ts:112` | yes |
 | `EngineCallKeys.immediate` | client | `src/modules/engine/engine-call-keys.ts:28` | yes |
 | `TranslationEngine.translate` | engine | `engine/translation_engine/engine.py:54` | yes |
-| `TranslationEngine._translate_checked` | engine | `engine/translation_engine/engine.py:99` | yes |
+| `TranslationEngine._translate_checked` | engine | `engine/translation_engine/engine.py:103` | yes |
 | `looks_broken` | engine | `engine/translation_engine/text.py:55` | yes |
 | `Slots.take` (urgent) | engine | `engine/translation_engine/admission.py:36` | yes |
 
@@ -44,3 +44,4 @@ Design: [README](../../../design/use-cases/translateNow/README.md)
 | a call whose every text is broken fails, unless the caller keeps broken texts | RN-025 | `engine/tests/test_server.py:123`, `:138` |
 | a caller that keeps broken texts gets what the model wrote and their positions | S6, A2 | `engine/tests/test_server.py:129` |
 | answers a text translated broken as the model wrote it, named in errors, even when every text is broken | S6, S7, A2, A3 | `tests/integration/translations.spec.ts:186` |
+| No automated test of `/v1/translate` with the engine away | E5 | — |

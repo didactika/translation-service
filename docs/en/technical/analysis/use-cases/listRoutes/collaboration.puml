@@ -1,18 +1,18 @@
 @startuml
 !theme plain
-hide empty members
 skinparam linetype polyline
+hide empty members
 top to bottom direction
 
 class "Requester" as user <<actor>>
 class "Routes API" as api <<boundary>>
-class "Engine client" as client <<control>>
+class "RouteController" as ctrl <<control>>
 class "Translation engine" as engine <<boundary>>
 class "Route" as route <<entity>>
 
-user --> api : 1: routes or languages
-api --> client : 2: routes()
-client --> engine : 3: GET /engine/v1/routes
-engine --> route : 4: the best route of each pair
-api ..> user : 5: routes, or languages with their targets,\nor 503 engine_unavailable
+user -down-> api : 1: routes or languages
+api -down-> ctrl : 2: [E1]\nlistRoutes()
+ctrl -down-> engine : 3: [E2]\nroutes()
+engine -down-> route : 4: keepBestPerPair()
+api .up.> user : 5: [A1] routes, or languages\nwith their targets, or 503
 @enduml

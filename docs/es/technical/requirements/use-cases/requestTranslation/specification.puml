@@ -2,25 +2,28 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
 
 state "requestTranslation" as requestTranslation {
-  state " " as Start
-  state " " as Valid
-  state " " as Checked
-  state " " as Stored
-  state " " as Repeated
-  state " " as Refused
+  state "Petición recibida" as Start
+  state "Cuerpo admitido" as Valid
+  state "Contenido comprobado" as Checked
+  state "Solicitud guardada" as Stored
+  state "Ya guardada" as Repeated
+  state "Rechazada" as Refused
 
   [*] --> Start
-  Start --> Valid : Solicitante envía POST /v1/translations; Sistema comprueba credencial, permiso y cuerpo
-  Start --> Refused : E1-E2: Sistema responde 401, 403, 429, 400, 413 o 415
-  Valid --> Checked : Sistema descompone el contenido y comprueba sus límites
-  Valid --> Refused : E3-E4: Sistema responde 422 content_invalid o content_too_large
-  Checked --> Stored : Sistema guarda la solicitud, sus destinos y su planificación en una sola transacción
-  Checked --> Repeated : A1-A2: Sistema encuentra la solicitud del mismo solicitante
-  Checked --> Refused : E5: Sistema responde 409 request_uuid_taken
-  Stored --> [*] : Sistema responde 201; sigue Traducir el contenido
-  Repeated --> [*] : Sistema responde 200 con la solicitud guardada
+  Start --> Valid : Solicitante envía POST\n/v1/translations;\nSistema comprueba\ncredencial, permiso y\ncuerpo
+  Start --> Refused : E1, E2: Sistema\nresponde 401, 403,\n429, 400, 413 o 415
+  Valid --> Checked : Sistema descompone el\ncontenido y comprueba\nsus límites
+  Valid --> Refused : E3, E4: Sistema\nresponde 422\ncontent_invalid o\ncontent_too_large
+  Checked --> Stored : Sistema guarda la\nsolicitud, sus\ndestinos y su plan en\nuna transacción
+  Checked --> Repeated : A1, A2: Sistema\nencuentra la solicitud\ndel mismo solicitante
+  Checked --> Refused : E5: Sistema responde\n409 request_uuid_taken
+  Stored --> [*] : Sistema responde 201;\nsigue Traducir el\ncontenido
+  Repeated --> [*] : Sistema responde 200\ncon la solicitud\nguardada
   Refused --> [*]
 }
 

@@ -21,7 +21,7 @@ Requirements: [README](../../../requirements/use-cases/requestTranslation/README
 | --- | --- | --- |
 | Requester | actor | Asks with a content and its languages. |
 | Translations API | boundary | Checks the credential, the scope and the body; answers the request with its targets. |
-| Request intake | control | Checks the content and its limits, applies idempotence and stores the request with its targets and its plan. |
+| RequestController | control | Checks the content and its limits, applies idempotence and stores the request with its targets and its plan. |
 | Content units | control | Takes the content apart into pieces, to check it and count them. |
 | Request, Target, Job | entity | The stored request, one target per language, the job that plans it. |
 
@@ -34,9 +34,9 @@ Requirements: [README](../../../requirements/use-cases/requestTranslation/README
 | Path of the specification | Messages |
 | --- | --- |
 | Main flow | 1 to 6 |
-| A1-A2: repeated `request.uuid` | 4 finds it; `200` |
-| E1-E2 | 1 refused by the API |
-| E3-E4: content not acceptable | 3 refuses; `422` |
+| A1, A2: repeated `request.uuid` | 4 finds it; `200` |
+| E1, E2: credential, query, body | 1 or 2 refused |
+| E3, E4: content not acceptable | 3 refuses; `422` |
 | E5: another requester | 4 finds it; `409` |
 
 ## Notes

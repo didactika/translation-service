@@ -2,23 +2,28 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
 
 state "translateNow" as translateNow {
-  state " " as Start
-  state " " as Allowed
-  state " " as Sent
-  state " " as Given
-  state " " as Refused
+  state "Call received" as Start
+  state "Texts accepted" as Allowed
+  state "Sent to the engine" as Sent
+  state "Translated" as Given
+  state "Refused" as Refused
+  state "No translation" as Failed
 
   [*] --> Start
-  Start --> Allowed : Requester sends POST /v1/translate; System checks credential, scope, body and limits
-  Start --> Refused : E1-E3: System answers 401, 403, 429, 400 or 422 content_too_large
-  Allowed --> Given : A1: System copies texts whose source and target language are the same
-  Allowed --> Sent : System sends the texts to the engine in one urgent call
-  Sent --> Refused : E4-E6: System answers 503 engine_busy, 503 engine_unavailable or 422 pair_unsupported
-  Sent --> Given : System receives one translation per text (A2, A3: a broken one as the model wrote it,\nnamed in errors)
-  Given --> [*] : System answers 200 with the texts in order and the route
+  Start --> Allowed : Requester sends POST\n/v1/translate; System\nchecks credential,\nscope, body and limits
+  Start --> Refused : E1, E2, E3: System\nanswers 401, 403, 429,\n400 or 422\ncontent_too_large
+  Allowed --> Given : A1: System copies\ntexts whose source and\ntarget language are\nthe same
+  Allowed --> Sent : System sends the texts\nto the engine in one\nurgent call
+  Sent --> Failed : E4, E5, E6: System\nanswers 503\nengine_busy or\nengine_unavailable, or\n422 pair_unsupported
+  Sent --> Given : System receives one\ntranslation per text\n (A2, A3: a broken one\nas the model wrote it,\nnamed in errors)
+  Given --> [*] : System answers 200\nwith the texts in\norder and the route
   Refused --> [*]
+  Failed --> [*]
 }
 
 @enduml

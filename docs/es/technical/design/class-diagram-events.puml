@@ -1,0 +1,47 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty members
+top to bottom direction
+skinparam nodesep 25
+
+class RequestLedger {
+  lock()
+  move()
+  waiting()
+  fail()
+  failTarget()
+  closeIfDone()
+  cancel()
+  endTargets()
+}
+class JobFailureNotice {
+  record()
+}
+class BlockRunner {
+  run()
+  problemOf()
+  brokenOf()
+}
+class AssemblyRunner {
+  run()
+}
+class EventOutbox {
+  record()
+}
+class MessageSigner
+class EventPublisherService
+class ProcessQueueService
+
+RequestLedger -down-> EventOutbox
+RequestLedger -down-> ProcessQueueService
+JobFailureNotice -down-> EventOutbox
+BlockRunner -down-> EventOutbox
+BlockRunner -down-> ProcessQueueService
+AssemblyRunner -down-> EventOutbox
+EventOutbox -down-> MessageSigner
+EventPublisherService .up.> EventOutbox : envía lo que guardó
+legend
+  No dibujado: el resto de cada clase, en las otras vistas
+end legend
+@enduml

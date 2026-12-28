@@ -1,0 +1,21 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam maxMessageSize 90
+autonumber
+participant "EventPublisher\nService" as P
+database "PostgreSQL" as D
+queue "RabbitMQ" as B
+actor "Ordering\nservice" as O
+
+P -> D : claim outbox rows
+P -> B : events with their routing key,\nsigned when configured
+alt A6: no queue bound to the key
+  P -> D : settled as published
+else delivered
+  B -> O : translation_started, translation_completed\nparts (A3) with target.review (A4),\ntranslation_failed,\ntranslation_request_completed
+end
+note over P, O
+  A5: translation_canceled travels the same way.
+end note
+@enduml

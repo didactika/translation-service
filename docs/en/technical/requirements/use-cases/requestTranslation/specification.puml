@@ -2,25 +2,28 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
 
 state "requestTranslation" as requestTranslation {
-  state " " as Start
-  state " " as Valid
-  state " " as Checked
-  state " " as Stored
-  state " " as Repeated
-  state " " as Refused
+  state "Request received" as Start
+  state "Body accepted" as Valid
+  state "Content checked" as Checked
+  state "Request stored" as Stored
+  state "Already stored" as Repeated
+  state "Refused" as Refused
 
   [*] --> Start
-  Start --> Valid : Requester sends POST /v1/translations; System checks credential, scope and body
-  Start --> Refused : E1-E2: System answers 401, 403, 429, 400, 413 or 415
-  Valid --> Checked : System takes the content apart and checks its limits
-  Valid --> Refused : E3-E4: System answers 422 content_invalid or content_too_large
-  Checked --> Stored : System stores the request, its targets and its plan in one transaction
-  Checked --> Repeated : A1-A2: System finds the request of the same requester
-  Checked --> Refused : E5: System answers 409 request_uuid_taken
-  Stored --> [*] : System answers 201; Translate content goes on
-  Repeated --> [*] : System answers 200 with the stored request
+  Start --> Valid : Requester sends POST\n/v1/translations;\nSystem checks\ncredential, scope and\nbody
+  Start --> Refused : E1, E2: System answers\n401, 403, 429, 400,\n413 or 415
+  Valid --> Checked : System takes the\ncontent apart and\nchecks its limits
+  Valid --> Refused : E3, E4: System answers\n422 content_invalid or\ncontent_too_large
+  Checked --> Stored : System stores the\nrequest, its targets\nand its plan in one\ntransaction
+  Checked --> Repeated : A1, A2: System finds\nthe request of the\nsame requester
+  Checked --> Refused : E5: System answers 409\nrequest_uuid_taken
+  Stored --> [*] : System answers 201;\nTranslate content goes\non
+  Repeated --> [*] : System answers 200\nwith the stored\nrequest
   Refused --> [*]
 }
 

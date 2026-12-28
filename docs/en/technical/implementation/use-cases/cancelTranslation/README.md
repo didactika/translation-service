@@ -32,7 +32,7 @@ Design: [README](../../../design/use-cases/cancelTranslation/README.md)
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| cancels a request, erases what is left of it and skips the blocks that had not started | S1, main flow | `tests/integration/translations.spec.ts:218` |
+| cancels a request, erases what is left of it and skips the blocks that had not started | S1, main flow | `tests/integration/translations.spec.ts:230` |
 | leaves an ended translation as it is when it is canceled, results included | S2, A2, RN-021 | `tests/integration/api-edges.spec.ts:328` |
 | leaves a translation that has already completed as it is when it is canceled, results included | S2, A2 | `tests/integration/request-lifecycle.spec.ts:69` |
 | cancels a request whichever order arrives first | S3, A1, A3, RN-010 | `tests/integration/orders.spec.ts:126` |
@@ -42,3 +42,6 @@ Design: [README](../../../design/use-cases/cancelTranslation/README.md)
 | drops the answer of a block that was being translated when its request was canceled | S7, step 6 | `tests/integration/api-edges.spec.ts:302` |
 | refuses a request.uuid another requester used, and the cancellation of a request of another, even to one that may read every request | S8, E3 | `tests/integration/api-edges.spec.ts:252` |
 | releases the dedupe key of skipped work, so the same work can be queued again | step 4 | `tests/integration/queue-leases.spec.ts:67` |
+| answers 401 without a valid credential and 403 without the scope of the route | E1 | `tests/integration/api-edges.spec.ts:194` |
+| refuses with 400 a query parameter the route does not take | E2 | `tests/integration/api-edges.spec.ts:128` |
+| takes and refuses the same orders as the subscriber, field by field | E4 | `tests/contract/asyncapi.spec.ts:72` |

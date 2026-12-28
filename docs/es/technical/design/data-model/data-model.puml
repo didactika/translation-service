@@ -1,7 +1,8 @@
 @startuml
 !theme plain
-hide circle
 skinparam linetype polyline
+hide circle
+top to bottom direction
 
 package "translation" {
   entity request {
@@ -68,31 +69,12 @@ package "translation" {
     expires_at : timestamptz
   }
 }
-package "operations" {
-  entity process_queue {
-    * id : int
-    --
-    type : ProcessType
-    status : ProcessStatus
-    details : jsonb
-    priority : int
-    attempts : int
-    dedupe_key : varchar(255)
-    available_at : timestamptz
-    locked_by : varchar(100)
-    locked_at : timestamptz
-    last_error : text
-  }
-  entity engine_call
-  entity audit_log
-}
-package "resilientmq" {
-  entity inbox_events
-  entity outbox_events
-  entity metric_events
-}
 
-request ||--|{ target
-request ||--o{ block
-request ||--o{ result
+request ||-down-o{ target
+request ||-down-o{ block
+request ||-down-o{ result
+
+legend
+  No dibujado: operations y resilientmq, en su propia vista
+end legend
 @enduml

@@ -1,0 +1,27 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
+
+state "translateContent" as translateContent {
+  state "Blocks queued" as Blocks
+  state "Answer received" as Answered
+  state "Assembling" as Assembling
+  state "Language failed" as LanguageFailed
+
+  [*] --> Blocks
+  Blocks --> Blocks : A5, A6, A7: System\nwaits or tries again
+  Blocks --> Answered : System sends a block\nto the engine; the\nengine checks and\ntranslates again what\nlooks broken
+  Answered --> Blocks : A8: System asks again\nfor an answer it\ncannot keep
+  Answered --> LanguageFailed : E2, E3, E4: System\nfails the language\n(translation_broken,\nmodel_not_resident,\nengine_unavailable)
+  Answered --> Blocks : System keeps the\ntranslations; A3: the\nbroken items are kept\nempty and written on\nthe block
+  Blocks --> Assembling : System moves the\nlanguage to assembling\nwhen its last block is\ndone
+  Blocks --> [*] : A9: System skips the\njob of a request\ncanceled or a language\nended
+  Assembling --> [*]
+  LanguageFailed --> [*]
+}
+note "Worker: TRANSLATION_BLOCK\nEngine: translate" as N
+@enduml

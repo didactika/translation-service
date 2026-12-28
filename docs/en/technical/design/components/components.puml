@@ -2,6 +2,8 @@
 !theme plain
 skinparam linetype polyline
 skinparam componentStyle rectangle
+top to bottom direction
+skinparam nodesep 10
 
 package "Control plane (one image)" {
   [api] as api
@@ -13,21 +15,21 @@ package "Control plane (one image)" {
 package "Translation engine (own image)" {
   [engine/v1 server] as server
   [catalogue, routes] as catalogue
-  [models, sentences, text checks] as models
+  [models, sentences,\ntext checks] as models
   [capacity, admission] as capacity
 }
 database "PostgreSQL" as db
 queue "RabbitMQ" as bus
 
-api --> db
-subscriber --> db
-worker --> db
-publisher --> db
-subscriber <-- bus : orders
-publisher --> bus : events
-worker --> server : engine/v1, token
-api --> server : immediate, routes, capacity
-server --> catalogue
-server --> models
-server --> capacity
+api -down-> db
+subscriber -down-> db
+worker -down-> db
+publisher -down-> db
+subscriber <-down- bus : orders
+publisher -down-> bus : events
+worker -down-> server : engine/v1, token
+api -down-> server : \n\nimmediate, routes,\ncapacity
+server -down-> catalogue
+server -down-> models
+server -down-> capacity
 @enduml

@@ -2,29 +2,29 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
 
 state "orderTranslation" as orderTranslation {
-  state " " as Received
-  state " " as Recorded
-  state " " as Applied
-  state " " as Working
-  state " " as Ignored
-  state " " as Failed
-  state " " as Told
+  state "Order received" as Received
+  state "Order recorded" as Recorded
+  state "Batch applied" as Applied
+  state "Request stored" as Working
+  state "Ignored" as Ignored
+  state "Failed" as Failed
 
-  [*] --> Received : Ordering service publishes translate_content
-  Received --> Ignored : A1, E1-E2: System acknowledges an order seen before, badly signed or off its schema
-  Received --> Recorded : System records the order as ORDER_INTAKE and acknowledges it (E3: a cleaned copy)
-  Recorded --> Recorded : E4: System sends an order it could not record to the retry queue
-  Recorded --> Applied : System applies a batch, cancellations first, each order in a savepoint
-  Applied --> Applied : E6: System rolls back a failing order alone; it comes back later
-  Applied --> Ignored : A2: System creates nothing for a request.uuid already known
-  Applied --> Failed : E3, E5, E7: System fails the request (content_invalid, content_too_large, retries_exhausted)
-  Applied --> Working : System stores the request, its targets and its plan (Translate content)
-  Working --> Told : System publishes translation_started, translation_completed per language with review (A3, A4) or translation_failed, and translation_request_completed
-  Working --> Told : A5: System publishes translation_canceled
-  Failed --> Told : System publishes translation_failed (and notification_generated for E7)
-  Told --> [*] : System relays the saved events; one nobody listens to counts as published (A6)
+  [*] --> Received : Ordering service\npublishes\ntranslate_content
+  Received --> Ignored : A1, E1, E2: System\nacknowledges an order\nseen before, badly\nsigned or off its\nschema
+  Received --> Recorded : System records the\norder as ORDER_INTAKE\nand acknowledges it\n (E3: a cleaned copy)
+  Recorded --> Recorded : E4: System sends an\norder it could not\nrecord to the retry\nqueue
+  Recorded --> Applied : System applies a\nbatch, cancellations\nfirst, each order in a\nsavepoint
+  Applied --> Applied : E6: System rolls back\na failing order alone;\nit comes back later
+  Applied --> Ignored : A2: System creates\nnothing for a\nrequest.uuid already\nknown
+  Applied --> Failed : E3, E5, E7: System\nfails the request\n(content_invalid,\ncontent_too_large,\nretries_exhausted)
+  Applied --> Working : System stores the\nrequest, its targets\nand its plan
+  Working --> [*]
+  Failed --> [*]
   Ignored --> [*]
 }
 

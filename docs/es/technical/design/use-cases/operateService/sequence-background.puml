@@ -1,0 +1,22 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam maxMessageSize 90
+autonumber
+participant "ServiceWorker" as W
+participant "RetentionRunner" as RR
+database "PostgreSQL" as D
+
+opt cada RETENTION_INTERVAL_MS, sin trabajo
+  W -> D : encola un RETENTION_CLEANUP\npor destino
+  W -> RR : run(target)
+  RR -> D : borra lo vencido, por lotes
+end
+opt A1: un trabajo acaba en FAILED
+  W -> D : trabajo FAILED; falla su idioma, solicitud u\norden; notification_generated\ntranslation_job_failed (una transacción)
+end
+note over W, D
+  A2: el publisher aparta una orden de la bandeja que ninguna cola recibe,
+  con notification_generated (order_undeliverable).
+end note
+@enduml

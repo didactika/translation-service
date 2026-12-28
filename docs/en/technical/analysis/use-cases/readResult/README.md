@@ -21,7 +21,7 @@ Requirements: [README](../../../requirements/use-cases/readResult/README.md)
 | --- | --- | --- |
 | Requester | actor | Asks for the result of one language in a format. |
 | Translations API | boundary | Checks the credential, the scope and the query; returns the content with its content type. |
-| Request reader | control | Checks visibility, the status of the language and the expiry of its result. |
+| RequestController | control | Checks visibility, the status of the language and the expiry of its result. |
 | Request views | control | Writes the JSON result, with `review`. |
 | Timed text formats | control | Writes WebVTT, SubRip and text for segments. |
 | Request, Target, Result | entity | The request, its language with its `review`, and its stored content. |
@@ -34,10 +34,15 @@ Requirements: [README](../../../requirements/use-cases/readResult/README.md)
 
 | Path of the specification | Messages |
 | --- | --- |
-| Main flow, A4 | 1 to 6 |
-| A1-A3 | 1 to 5, then 7 or the content as it is |
-| E3-E7 | 3 or 4 refused |
-| E8 | 7 refused for a document or texts |
+| Main flow | 1 to 6 |
+| A1, A2, A3: subtitles or text | 1 to 5, then 7 or the content as it is |
+| A4: review | 6 |
+| A5: `translations:read_all` | 3 finds any request |
+| E1, E2: credential, query | 2 refused |
+| E3: not visible or not asked for | 3 or 4 answer `404` |
+| E4, E5, E6: canceled, failed, not done | 4 refuses |
+| E7: past its retention | 5 finds no live result; `410` |
+| E8: format that does not fit | 7 refuses; `422` |
 
 ## Notes
 

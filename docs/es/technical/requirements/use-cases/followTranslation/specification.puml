@@ -2,23 +2,26 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
 
 state "followTranslation" as followTranslation {
-  state " " as Start
-  state " " as Allowed
-  state " " as Shown
-  state " " as Listed
-  state " " as Refused
+  state "Consulta recibida" as Start
+  state "Llamante admitido" as Allowed
+  state "Solicitud mostrada" as Shown
+  state "Página mostrada" as Listed
+  state "Rechazada" as Refused
 
   [*] --> Start
-  Start --> Allowed : Solicitante lee una solicitud o lista; Sistema comprueba credencial y translations:read
-  Start --> Refused : E1: Sistema responde 401, 403 o 429
-  Allowed --> Shown : Sistema busca la solicitud entre las que el solicitante puede ver (A1: read_all las ve todas)
-  Allowed --> Refused : E2-E3: Sistema responde 400, o 404 para una solicitud de otro solicitante
-  Allowed --> Listed : Sistema responde la primera página en HAL, las más recientes primero
-  Allowed --> Refused : E4: Sistema responde 400 a una consulta o un cursor que no es válido
-  Listed --> Listed : Solicitante pide la página siguiente con el cursor; Sistema lee a partir de él sin contar
-  Shown --> [*] : Sistema responde el estado, waiting_for, el historial y cada destino con su review (A2)
+  Start --> Allowed : Solicitante consulta\nuna solicitud o lista;\nSistema comprueba la\ncredencial y\ntranslations:read
+  Start --> Refused : E1: Sistema responde\n401, 403 o 429
+  Allowed --> Shown : Sistema busca la\nsolicitud entre las\nque puede ver (A1:\nread_all ve todas)
+  Allowed --> Refused : E2, E3: Sistema\nresponde 400, o 404\nante la solicitud de\notro solicitante
+  Allowed --> Listed : Sistema responde la\nprimera página en HAL,\nlas nuevas primero
+  Allowed --> Refused : E4: Sistema responde\n400 ante una consulta\no un cursor no válidos
+  Listed --> Listed : Solicitante pide la\npágina siguiente con\nel cursor; Sistema\nsigue desde él sin\ncontar
+  Shown --> [*] : Sistema responde\nstatus, waiting_for,\nhistorial y cada\ndestino con su review\n (A2)
   Listed --> [*]
   Refused --> [*]
 }

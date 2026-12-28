@@ -1,0 +1,21 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam maxMessageSize 90
+autonumber
+participant "ServiceWorker" as W
+participant "AssemblyRunner" as AS
+participant "RequestLedger" as L
+database "PostgreSQL" as D
+
+W -> AS : TRANSLATION_ASSEMBLY
+AS -> AS : contenido del mismo tipo;\n A4: review = posiciones rotas;\nhuella; partes de EVENT_MAX_BYTES
+alt E6: un bloque no coincide con sus piezas
+  AS -> L : failTarget(translation_broken)
+else E5: demasiado grande para eventos
+  AS -> L : failTarget(content_too_large)
+else cabe
+  AS -> D : destino DONE con review; resultado;\ntextos de bloques borrados;\ntranslation_completed en partes
+  AS -> L : closeIfDone: la solicitud termina,\ntranslation_request_completed
+end
+@enduml

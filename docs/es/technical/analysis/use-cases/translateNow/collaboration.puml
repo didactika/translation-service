@@ -1,20 +1,20 @@
 @startuml
 !theme plain
-hide empty members
 skinparam linetype polyline
+hide empty members
 top to bottom direction
 
-class "Requester" as user <<actor>>
-class "Translate API" as api <<boundary>>
-class "Immediate translator" as immediate <<control>>
-class "Translation engine" as engine <<boundary>>
-class "Broken check" as check <<control>>
+class "Solicitante" as user <<actor>>
+class "API de traducción inmediata" as api <<boundary>>
+class "TranslateNowController" as ctrl <<control>>
+class "Motor de traducción" as engine <<boundary>>
+class "Detector de traducciones rotas" as check <<control>>
 class "Route" as route <<entity>>
 
-user --> api : 1: POST /v1/translate
-api --> immediate : 2: translate(texts), límites, mismo idioma
-immediate --> engine : 3: una sola llamada urgente
-engine --> check : 4: vuelve a traducir lo que parece roto
-engine --> route : 5: modelo y puntuación del par
-api ..> user : 6: textos en orden y ruta,\no 422 / 503
+user -down-> api : 1: POST /v1/translate
+api -down-> ctrl : 2: [A1, E1, E2, E3]\ntranslate(texts)
+ctrl -down-> engine : 3: [E4, E5, E6]\ntranslateUrgently(texts)
+engine -down-> check : 4: [A2, A3]\ntranslateAgain(broken)
+engine -down-> route : 5: findRoute(source, target)
+api .up.> user : 6: textos en orden y ruta,\no 422, 503
 @enduml

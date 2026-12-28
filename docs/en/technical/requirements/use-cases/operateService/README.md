@@ -7,6 +7,7 @@ package: Operations
 status: draft
 origin: code
 sourceOfTruth: code
+entryPoints: main.api, RETENTION_CLEANUP, GET /v1/operations/queue, GET /v1/operations/metrics, GET /v1/operations/engine, GET /health/live, GET /health/ready
 requirement: RF-011, RF-012, RF-014
 includes: 
 extends: 
@@ -106,7 +107,7 @@ None.
 
 | ID | Path | Expected outcome | Covered by |
 | --- | --- | --- | --- |
-| S1 | Step 4 | The capacity of the engine | `tests/integration/translations.spec.ts:318` |
+| S1 | Step 4 | The capacity of the engine | `tests/integration/translations.spec.ts:330` |
 | S2 | Step 6 | Every target swept past its retention | `tests/integration/worker.spec.ts:31` |
 | S3 | A1 | A block out of attempts fails its language, closes the request and raises the alert | `tests/integration/worker.spec.ts:67` |
 | S4 | A1 | A plan out of attempts fails the whole request | `tests/integration/worker.spec.ts:98` |
@@ -121,4 +122,10 @@ None.
 
 Behaviour source of truth: [specification.puml](./specification.puml)
 
-![Specification](./specification.svg)
+### What the operator reads
+
+![What the operator reads](./specification-watch.svg)
+
+### What the service does on its own
+
+![What the service does on its own](./specification.svg)

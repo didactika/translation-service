@@ -1,38 +1,33 @@
 @startuml
 !theme plain
 skinparam linetype polyline
+skinparam maxMessageSize 90
 autonumber
-
-actor "Operator" as O
-participant "OperationsController" as C
-participant "OperationsService" as S
-participant "EngineInfoController" as EI
-participant "ServiceWorker" as W
-participant "RetentionRunner" as RR
-participant "motor de traducción" as E
+actor "Operador" as O
+participant "Operations\nController" as C
+participant "Operations\nService" as S
+participant "EngineInfo\nController" as EI
+participant "motor de\ntraducción" as E
 database "PostgreSQL" as D
 
 O -> C : GET /health/ready
 C -> S : databaseReady()
-C --> O : 200 o 503
+C --> O : 200 | E1: 503
 O -> C : GET /v1/operations/queue, /metrics
-C -> S : queue(), metrics() o prometheus()
-S -> D : trabajos por tipo y estado, llamadas y mensajes de la última hora
-C --> O : JSON o texto de Prometheus
+note right of C : E2: 401, 403\no 429
+C -> S : queue() | metrics() | prometheus()
+S -> D : trabajos por tipo y estado, llamadas y\nmensajes de la última hora
+C --> O : JSON o texto Prometheus
 O -> EI : GET /v1/operations/engine
-alt motor ausente
+alt E3: motor ausente
   EI --> O : 503 engine_unavailable
-else
+else responde
   EI --> O : capacidad
 end
 O -> E : GET /metrics (token del motor)
-E --> O : contadores, entre ellos los de retraducidas y rotas
-opt cada RETENTION_INTERVAL_MS, cuando no hay trabajo
-  W -> D : encola RETENTION_CLEANUP para cada destino
-  W -> RR : run(target)
-  RR -> D : borra por lotes lo que pasó su retención
-end
-alt un trabajo termina en FAILED
-  W -> D : trabajo FAILED; su idioma, solicitud u orden fallidos;\nnotification_generated translation_job_failed (una transacción)
+alt E4: sin token
+  E --> O : 401
+else con token
+  E --> O : contadores, A3: entre ellos las\nrepetidas y las rotas
 end
 @enduml

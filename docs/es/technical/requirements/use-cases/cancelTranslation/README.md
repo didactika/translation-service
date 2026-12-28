@@ -2,11 +2,12 @@
 id: UC-007
 name: cancelTranslation
 title: Cancelar una traducción
-actor: Requester, Ordering service
+actor: Requester, OrderingService
 package: Requests
 status: draft
 origin: code
 sourceOfTruth: code
+entryPoints: DELETE /v1/translations/:uuid, {namespace}.cancel_translation
 requirement: RF-009, RF-007
 includes: 
 extends: 
@@ -22,15 +23,15 @@ extends:
 
 | Campo | Valor |
 | --- | --- |
-| Actor | Requester, Ordering service |
+| Actor | Solicitante, Servicio que ordena |
 | Actores secundarios | Ninguno. |
-| Paquete | Requests |
+| Paquete | Solicitudes |
 | Objetivo | Detener una solicitud que aún está en curso y borrar lo que dejó. |
 | Tipo | Principal, esencial |
 | Nivel | Objetivo de usuario |
 | Disparador | `DELETE /v1/translations/{uuid}`, o la orden `<EVENT_NAMESPACE>.cancel_translation` |
 | Requisito | RF-009, RF-007 |
-| Entidades del dominio | Request, Target, Block, Result, Job, Message |
+| Entidades del dominio | Solicitud, Destino, Bloque, Resultado, Trabajo, Mensaje |
 
 ## Contexto
 
@@ -40,9 +41,9 @@ Un solicitante ya no necesita una traducción, o un servicio que ordena retira s
 
 | Interesado | Interés |
 | --- | --- |
-| Requester, Ordering service | El trabajo se detiene de inmediato; un evento dice que se ha cancelado; una traducción que ya terminó nunca se pierde. |
+| Solicitante, Servicio que ordena | El trabajo se detiene de inmediato; un evento dice que se ha cancelado; una traducción que ya terminó nunca se pierde. |
 | Otros solicitantes | Nadie más puede cancelar sus solicitudes, ni siquiera con `translations:read_all`. |
-| Operator | No queda atrás ningún trabajo, llamada al motor ni contenido. |
+| Operador | No queda atrás ningún trabajo, llamada al motor ni contenido. |
 
 ## Precondiciones
 
@@ -109,7 +110,7 @@ Ninguno. Una cancelación puede llegar en cualquier paso de [Traducir el conteni
 
 | ID | Camino | Resultado esperado | Cubierto por |
 | --- | --- | --- | --- |
-| S1 | Flujo principal | Solicitud cancelada, lo que quedaba borrado, bloques sin empezar saltados | `tests/integration/translations.spec.ts:218` |
+| S1 | Flujo principal | Solicitud cancelada, lo que quedaba borrado, bloques sin empezar saltados | `tests/integration/translations.spec.ts:230` |
 | S2 | A2 | Una traducción terminada se deja como está, resultados incluidos | `tests/integration/api-edges.spec.ts:328`, `tests/integration/request-lifecycle.spec.ts:69` |
 | S3 | A1 y A3 | Cancelada llegue antes la orden que llegue | `tests/integration/orders.spec.ts:126` |
 | S4 | A3 | Un solo `translation_canceled` y ningún trabajo pendiente, sea cual sea el orden y el `fired_at` | `tests/integration/order-permutations.spec.ts:40` |

@@ -2,26 +2,33 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
 
-[*] --> PENDING : en cola con una prioridad\n(UC-002, UC-003, UC-004, UC-009)
-PENDING --> PROCESSING : un worker lo reclama y mantiene una reserva
-RETRYING --> PROCESSING : disponible de nuevo
-PROCESSING --> COMPLETED : hecho
-PROCESSING --> RETRYING : reintentar más tarde, se gasta un intento: el motor falló,\ncontestó corto o roto, o una ejecución pasó de su máximo
-PROCESSING --> PENDING : espera (notYet): el motor está lleno, carga un modelo\no no responde; no se gasta intento
-PROCESSING --> PENDING : la reserva caducó; se gasta un intento
-PROCESSING --> PENDING : el worker se detiene y lo libera
-PROCESSING --> FAILED : se agotan los intentos, una espera pasa de su tope\no no hay runner para su tipo (UC-009)
-PROCESSING --> SKIPPED : su solicitud o su idioma ya no existe o está cerrado,\no su bloque ya no existe
-PENDING --> CANCELED : retirado: su solicitud o su idioma\nha terminado (UC-004, UC-007)
-RETRYING --> CANCELED : retirado (UC-004, UC-007)
-COMPLETED --> [*]
-FAILED --> [*]
-SKIPPED --> [*]
-CANCELED --> [*]
+state "PENDING" as Pending
+state "PROCESSING" as Processing
+state "RETRYING" as Retrying
+state "COMPLETED" as Completed
+state "FAILED" as Failed
+state "SKIPPED" as Skipped
+state "CANCELED" as Canceled
 
-note bottom of FAILED
+[*] -down-> Pending : encolado con prioridad\n(UC-002, UC-003, UC-004, UC-009)
+Pending -down-> Processing : un worker lo toma
+Retrying -down-> Processing : disponible de nuevo
+Processing -down-> Completed : hecho
+Processing -up-> Retrying : reintentar después,\ngasta un intento
+Processing -up-> Pending : espera (notYet), bloqueo caducado\no el worker se detiene
+Processing -down-> Failed : se agotan intentos o esperas,\no no hay ejecutor (UC-009)
+Processing -down-> Skipped : su solicitud, idioma o bloque\nya no existe o terminó
+Pending -down-> Canceled : retirado (UC-004, UC-007)
+Retrying -down-> Canceled
+Completed -down-> [*]
+Failed -down-> [*]
+Skipped -down-> [*]
+Canceled -down-> [*]
+
+legend
   MISSING_INFORMATION existe en ProcessStatus,
-  pero ningún runner del servicio termina un trabajo en él.
-end note
+  pero ningún ejecutor del servicio acaba un trabajo en él.
+end legend
 @enduml

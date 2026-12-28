@@ -19,7 +19,7 @@ Diseño: [README](../../../design/use-cases/createKeys/README.md)
 
 | Elemento | Tipo | Ubicación | Verificado |
 | --- | --- | --- | --- |
-| `main` of the `keys` command | comando | `src/main.keys.ts` | sí |
+| `main` del comando `keys` | comando | `src/main.keys.ts` | sí |
 | `ServiceKeyFormat` | seguridad | `src/modules/auth/service-key.format.ts` | sí |
 | `ServiceKeyStore.identify` | seguridad | `src/modules/auth/service-key.store.ts:63` | sí |
 | `ServiceKeyStore.reloadIfChanged` | seguridad | `src/modules/auth/service-key.store.ts:98` | sí |

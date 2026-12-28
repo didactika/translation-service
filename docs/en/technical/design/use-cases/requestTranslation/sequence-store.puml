@@ -1,0 +1,21 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam maxMessageSize 90
+autonumber
+actor "Requester" as R
+participant "Translations\nController" as C
+participant "RequestsService" as S
+database "PostgreSQL" as D
+
+S -> D : insert request QUEUED\nON CONFLICT DO NOTHING
+alt inserted
+  S -> D : targets PENDING,\nTRANSLATION_PLAN by priority
+  C -> C : audit request_translation
+  C --> R : 201 the request with its targets
+else A1, A2: uuid of the same requester
+  C --> R : 200 the stored request
+else E5: uuid of another requester
+  C --> R : 409 request_uuid_taken
+end
+@enduml

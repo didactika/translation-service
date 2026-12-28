@@ -19,10 +19,10 @@ Requisitos: [README](../../../requirements/use-cases/requestTranslation/README.m
 
 | Clase | Estereotipo | Responsabilidad |
 | --- | --- | --- |
-| Requester | actor | Pide con un contenido y sus idiomas. |
-| Translations API | boundary | Comprueba la credencial, el permiso y el cuerpo; responde con la solicitud y sus destinos. |
-| Request intake | control | Comprueba el contenido y sus límites, aplica la idempotencia y guarda la solicitud con sus destinos y su planificación. |
-| Content units | control | Descompone el contenido en piezas, para comprobarlo y contarlas. |
+| Solicitante | actor | Pide con un contenido y sus idiomas. |
+| API de traducciones | boundary | Comprueba la credencial, el permiso y el cuerpo; responde con la solicitud y sus destinos. |
+| RequestController | control | Comprueba el contenido y sus límites, aplica la idempotencia y guarda la solicitud con sus destinos y su planificación. |
+| Unidades de contenido | control | Descompone el contenido en piezas, para comprobarlo y contarlas. |
 | Request, Target, Job | entity | La solicitud guardada, un destino por idioma y el trabajo que la planifica. |
 
 ## Colaboración
@@ -34,10 +34,10 @@ Requisitos: [README](../../../requirements/use-cases/requestTranslation/README.m
 | Camino de la especificación | Mensajes |
 | --- | --- |
 | Flujo principal | 1 a 6 |
-| A1-A2: `request.uuid` repetido | 4 la encuentra; `200` |
-| E1-E2 | 1 rechazado por la API |
-| E3-E4: contenido no aceptable | 3 rechaza; `422` |
-| E5: otro solicitante | 4 la encuentra; `409` |
+| A1, A2: `request.uuid` repetido | 4 lo encuentra; `200` |
+| E1, E2: credencial, consulta, cuerpo | 1 o 2 rechazados |
+| E3, E4: contenido no admisible | 3 rechaza; `422` |
+| E5: otro solicitante | 4 lo encuentra; `409` |
 
 ## Notas
 

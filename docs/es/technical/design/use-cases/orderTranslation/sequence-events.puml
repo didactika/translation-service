@@ -1,0 +1,21 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam maxMessageSize 90
+autonumber
+participant "EventPublisher\nService" as P
+database "PostgreSQL" as D
+queue "RabbitMQ" as B
+actor "Servicio\nque ordena" as O
+
+P -> D : toma filas de la bandeja
+P -> B : eventos con su routing key,\nfirmados si se configura
+alt A6: ninguna cola para la clave
+  P -> D : cuentan como publicados
+else entregados
+  B -> O : translation_started, partes de\ntranslation_completed (A3) con target.review (A4),\ntranslation_failed,\ntranslation_request_completed
+end
+note over P, O
+  A5: translation_canceled viaja del mismo modo.
+end note
+@enduml

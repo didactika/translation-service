@@ -1,0 +1,22 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
+
+state "orderTranslation" as orderTranslation {
+  state "Solicitud en curso" as Working
+  state "Fallida" as Failed
+  state "Eventos guardados" as Told
+
+  [*] --> Working : Traducir el contenido
+  [*] --> Failed
+  Working --> Told : Sistema publica\ntranslation_started,\ntranslation_completed\npor idioma con review\n (A3, A4) o\ntranslation_failed, y\ntranslation_request_completed
+  Working --> Told : A5: Sistema publica\ntranslation_canceled
+  Failed --> Told : Sistema publica\ntranslation_failed (y\nnotification_generated\nen E7)
+  Told --> [*] : Sistema envía los\neventos guardados; el\nque nadie escucha\ncuenta como publicado\n (A6)
+}
+
+@enduml

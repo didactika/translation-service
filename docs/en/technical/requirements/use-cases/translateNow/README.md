@@ -7,6 +7,7 @@ package: Immediate
 status: draft
 origin: code
 sourceOfTruth: code
+entryPoints: POST /v1/translate
 requirement: RF-001
 includes: 
 extends: 

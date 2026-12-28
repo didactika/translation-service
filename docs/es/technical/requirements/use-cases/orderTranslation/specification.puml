@@ -2,29 +2,29 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
 
 state "orderTranslation" as orderTranslation {
-  state " " as Received
-  state " " as Recorded
-  state " " as Applied
-  state " " as Working
-  state " " as Ignored
-  state " " as Failed
-  state " " as Told
+  state "Orden recibida" as Received
+  state "Orden anotada" as Recorded
+  state "Lote aplicado" as Applied
+  state "Solicitud guardada" as Working
+  state "Ignorada" as Ignored
+  state "Fallida" as Failed
 
-  [*] --> Received : Servicio que ordena publica translate_content
-  Received --> Ignored : A1, E1-E2: Sistema confirma una orden ya vista, mal firmada o fuera de su esquema
-  Received --> Recorded : Sistema anota la orden como ORDER_INTAKE y la confirma (E3: una copia limpia)
-  Recorded --> Recorded : E4: Sistema envía a la cola de reintentos una orden que no pudo anotar
-  Recorded --> Applied : Sistema aplica un lote, primero las cancelaciones, cada orden en un punto de guardado
-  Applied --> Applied : E6: Sistema deshace solo la orden que falla; vuelve más tarde
-  Applied --> Ignored : A2: Sistema no crea nada para un request.uuid ya conocido
-  Applied --> Failed : E3, E5, E7: Sistema hace fallar la solicitud (content_invalid, content_too_large, retries_exhausted)
-  Applied --> Working : Sistema guarda la solicitud, sus destinos y su planificación (Traducir el contenido)
-  Working --> Told : Sistema publica translation_started, translation_completed por idioma con review (A3, A4) o translation_failed, y translation_request_completed
-  Working --> Told : A5: Sistema publica translation_canceled
-  Failed --> Told : Sistema publica translation_failed (y notification_generated en E7)
-  Told --> [*] : Sistema reenvía los eventos guardados; uno que nadie escucha cuenta como publicado (A6)
+  [*] --> Received : Servicio que ordena\npublica\ntranslate_content
+  Received --> Ignored : A1, E1, E2: Sistema\nconfirma una orden ya\nvista, mal firmada o\nque no cumple su\nesquema
+  Received --> Recorded : Sistema anota la orden\ncomo ORDER_INTAKE y la\nconfirma (E3: una\ncopia limpia)
+  Recorded --> Recorded : E4: Sistema envía a la\ncola de reintento una\norden que no pudo\nanotar
+  Recorded --> Applied : Sistema aplica un\nlote, las\ncancelaciones primero,\ncada orden en un\nsavepoint
+  Applied --> Applied : E6: Sistema deshace\nsolo la orden que\nfalla; vuelve más\ntarde
+  Applied --> Ignored : A2: Sistema no crea\nnada con un\nrequest.uuid ya\nconocido
+  Applied --> Failed : E3, E5, E7: Sistema\nfalla la solicitud\n(content_invalid,\ncontent_too_large,\nretries_exhausted)
+  Applied --> Working : Sistema guarda la\nsolicitud, sus\ndestinos y su plan
+  Working --> [*]
+  Failed --> [*]
   Ignored --> [*]
 }
 

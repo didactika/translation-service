@@ -7,6 +7,7 @@ package: Catalogue
 status: draft
 origin: code
 sourceOfTruth: code
+entryPoints: GET /v1/routes, GET /v1/languages
 requirement: RF-010
 includes: 
 extends: 
@@ -22,15 +23,15 @@ extends:
 
 | Campo | Valor |
 | --- | --- |
-| Actor | Requester |
+| Actor | Solicitante |
 | Actores secundarios | Ninguno: el motor forma parte del sistema. |
-| Paquete | Catalogue |
+| Paquete | Catálogo |
 | Objetivo | Saber qué pares traduce el servicio, y con qué modelo, antes de pedir. |
 | Tipo | Principal, de apoyo |
 | Nivel | Objetivo de usuario |
 | Disparador | `GET /v1/routes` o `GET /v1/languages` |
 | Requisito | RF-010 |
-| Entidades del dominio | Route |
+| Entidades del dominio | Ruta |
 
 ## Contexto
 
@@ -40,8 +41,8 @@ Las rutas dependen de los modelos que configuró el operador. Un solicitante las
 
 | Interesado | Interés |
 | --- | --- |
-| Requester | Saber antes de pedir si un par se traduce, y con qué calidad. |
-| Operator | Las listas siguen a los modelos configurados, sin nada que mantener sincronizado a mano. |
+| Solicitante | Saber antes de pedir si un par se traduce, y con qué calidad. |
+| Operador | Las listas siguen a los modelos configurados, sin nada que mantener sincronizado a mano. |
 
 ## Precondiciones
 
@@ -93,7 +94,7 @@ Ninguno.
 
 | ID | Camino | Resultado esperado | Cubierto por |
 | --- | --- | --- | --- |
-| S1 | Flujo principal, A1 | Las rutas, los idiomas y la capacidad del motor | `tests/integration/translations.spec.ts:318` |
+| S1 | Flujo principal, A1 | Las rutas, los idiomas y la capacidad del motor | `tests/integration/translations.spec.ts:330` |
 | S2 | Paso 2 | Un fichero de rutas mezcla modelos y gana la mejor puntuación | `engine/tests/test_catalogue.py:42` |
 | S3 | E2 | `503 engine_unavailable` | sin cubrir |
 

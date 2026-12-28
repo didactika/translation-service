@@ -1,24 +1,27 @@
 @startuml
 !theme plain
 skinparam linetype polyline
+skinparam maxMessageSize 90
 autonumber
-
-actor "Requester" as R
-participant "EngineInfoController" as C
+actor "Solicitante" as R
+participant "EngineInfo\nController" as C
 participant "EngineClient" as EC
 participant "motor de traducción" as E
 
-R -> C : GET /v1/routes o GET /v1/languages
-C -> EC : routes()
-EC -> E : GET /engine/v1/routes
-alt el motor no responde, o responde un error
-  C --> R : 503 engine_unavailable
-else
-  E --> EC : routes, languages
-  alt rutas
-    C --> R : 200 items: source, target, model, score
-  else idiomas
-    C --> R : 200 items: language y sus targets
+R -> C : GET /v1/routes | /v1/languages
+alt E1: rechazada
+  C --> R : 401, 403 o 429
+else admitida
+  C -> EC : routes()
+  EC -> E : GET /engine/v1/routes
+  alt E2: el motor no responde o responde un error
+    C --> R : 503 engine_unavailable
+  else rutas
+    E --> EC : routes, languages
+    C --> R : 200, en items: source, target, model, score
+  else A1: idiomas
+    E --> EC : routes, languages
+    C --> R : 200 items: idioma y sus destinos
   end
 end
 @enduml

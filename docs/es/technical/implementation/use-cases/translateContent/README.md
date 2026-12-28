@@ -31,7 +31,7 @@ Diseño: [README](../../../design/use-cases/translateContent/README.md)
 | `BlockRunner.run` | ejecutor | `src/modules/translation/block.runner.ts:66` | sí |
 | `BlockRunner.problemOf` | ejecutor | `src/modules/translation/block.runner.ts:127` | sí |
 | `BlockRunner.brokenOf` | ejecutor | `src/modules/translation/block.runner.ts:149` | sí |
-| `BlockRunner.broken` (asks again, then fails) | ejecutor | `src/modules/translation/block.runner.ts:159` | sí |
+| `BlockRunner.broken` (vuelve a pedir y después falla) | ejecutor | `src/modules/translation/block.runner.ts:159` | sí |
 | `BlockRunner.save` (writes `broken`) | ejecutor | `src/modules/translation/block.runner.ts:214` | sí |
 | `EngineOutcomes.judge` | dominio | `src/modules/translation/engine-outcomes.ts:51` | sí |
 | `AssemblyRunner.run` (builds `review`) | ejecutor | `src/modules/translation/assembly.runner.ts:58` | sí |
@@ -42,9 +42,9 @@ Diseño: [README](../../../design/use-cases/translateContent/README.md)
 | `RequestLedger.fail` | registro | `src/modules/requests/request-ledger.ts:130` | sí |
 | `RequestLedger.failTarget` | registro | `src/modules/requests/request-ledger.ts:161` | sí |
 | `RequestLedger.closeIfDone` | registro | `src/modules/requests/request-ledger.ts:188` | sí |
-| `EngineClient.routes`, `translate` | cliente | `src/modules/engine/engine.client.ts:150`, `src/modules/engine/engine.client.ts:111` | sí |
+| `EngineClient.routes`, `translate` | cliente | `src/modules/engine/engine.client.ts:151`, `src/modules/engine/engine.client.ts:112` | sí |
 | `TranslationEngine.translate` (`broken_items`) | motor | `engine/translation_engine/engine.py:54` | sí |
-| `TranslationEngine._translate_checked` | motor | `engine/translation_engine/engine.py:99` | sí |
+| `TranslationEngine._translate_checked` | motor | `engine/translation_engine/engine.py:103` | sí |
 | `looks_broken`, `repeats_itself` | motor | `engine/translation_engine/text.py:55`, `engine/translation_engine/text.py:75` | sí |
 | `Catalogue.route` | motor | `engine/translation_engine/catalogue.py:154` | sí |
 | Frases y su reparto | motor | `engine/translation_engine/sentences.py`, `engine/translation_engine/text.py:211` | sí |
@@ -70,7 +70,7 @@ Diseño: [README](../../../design/use-cases/translateContent/README.md)
 | broken sentences name every segment they cover | S8, A3 | `engine/tests/test_server.py:109` |
 | a repetition the source already has is not broken | S9, RN-024 | `engine/tests/test_text.py:66` |
 | loops and debris look broken and normal text does not | S9, paso 7 | `engine/tests/test_text.py:12` |
-| waits without spending an attempt while the engine is full, and tries again when it fails | S10, A5, A7, RN-006 | `tests/integration/translations.spec.ts:186` |
+| waits without spending an attempt while the engine is full, and tries again when it fails | S10, A5, A7, RN-006 | `tests/integration/translations.spec.ts:198` |
 | waits for a model the engine is loading, and fails the target with model_not_resident once it says so too often | S11, A5, E4 | `tests/integration/engine-answers.spec.ts:129` |
 | waits for an engine that hangs, without spending an attempt, and the request says what it waits for | S12, A6 | `tests/integration/engine-answers.spec.ts:144` |
 | never spends an attempt on an engine that does not answer, even past the grace, which counts from the job's own first call | S12, A6 | `tests/integration/engine-answers.spec.ts:179` |
@@ -79,7 +79,7 @@ Diseño: [README](../../../design/use-cases/translateContent/README.md)
 | keeps an answer only with one translation per item and none broken | A8 | `tests/unit/content.spec.ts:221` |
 | drops the answer of a block that was being translated when its request was canceled | S14, A9 | `tests/integration/api-edges.spec.ts:302` |
 | a call whose every text is broken fails | S15, E2 | `engine/tests/test_server.py:123` |
-| fails a target none of whose texts can be translated, without holding back the others | S15, E2 | `tests/integration/translations.spec.ts:205` |
+| fails a target none of whose texts can be translated, without holding back the others | S15, E2 | `tests/integration/translations.spec.ts:217` |
 | fails the target at once when the engine refuses a call it says cannot work again, whatever the code | S16, E4 | `tests/integration/engine-answers.spec.ts:119` |
 | fails the target language, closes the request and raises the alert when a block runs out of attempts | S17, E4, RN-013 | `tests/integration/worker.spec.ts:67` |
 | fails the target language with engine_unavailable when a block waited for the engine longer than the worker allows | S17, E4 | `tests/integration/worker.spec.ts:85` |
@@ -93,3 +93,4 @@ Diseño: [README](../../../design/use-cases/translateContent/README.md)
 | puts translated units back, marking the ones left in another language | paso 9 | `tests/unit/content.spec.ts:92` |
 | waits without an attempt when the engine is full, tries again when it failed, fails on a pair without route | RN-006 | `tests/unit/content.spec.ts:183` |
 | a routes file mixes models and the best score wins | RN-016 | `engine/tests/test_catalogue.py:42` |
+| Sin prueba automática de un destino sin nada que traducir ni de un bloque que no coincide con sus piezas | A2, E6 | — |

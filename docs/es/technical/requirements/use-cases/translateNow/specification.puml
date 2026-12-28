@@ -2,23 +2,28 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
 
 state "translateNow" as translateNow {
-  state " " as Start
-  state " " as Allowed
-  state " " as Sent
-  state " " as Given
-  state " " as Refused
+  state "Llamada recibida" as Start
+  state "Textos admitidos" as Allowed
+  state "Enviados al motor" as Sent
+  state "Traducidos" as Given
+  state "Rechazada" as Refused
+  state "Sin traducción" as Failed
 
   [*] --> Start
-  Start --> Allowed : Solicitante envía POST /v1/translate; Sistema comprueba credencial, permiso, cuerpo y límites
-  Start --> Refused : E1-E3: Sistema responde 401, 403, 429, 400 o 422 content_too_large
-  Allowed --> Given : A1: Sistema copia los textos cuyo idioma de origen y de destino coinciden
-  Allowed --> Sent : Sistema envía los textos al motor en una sola llamada urgente
-  Sent --> Refused : E4-E6: Sistema responde 503 engine_busy, 503 engine_unavailable o 422 pair_unsupported
-  Sent --> Given : Sistema recibe una traducción por texto (A2, A3: una rota tal como la escribió el modelo,\nnombrada en errors)
-  Given --> [*] : Sistema responde 200 con los textos en orden y la ruta
+  Start --> Allowed : Solicitante envía POST\n/v1/translate; Sistema\ncomprueba credencial,\npermiso, cuerpo y\nlímites
+  Start --> Refused : E1, E2, E3: Sistema\nresponde 401, 403,\n429, 400 o 422\ncontent_too_large
+  Allowed --> Given : A1: Sistema copia los\ntextos con el mismo\nidioma de origen y de\ndestino
+  Allowed --> Sent : Sistema envía los\ntextos al motor en una\nsola llamada urgente
+  Sent --> Failed : E4, E5, E6: Sistema\nresponde 503\nengine_busy o\nengine_unavailable, o\n422 pair_unsupported
+  Sent --> Given : Sistema recibe una\ntraducción por texto\n (A2, A3: una rota tal\ncomo la escribió el\nmodelo, citada en\nerrors)
+  Given --> [*] : Sistema responde 200\ncon los textos en\norden y la ruta
   Refused --> [*]
+  Failed --> [*]
 }
 
 @enduml
