@@ -1,0 +1,18 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+top to bottom direction
+title Context - Ordering service
+
+state "REQUEST_ORDERED" as REQUEST_ORDERED
+state "REQUEST_CANCELED" as REQUEST_CANCELED
+state "REQUEST_ENDED" as REQUEST_ENDED
+
+[*] -down-> REQUEST_ORDERED : orderTranslation
+REQUEST_ORDERED --> REQUEST_ORDERED : orderTranslation
+REQUEST_ORDERED -down-> REQUEST_ENDED : translateContent
+REQUEST_ORDERED -down-> REQUEST_CANCELED : cancelTranslation
+REQUEST_ENDED -down-> [*]
+REQUEST_CANCELED -down-> [*]
+@enduml

@@ -2,26 +2,24 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
 
 state "listRoutes" as listRoutes {
-  state " " as Start
-  state " " as Allowed
-  state " " as Listed
-  state " " as Refused
+  state "Lista pedida" as Start
+  state "Llamante admitido" as Allowed
+  state "Lista leída" as Listed
+  state "Rechazada" as Refused
 
   [*] --> Start
-  Start --> Allowed : Solicitante pide las rutas o los idiomas; Sistema comprueba credencial y permiso
-  Start --> Refused : E1: Sistema responde 401, 403 o 429
-  Allowed --> Listed : Sistema lee las rutas del motor, cada par con su modelo y su puntuación
-  Allowed --> Listed : A1: Sistema responde cada idioma con sus destinos
-  Allowed --> Refused : E2: Sistema responde 503 engine_unavailable
+  Start --> Allowed : Solicitante pide las\nrutas o los idiomas;\nSistema comprueba\ncredencial y permiso
+  Start --> Refused : E1: Sistema responde\n401, 403 o 429
+  Allowed --> Listed : Sistema lee las rutas\ndel motor, cada par\ncon su modelo y\npuntuación
+  Allowed --> Listed : A1: Sistema responde\ncada idioma con sus\ndestinos
+  Allowed --> Refused : E2: Sistema responde\n503 engine_unavailable
   Listed --> [*] : Sistema responde 200
   Refused --> [*]
-
-  note on link
-    Solicitante: GET /v1/routes, GET /v1/languages
-    Sistema: GET /engine/v1/routes
-  end note
 }
-
+note "Solicitante: GET /v1/routes, GET /v1/languages\nSistema: GET /engine/v1/routes" as N
 @enduml

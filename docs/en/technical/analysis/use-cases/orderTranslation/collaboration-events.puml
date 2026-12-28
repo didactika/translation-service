@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty members
+top to bottom direction
+
+class "Request ledger" as ledger <<control>>
+class "Event outbox" as outbox <<control>>
+class "Message" as message <<entity>>
+class "Event relay" as relay <<boundary>>
+class "Ordering service" as user <<actor>>
+
+ledger -down-> outbox : 1: [A5]\nrecord(event)
+outbox -down-> message : 2: saveWithTheChange()
+relay -left-> message : 3: claimPending()
+relay .down.> user : 4: [A3, A4, A6] events,\ntranslation_completed with\ntarget.review
+@enduml

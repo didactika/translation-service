@@ -1,0 +1,33 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty members
+top to bottom direction
+skinparam nodesep 20
+
+class "Order consumer" as consumer <<boundary>>
+class "Message guard" as guard <<control>>
+class "Job" as job <<entity>>
+class "Worker" as worker <<boundary>>
+class "RequestController" as req <<control>>
+class "Request" as request <<entity>>
+class "Request ledger" as ledger <<control>>
+class "Target" as target <<entity>>
+class "Event outbox" as outbox <<control>>
+class "Message" as message <<entity>>
+class "Event relay" as relay <<boundary>>
+
+consumer -down-> guard
+consumer -down-> job
+worker -down-> req
+req -down-> request
+req -down-> ledger
+ledger -down-> request
+ledger -down-> target
+ledger -down-> outbox
+outbox -down-> message
+relay -down-> message
+legend
+  Not drawn: the HTTP APIs, translation and operations, in the other views
+end legend
+@enduml

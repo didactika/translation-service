@@ -1,14 +1,14 @@
 @startuml
 !theme plain
+skinparam linetype polyline
 hide empty members
 hide circle
-skinparam linetype polyline
-skinparam nodesep 60
+skinparam nodesep 25
 skinparam ranksep 70
 top to bottom direction
 
-package "Level 1 - Core" <<level1>> {
-  class Request {
+package "Level 1 - Core\n " <<level1>> {
+  class "Request" as Request {
     uuid
     reference
     priority
@@ -18,69 +18,69 @@ package "Level 1 - Core" <<level1>> {
   }
 }
 
-package "Level 2 - Structural" <<level2>> {
-  class Content {
+package "Level 2 - Structural\n " <<level2>> {
+  class "Content" as Content {
     kind
     texts, segments
     or document
   }
-  class Target {
+  class "Target" as Target {
     language
     status
     copied
     untranslated
     review
   }
-  class Result {
+  class "Result" as Result {
     content
     sha256
     expires_at
   }
 }
 
-package "Level 3 - Detail" <<level3>> {
-  class Unit {
+package "Level 3 - Detail\n " <<level3>> {
+  class "Unit" as Unit {
     position
     language
     text
   }
-  class Block {
+  class "Block" as Block {
     language
     index
     source
     broken
   }
-  class Job {
+  class "Job" as Job {
     type
     status
     attempts
   }
 }
 
-package "Level 4 - Support" <<level4>> {
-  class Route {
+package "Level 4 - Support\n " <<level4>> {
+  class "Route" as Route {
     source, target
     model
     score
   }
-  class Credential {
+  class "Credential" as Credential {
     id
     scopes
   }
-  class Message {
+  class "Message" as Message {
     type
     fired_at
   }
 }
 
-Credential "1" -down- "0..*" Request : owns
-Request "1" *-down- "0..1" Content : carries
-Request "1" *-down- "1..*" Target : asks for
-Target "1" *-down- "0..1" Result : produces
-Content "1" *-down- "1..*" Unit : is cut into
-Target "1" *-down- "0..*" Block : is split into
-Block "1" o-down- "1..*" Unit : groups
-Request "1" o-down- "0..*" Job : is worked by
+Credential -down- "0..*" Request : owns
+Request *-down- "0..1" Content : carries
+Request *-down- "1..*" Target : asks for
+Target *-down- "0..1" Result : produces
+Content *-down- "1..*" Unit : is cut into
+Target *-down- "0..*" Block : is split into
+Block o-down- "1..*" Unit : groups
+Request o-down- "0..*" Job : is worked by
 Block "0..*" -down- "1" Route : is translated by
-Request "1" .down. "0..*" Message : is announced by
+Request .down. "0..*" Message : is announced by
 @enduml

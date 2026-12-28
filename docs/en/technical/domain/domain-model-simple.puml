@@ -1,29 +1,29 @@
 @startuml
 !theme plain
+skinparam linetype polyline
 hide empty members
 hide circle
-skinparam linetype polyline
-skinparam nodesep 60
-skinparam ranksep 70
+skinparam nodesep 40
+skinparam ranksep 60
 top to bottom direction
 
 package "Level 1 - Core" <<level1>> {
-  class Request
+  class "Request" as Request
 }
 package "Level 2 - Structural" <<level2>> {
-  class Content
-  class Target
-  class Result
+  class "Content" as Content
+  class "Target" as Target
+  class "Result" as Result
 }
 package "Level 3 - Detail" <<level3>> {
-  class Unit
-  class Block
-  class Job
+  class "Unit" as Unit
+  class "Block" as Block
+  class "Job" as Job
 }
 package "Level 4 - Support" <<level4>> {
-  class Route
-  class Credential
-  class Message
+  class "Route" as Route
+  class "Credential" as Credential
+  class "Message" as Message
 }
 
 Credential -down- Request

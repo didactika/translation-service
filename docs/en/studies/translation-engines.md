@@ -4,7 +4,7 @@ summary: Every translation engine the study measured, with its quality, speed, m
 order: 20
 ---
 
-![Quality, speed and peak memory of each translation engine in its best measured setting](asset:study-translation-engines-en.svg)
+<img src="asset:study-translation-engines-en.svg" alt="Quality, speed and peak memory of each translation engine in its best measured setting" width="1032" height="424" />
 
 *Each engine in its best measured setting, on the test machine with 8 cores and no graphics card. COMET on the same 30 sentences per direction in the 20 directions between English, Spanish, French, Italian and Portuguese; speed over every sentence each engine translated. The quality axis starts at 84. The first row is the default of the service; the last, the setup in use before the study.*
 

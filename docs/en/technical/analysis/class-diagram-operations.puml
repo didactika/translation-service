@@ -1,0 +1,38 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty members
+top to bottom direction
+skinparam nodesep 20
+
+class "Operations API" as opsApi <<boundary>>
+class "JobController" as jobC <<control>>
+class "Engine metrics API" as metrics <<boundary>>
+class "Broken check" as check <<control>>
+class "Job" as job <<entity>>
+class "Worker" as worker <<boundary>>
+class "Retention runner" as retention <<control>>
+class "Request" as request <<entity>>
+class "Contracts API" as contracts <<boundary>>
+class "ReadContractsController" as readC <<control>>
+class "Message" as message <<entity>>
+class "CreateKeysCommand" as cli <<boundary>>
+class "CredentialController" as credC <<control>>
+class "Credential" as cred <<entity>>
+class "MessageKeys" as mkeys <<control>>
+
+opsApi -down-> jobC
+metrics -down-> check
+jobC -down-> job
+worker -down-> retention
+retention -down-> request
+retention -down-> job
+contracts -down-> readC
+readC -down-> message
+cli -down-> credC
+credC -down-> cred
+credC -down-> mkeys
+legend
+  Not drawn: requests, orders and translation, in the other views
+end legend
+@enduml

@@ -43,7 +43,7 @@ Diseño: [README](../../../design/use-cases/orderTranslation/README.md)
 | --- | --- | --- |
 | stores a translate_content order as a request and queues its plan, once however often it arrives | S1, flujo principal, A1 | `tests/integration/orders.spec.ts:107` |
 | keeps the first request of a request.uuid: a repeated or older order, delivered again or late, changes nothing | S2, A2 | `tests/integration/order-permutations.spec.ts:70` |
-| cuts a result too large for one event into ordered parts that join back into the whole | S3, A3, RN-011 | `tests/integration/translations.spec.ts:296` |
+| cuts a result too large for one event into ordered parts that join back into the whole | S3, A3, RN-011 | `tests/integration/translations.spec.ts:308` |
 | keeps an answer whose broken items the engine names, leaves them empty and lists them for review instead of failing the language | S4, A4, RN-023 | `tests/integration/engine-answers.spec.ts:93` |
 | takes only an order signed by a key trusted for its type, unchanged, and acknowledges every other without retrying it | S5, E1, RN-017 | `tests/integration/order-signatures.spec.ts:81` |
 | acknowledges and ignores an order that does not follow its schema | S6, E2 | `tests/integration/orders.spec.ts:157` |
@@ -60,3 +60,4 @@ Diseño: [README](../../../design/use-cases/orderTranslation/README.md)
 | takes and refuses the same orders as the subscriber, field by field | S13 | `tests/contract/asyncapi.spec.ts:72` |
 | needs request.uuid and the envelope in an order | E2 | `tests/unit/content.spec.ts:169` |
 | records a copy without NUL or halves of surrogate pairs, and leaves a clean message as it came | E3 | `tests/unit/storable-inbox.spec.ts:22` |
+| cancela una solicitud llegue antes la orden que llegue | A5 | `tests/integration/orders.spec.ts:126` |

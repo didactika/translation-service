@@ -2,30 +2,27 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
 
 state "cancelTranslation" as cancelTranslation {
-  state " " as Start
-  state " " as Found
-  state " " as Canceled
-  state " " as Unchanged
-  state " " as Refused
+  state "Cancellation received" as Start
+  state "Request identified" as Found
+  state "Canceled" as Canceled
+  state "Left as it is" as Unchanged
+  state "Refused" as Refused
 
   [*] --> Start
-  Start --> Found : Requester sends DELETE; System checks credential, scope and that the caller asked for it
-  Start --> Refused : E1-E3: System answers 401, 403, 429, 400 or 404
-  Start --> Found : A1: Ordering service publishes cancel_translation; System applies it first in its batch
-  Start --> Refused : E4: System acknowledges an order it cannot read
-  Found --> Canceled : System cancels a request still worked on, its languages, blocks, jobs and results; saves translation_canceled
-  Found --> Unchanged : A2, A4: System leaves a request that already ended as it is
-  Found --> Canceled : A3: System stores a request not known yet as canceled
-  Canceled --> [*] : System answers 202 over HTTP; a running block's answer is dropped
-  Unchanged --> [*] : System answers 202 with the request as it is; publishes nothing
+  Start --> Found : Requester sends\nDELETE; System checks\ncredential, scope and\nthat the caller asked\nfor it
+  Start --> Found : A1: Ordering service\npublishes\ncancel_translation;\nSystem applies it\nfirst in its batch
+  Start --> Refused : E1, E2, E3: System\nanswers 401, 403, 429,\n400 or 404; E4: it\nacknowledges an order\nit cannot read
+  Found --> Canceled : System cancels a\nrequest still worked\non, its languages,\nblocks, jobs and\nresults; saves\ntranslation_canceled
+  Found --> Unchanged : A2, A4: System leaves\na request that already\nended as it is
+  Found --> Canceled : A3: System stores a\nrequest not known yet\nas canceled
+  Canceled --> [*] : System answers 202\nover HTTP; a running\nblock's answer is\ndropped
+  Unchanged --> [*] : System answers 202\nwith the request as it\nis; publishes nothing
   Refused --> [*]
-
-  note on link
-    Requester: DELETE /v1/translations/{uuid}
-    Ordering service: cancel_translation
-  end note
 }
-
+note "Requester: DELETE /v1/translations/{uuid}\nOrdering service: cancel_translation" as N
 @enduml

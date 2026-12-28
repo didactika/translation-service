@@ -15,7 +15,7 @@ sourceOfTruth: code
 | Message | tables | `src/database/prisma/schemas/resilientmq.prisma` | yes |
 | Status changes of requests and languages | class | `src/modules/requests/request-ledger.ts:40` | yes |
 | Request intake and reading | class | `src/modules/requests/requests.service.ts:36` | yes |
-| Immediate translation | class | `src/modules/requests/immediate-translation.service.ts:18` | yes |
+| Immediate translation | class | `src/modules/requests/immediate-translation.service.ts:21` | yes |
 | Request views | class | `src/modules/requests/request.views.ts:9` | yes |
 | HTTP API | controllers | `src/modules/requests/translations.controller.ts:22`, `src/modules/requests/engine-info.controller.ts:10`, `src/modules/operations/operations.controller.ts:10`, `src/modules/contracts/contracts.controller.ts:12` | yes |
 | Orders | classes | `src/modules/orders/order-subscriber.service.ts:29`, `src/modules/orders/order-intake.ts:26`, `src/modules/events/storable-inbox.ts:16`, `src/modules/requests/order-intake.runner.ts:29` | yes |
@@ -34,7 +34,7 @@ sourceOfTruth: code
 | Credentials and scopes | classes | `src/modules/auth/` | yes |
 | Configuration per process | schemas | `src/config/schemas/` | yes |
 | Translation engine | class | `engine/translation_engine/engine.py:40` | yes |
-| Broken translations | functions | `engine/translation_engine/text.py:55` (`looks_broken`), `engine/translation_engine/engine.py:99` (`_translate_checked`) | yes |
+| Broken translations | functions | `engine/translation_engine/text.py:55` (`looks_broken`), `engine/translation_engine/engine.py:103` (`_translate_checked`) | yes |
 | Catalogue of models and routes | modules | `engine/translation_engine/library.py`, `engine/translation_engine/catalogue.py:89` | yes |
 | Interface of the engine | module | `engine/translation_engine/server.py:27` | yes |
 | HTTP API contract | file | `docs/api/openapi.yaml` | yes |

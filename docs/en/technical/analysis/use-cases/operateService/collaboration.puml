@@ -1,29 +1,23 @@
 @startuml
 !theme plain
-hide empty members
 skinparam linetype polyline
+hide empty members
 top to bottom direction
 
 class "Operator" as user <<actor>>
 class "Operations API" as api <<boundary>>
-class "Translation engine" as engine <<boundary>>
-class "Operations reader" as ops <<control>>
-class "Worker" as worker <<control>>
-class "Retention runner" as retention <<control>>
-class "Request ledger" as ledger <<control>>
-class "Event outbox" as outbox <<control>>
+class "Routes API" as routes <<boundary>>
+class "Engine metrics API" as metrics <<boundary>>
+class "JobController" as ctrl <<control>>
 class "Job" as job <<entity>>
-class "Request" as request <<entity>>
-class "Message" as message <<entity>>
 
-user --> api : 1: health, queue, metrics, engine
-api --> ops : 2: counts and durations
-ops --> job : 3: jobs by type and status
-user --> engine : 4: /metrics: retranslated and broken
-worker --> retention : 5: RETENTION_CLEANUP per target
-retention --> request : 6: deletes past retention
-retention --> job : 7: deletes finished jobs
-worker --> ledger : 8: A1: fail the language or request
-ledger --> outbox : 9: translation_failed
-outbox --> message : 10: notification_generated
+user -down-> api : 1: health, queue, metrics
+user -down-> routes : 1b: engine capacity
+api -down-> ctrl : 2: [E1, E2]\ncountAndMeasure()
+ctrl -down-> job : 3: countByTypeAndStatus()
+user -down-> metrics : 4: [A3, E4] /metrics: retranslated\nand broken
+legend
+  E3: the routes API answers 503 when the engine does not.
+  Not drawn: retention and the alerts, in their own view
+end legend
 @enduml

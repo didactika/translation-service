@@ -30,7 +30,13 @@ Análisis: [README](../../../analysis/use-cases/requestTranslation/README.md)
 
 ## Secuencia
 
-![Secuencia](./sequence.svg)
+### Comprobación de la petición
+
+![Comprobación de la petición](./sequence.svg)
+
+### Guardado
+
+![Guardado](./sequence-store.svg)
 
 ## Contratos
 

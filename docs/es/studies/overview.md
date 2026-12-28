@@ -72,7 +72,7 @@ El estudio considera no concluyente una diferencia de menos de un punto.
 
 ## Resumen de los resultados
 
-![Calidad, velocidad y memoria máxima de cada motor de traducción en su mejor configuración medida](asset:study-translation-engines-es.svg)
+<img src="asset:study-translation-engines-es.svg" alt="Calidad, velocidad y memoria máxima de cada motor de traducción en su mejor configuración medida" width="1032" height="424" />
 
 *Cada motor en su mejor configuración medida, en la máquina de pruebas con 8 núcleos y sin tarjeta gráfica. COMET sobre las mismas 30 frases por dirección en las 20 direcciones entre inglés, español, francés, italiano y portugués; velocidad sobre todas las frases que tradujo cada motor. El eje de calidad empieza en 84. La primera fila es el valor predeterminado del servicio; la última, la configuración en uso antes del estudio.*
 

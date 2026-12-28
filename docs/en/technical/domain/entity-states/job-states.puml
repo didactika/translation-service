@@ -2,26 +2,33 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
 
-[*] --> PENDING : queued with a priority\n(UC-002, UC-003, UC-004, UC-009)
-PENDING --> PROCESSING : a worker claims it and holds a lease
-RETRYING --> PROCESSING : available again
-PROCESSING --> COMPLETED : done
-PROCESSING --> RETRYING : retry later, one attempt spent: the engine failed,\nanswered short or broken, or a run past its maximum
-PROCESSING --> PENDING : waits (notYet): the engine is full, loads a model\nor does not answer; no attempt spent
-PROCESSING --> PENDING : the lease expired; one attempt spent
-PROCESSING --> PENDING : the worker stops and releases it
-PROCESSING --> FAILED : attempts run out, a wait past its ceiling,\nor no runner for its type (UC-009)
-PROCESSING --> SKIPPED : its request or language is gone or closed,\nor its block is gone
-PENDING --> CANCELED : withdrawn: its request or its language\nended (UC-004, UC-007)
-RETRYING --> CANCELED : withdrawn (UC-004, UC-007)
-COMPLETED --> [*]
-FAILED --> [*]
-SKIPPED --> [*]
-CANCELED --> [*]
+state "PENDING" as Pending
+state "PROCESSING" as Processing
+state "RETRYING" as Retrying
+state "COMPLETED" as Completed
+state "FAILED" as Failed
+state "SKIPPED" as Skipped
+state "CANCELED" as Canceled
 
-note bottom of FAILED
+[*] -down-> Pending : queued with a priority\n(UC-002, UC-003, UC-004, UC-009)
+Pending -down-> Processing : a worker claims it
+Retrying -down-> Processing : available again
+Processing -down-> Completed : done
+Processing -up-> Retrying : retry later,\none attempt spent
+Processing -up-> Pending : waits (notYet), lease expired\nor the worker stops
+Processing -down-> Failed : attempts or waits run out,\nor no runner (UC-009)
+Processing -down-> Skipped : its request, language or\nblock is gone or ended
+Pending -down-> Canceled : withdrawn (UC-004, UC-007)
+Retrying -down-> Canceled
+Completed -down-> [*]
+Failed -down-> [*]
+Skipped -down-> [*]
+Canceled -down-> [*]
+
+legend
   MISSING_INFORMATION exists in ProcessStatus,
   but no runner of the service ends a job in it.
-end note
+end legend
 @enduml

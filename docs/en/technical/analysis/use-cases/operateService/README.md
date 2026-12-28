@@ -21,24 +21,33 @@ Requirements: [README](../../../requirements/use-cases/operateService/README.md)
 | --- | --- | --- |
 | Operator | actor | Reads health, figures and counters; answers the alerts. |
 | Operations API, Routes API | boundary | Health, queue, metrics and engine capacity. |
-| Translation engine | boundary | Its own counters at `/metrics`, the broken translations among them. |
-| Operations reader | control | Computes the figures from the queue, the calls to the engine and the metrics of the bus. |
+| Engine metrics API | boundary | Its own counters at `/metrics`, the broken translations among them. |
+| JobController | control | Computes the figures from the queue, the calls to the engine and the metrics of the bus. |
 | Worker, Retention runner | control | Run the retention when idle, and fail what a failed job belongs to. |
 | Request ledger, Event outbox | control | Fail the language or request of a failed job and save `notification_generated`. |
 | Job, Request, Result, Message | entity | What is counted, deleted or told. |
 
 ## Collaboration
 
-![Collaboration](./collaboration.svg)
+### What the operator reads
+
+![What the operator reads](./collaboration.svg)
+
+### What the worker does on its own
+
+![What the worker does on its own](./collaboration-background.svg)
 
 ## Paths
 
 | Path of the specification | Messages |
 | --- | --- |
-| Main flow | 1 to 7 |
-| A1: a job FAILED | 8, 9, 10 |
-| A2: order undeliverable | 10 from the publisher |
-| E1-E4 | 1 or 4 refused |
+| Main flow | 1 to 4; retention: 1 to 3 of the background view |
+| A1: a job FAILED | 4, 5, 6 of the background view |
+| A2: order undeliverable | 6 of the background view, from the publisher |
+| A3: broken translations grow | 4 |
+| E1, E2: database, credential | 2 answers `503` or refuses |
+| E3: engine away | 1b answers `503` |
+| E4: no engine token | 4 is refused |
 
 ## Notes
 

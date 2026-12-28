@@ -26,27 +26,36 @@ Requirements: [README](../../../requirements/use-cases/translateContent/README.m
 | Engine outcomes | control | Decides whether a failed call waits, retries or fails the language. |
 | Translation engine | boundary | Translates the items of a block by the route of their pair. |
 | Broken check | control | Finds translations that look broken, translates them again forbidding repetition, leaves empty those that stay broken and names them; fails the call when every text is broken. |
-| Assembly runner | control | Puts a language back together, turns the broken positions into its `review`, stores its result and publishes it. |
+| ResultController | control | Puts a language back together, turns the broken positions into its `review`, stores its result and publishes it. |
 | Request ledger | control | Changes the status of the request and its languages, closes the request when its last language ends. |
 | Request, Target, Block, Result | entity | What is stored at each step; `Block.broken` and `Target.review` hold the pieces left for review. |
 
 ## Collaboration
 
-![Collaboration](./collaboration.svg)
+### The plan
+
+![The plan](./collaboration.svg)
+
+### The blocks
+
+![The blocks](./collaboration-blocks.svg)
+
+### The assembly
+
+![The assembly](./collaboration-assembly.svg)
 
 ## Paths
 
 | Path of the specification | Messages |
 | --- | --- |
-| Main flow | 1 to 15 |
-| A1: no route | 4 fails the target |
-| A2: nothing to translate | 5 queues the assembly at once |
-| A3: a few broken | 9 leaves them empty and names them; 10 writes them on the block |
-| A4: review | 12 turns them into `review` |
-| A5-A7: engine full, away, failing | 3 or 8 answer an error; 8a decides |
-| A8, E3: answer not kept | 10 refuses it; the block asks again, then fails the language |
-| E2: every text broken | 9 fails the call; the language fails |
-| E1, E4-E6 | the ledger fails the request or the language |
+| Main flow | plan 1 to 5, blocks 1 to 6, assembly 1 to 6 |
+| A1, A2: no route, nothing to translate | plan 4 |
+| A3, A4: broken items, review | blocks 5, then assembly 2 |
+| A5, A6, A7: engine full, away, failing | plan 3 or blocks 4 decides |
+| A8: answer not kept; A9: request ended | blocks 6; blocks 1 skips |
+| E1: refused routes | plan 3 |
+| E2, E3, E4: the language fails | blocks 4, 5 or 6 |
+| E5, E6: the result | assembly 2 or 3 |
 
 ## Notes
 

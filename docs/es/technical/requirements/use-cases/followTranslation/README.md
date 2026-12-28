@@ -7,6 +7,7 @@ package: Requests
 status: draft
 origin: code
 sourceOfTruth: code
+entryPoints: GET /v1/translations, GET /v1/translations/:uuid
 requirement: RF-005, RF-014
 includes: 
 extends: 
@@ -22,15 +23,15 @@ extends:
 
 | Campo | Valor |
 | --- | --- |
-| Actor | Requester |
+| Actor | Solicitante |
 | Actores secundarios | Ninguno. |
-| Paquete | Requests |
+| Paquete | Solicitudes |
 | Objetivo | Saber en qué punto están una solicitud y cada uno de sus idiomas, y encontrar las propias solicitudes. |
 | Tipo | Principal, esencial |
 | Nivel | Objetivo de usuario |
 | Disparador | `GET /v1/translations/{uuid}` o `GET /v1/translations` |
 | Requisito | RF-005, RF-014 |
-| Entidades del dominio | Request, Target |
+| Entidades del dominio | Solicitud, Destino |
 
 ## Contexto
 
@@ -40,7 +41,7 @@ Un solicitante que no escucha el bus lee el estado de una solicitud, lo que espe
 
 | Interesado | Interés |
 | --- | --- |
-| Requester | Ver cómo avanza cada idioma, por qué ha fallado uno y qué piezas hay que revisar, y encontrar sus solicitudes por `reference`. |
+| Solicitante | Ver cómo avanza cada idioma, por qué ha fallado uno y qué piezas hay que revisar, y encontrar sus solicitudes por `reference`. |
 | Otros solicitantes | Sus solicitudes siguen siendo invisibles: una solicitud ajena responde `404`. |
 | Operator, con `translations:read_all` | Leer todas las solicitudes, para ayudar a un solicitante. |
 
@@ -102,7 +103,7 @@ Ninguno.
 | ID | Camino | Resultado esperado | Cubierto por |
 | --- | --- | --- | --- |
 | S1 | Flujo principal | La solicitud dice lo que espera; una lista leída por cursor no se cuenta | `tests/integration/request-lifecycle.spec.ts:118` |
-| S2 | Pasos 4 y 5, E3, A1 | Listas por estado y por referencia, página a página; cada solicitante solo las suyas | `tests/integration/translations.spec.ts:258` |
+| S2 | Pasos 4 y 5, E3, A1 | Listas por estado y por referencia, página a página; cada solicitante solo las suyas | `tests/integration/translations.spec.ts:270` |
 | S3 | A2 | `review` de un destino con piezas rotas | `tests/integration/engine-answers.spec.ts:93` |
 | S4 | E4 | Páginas, límites, filtros y cursores fuera del contrato, rechazados | `tests/integration/api-edges.spec.ts:145` |
 | S5 | Pasos 4 y 5 | La forma HAL en cada página, más allá del final y por cursor | `tests/integration/api-edges.spec.ts:168` |

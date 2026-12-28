@@ -34,7 +34,7 @@ Design: [README](../../../design/use-cases/operateService/README.md)
 
 | Test | Covers | Location |
 | --- | --- | --- |
-| tells its routes, its languages and the capacity of the engine, and runs twice as many blocks as slots | S1, step 4 | `tests/integration/translations.spec.ts:318` |
+| tells its routes, its languages and the capacity of the engine, and runs twice as many blocks as slots | S1, step 4 | `tests/integration/translations.spec.ts:330` |
 | removes what passed its retention, in every target | S2, step 6, RN-009 | `tests/integration/worker.spec.ts:31` |
 | fails the target language, closes the request and raises the alert when a block runs out of attempts | S3, A1, RN-013 | `tests/integration/worker.spec.ts:67` |
 | fails the whole request when its plan runs out of attempts | S4, A1 | `tests/integration/worker.spec.ts:98` |
@@ -43,3 +43,5 @@ Design: [README](../../../design/use-cases/operateService/README.md)
 | counts each identity apart across every route, failed authentications by address, refuses a blocked address before any credential, and never counts the health checks | S7, E2 | `tests/integration/rate-limits.spec.ts:34` |
 | keeps an index on when each call to the engine last changed, for retention and metrics | S8, step 3 | `tests/integration/request-lifecycle.spec.ts:132` |
 | has every route of the service and no route the service lacks | S9 | `tests/contract/openapi.spec.ts:122` |
+| health is open and everything else of the engine needs its token | E4 | `engine/tests/test_server.py:41` |
+| No automated test of `503` for health or for the engine capacity, nor of the counters of broken translations | E1, E3, A3 | — |

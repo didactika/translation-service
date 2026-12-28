@@ -2,11 +2,12 @@
 id: UC-003
 name: orderTranslation
 title: Pedir una traducción por el bus
-actor: Ordering service
+actor: OrderingService
 package: Messaging
 status: draft
 origin: code
 sourceOfTruth: code
+entryPoints: "{namespace}.translate_content, ORDER_INTAKE, main.subscriber, main.publisher"
 requirement: RF-007, RF-008, RF-014
 includes: translateContent
 extends: 
@@ -22,15 +23,15 @@ extends:
 
 | Campo | Valor |
 | --- | --- |
-| Actor | Ordering service |
+| Actor | Servicio que ordena |
 | Actores secundarios | Operator, que recibe `notification_generated` cuando una orden no se puede aplicar. |
-| Paquete | Messaging |
+| Paquete | Mensajería |
 | Objetivo | Pedir una traducción con un mensaje y recibir cada idioma como un evento. |
 | Tipo | Principal, esencial |
 | Nivel | Objetivo de usuario |
 | Disparador | La orden `<EVENT_NAMESPACE>.translate_content` en `EVENT_EXCHANGE`, leída de `ORDER_QUEUE` |
 | Requisito | RF-007, RF-008, RF-014 |
-| Entidades del dominio | Request, Content, Target, Result, Message, Job |
+| Entidades del dominio | Solicitud, Contenido, Destino, Resultado, Mensaje, Trabajo |
 
 ## Contexto
 
@@ -40,8 +41,8 @@ Otro servicio, por ejemplo `example-requester`, trabaja con el bus de mensajes. 
 
 | Interesado | Interés |
 | --- | --- |
-| Ordering service | Cada orden aplicada una vez, y cada resultado, idioma a idioma, como un evento; las piezas que hay que revisar, nombradas en el evento. |
-| Operator | Una orden que no se puede leer se registra y nunca entra en bucle; una que no se puede aplicar lanza una alerta; un bus caído no pierde nada. |
+| Servicio que ordena | Cada orden aplicada una vez, y cada resultado, idioma a idioma, como un evento; las piezas que hay que revisar, nombradas en el evento. |
+| Operador | Una orden que no se puede leer se registra y nunca entra en bucle; una que no se puede aplicar lanza una alerta; un bus caído no pierde nada. |
 | Otros servicios del bus | Los eventos nombran la solicitud solo por `uuid` y `reference`, firmados cuando hay una clave de firma. |
 
 ## Precondiciones
@@ -126,7 +127,7 @@ Otro servicio, por ejemplo `example-requester`, trabaja con el bus de mensajes. 
 | --- | --- | --- | --- |
 | S1 | Flujo principal, A1 | Una solicitud y una planificación por muchas veces que llegue la orden | `tests/integration/orders.spec.ts:107` |
 | S2 | A2 | Se conserva la primera solicitud de un `request.uuid`, sea cual sea el orden de entrega | `tests/integration/order-permutations.spec.ts:70` |
-| S3 | A3 | Un resultado demasiado grande para un evento, cortado en partes ordenadas | `tests/integration/translations.spec.ts:296` |
+| S3 | A3 | Un resultado demasiado grande para un evento, cortado en partes ordenadas | `tests/integration/translations.spec.ts:308` |
 | S4 | A4 | Una respuesta cuyos elementos rotos nombra el motor, guardada y enumerada para revisión | `tests/integration/engine-answers.spec.ts:93` |
 | S5 | E1 | Solo se acepta una orden firmada por una clave de confianza para su tipo | `tests/integration/order-signatures.spec.ts:81` |
 | S6 | E2 | Una orden fuera de su esquema, confirmada e ignorada | `tests/integration/orders.spec.ts:157` |
@@ -142,4 +143,10 @@ Otro servicio, por ejemplo `example-requester`, trabaja con el bus de mensajes. 
 
 Fuente de verdad del comportamiento: [specification.puml](./specification.puml)
 
-![Especificación](./specification.svg)
+### La orden
+
+![La orden](./specification.svg)
+
+### El resultado
+
+![El resultado](./specification-outcome.svg)

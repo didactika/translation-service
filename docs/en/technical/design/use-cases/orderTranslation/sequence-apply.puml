@@ -1,0 +1,27 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam maxMessageSize 90
+autonumber
+participant "OrderIntake\nRunner" as W
+participant "RequestsService" as S
+database "PostgreSQL" as D
+
+W -> D : claim the job and up to 99 more
+group one transaction, a savepoint per order
+  W -> S : cancelOrder then submitOrder
+  alt A2: known request.uuid
+    S -> S : keep the first request
+  else E3, E5: invalid or over the limits
+    S -> D : request FAILED, translation_failed
+  else acceptable
+    S -> D : request QUEUED, targets,\nTRANSLATION_PLAN
+  end
+  opt E6: an order fails
+    W -> D : roll back that order alone; RETRYING
+  end
+  opt E7: out of attempts
+    W -> D : request failed retries_exhausted,\nnotification_generated
+  end
+end
+@enduml

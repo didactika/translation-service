@@ -2,26 +2,24 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
 
 state "listRoutes" as listRoutes {
-  state " " as Start
-  state " " as Allowed
-  state " " as Listed
-  state " " as Refused
+  state "List asked for" as Start
+  state "Caller accepted" as Allowed
+  state "List read" as Listed
+  state "Refused" as Refused
 
   [*] --> Start
-  Start --> Allowed : Requester asks for the routes or the languages; System checks credential and scope
-  Start --> Refused : E1: System answers 401, 403 or 429
-  Allowed --> Listed : System reads the routes of the engine, each pair with its model and score
-  Allowed --> Listed : A1: System answers each language with its targets
-  Allowed --> Refused : E2: System answers 503 engine_unavailable
+  Start --> Allowed : Requester asks for the\nroutes or the\nlanguages; System\nchecks credential and\nscope
+  Start --> Refused : E1: System answers\n401, 403 or 429
+  Allowed --> Listed : System reads the\nroutes of the engine,\neach pair with its\nmodel and score
+  Allowed --> Listed : A1: System answers\neach language with its\ntargets
+  Allowed --> Refused : E2: System answers 503\nengine_unavailable
   Listed --> [*] : System answers 200
   Refused --> [*]
-
-  note on link
-    Requester: GET /v1/routes, GET /v1/languages
-    System: GET /engine/v1/routes
-  end note
 }
-
+note "Requester: GET /v1/routes, GET /v1/languages\nSystem: GET /engine/v1/routes" as N
 @enduml

@@ -1,0 +1,53 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty members
+top to bottom direction
+skinparam nodesep 25
+
+class OrderSubscriberService {
+  start()
+  handlers()
+  recordOf()
+}
+class OrderIntake {
+  accept()
+}
+class OrderIntakeRunner {
+  run()
+  giveUp()
+}
+class JobFailureNotice {
+  record()
+}
+class RequestsService {
+  submit()
+  submitOrder()
+  failOrder()
+  cancel()
+  cancelOrder()
+  get()
+  list()
+  result()
+}
+class RequestLedger {
+  lock()
+  move()
+  waiting()
+  fail()
+  failTarget()
+  closeIfDone()
+  cancel()
+  endTargets()
+}
+class MessageGuard
+
+OrderSubscriberService -down-> OrderIntake
+OrderSubscriberService -down-> MessageGuard
+OrderIntakeRunner -down-> RequestsService
+OrderIntakeRunner -down-> JobFailureNotice
+RequestsService -down-> RequestLedger
+legend
+  Not drawn: the queue and the outbox they use, in the other views
+end legend
+@enduml

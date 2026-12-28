@@ -7,6 +7,7 @@ package: Requests
 status: draft
 origin: code
 sourceOfTruth: code
+entryPoints: POST /v1/translations
 requirement: RF-002
 includes: translateContent
 extends: 
@@ -22,15 +23,15 @@ extends:
 
 | Campo | Valor |
 | --- | --- |
-| Actor | Requester |
+| Actor | Solicitante |
 | Actores secundarios | Ninguno. |
-| Paquete | Requests |
+| Paquete | Solicitudes |
 | Objetivo | Traducir textos sueltos, segmentos con tiempos o un documento entero a uno o varios idiomas. |
 | Tipo | Principal, esencial |
 | Nivel | Objetivo de usuario |
 | Disparador | `POST /v1/translations` |
 | Requisito | RF-002 |
-| Entidades del dominio | Request, Content, Target, Job, Credential |
+| Entidades del dominio | Solicitud, Contenido, Destino, Trabajo, Credencial |
 
 ## Contexto
 
@@ -40,9 +41,9 @@ Una aplicación tiene segmentos con tiempos, un documento o muchos textos que tr
 
 | Interesado | Interés |
 | --- | --- |
-| Requester | Una solicitud por `request.uuid`; un rechazo inmediato, sin guardar nada, cuando el cuerpo o el contenido no son aceptables. |
+| Solicitante | Una solicitud por `request.uuid`; un rechazo inmediato, sin guardar nada, cuando el cuerpo o el contenido no son aceptables. |
 | Otros solicitantes | Nadie puede quedarse nunca con su `request.uuid`. |
-| Operator | El contenido que supera los límites nunca llega a la cola; cada solicitud creada deja una entrada de auditoría sin contenido. |
+| Operador | El contenido que supera los límites nunca llega a la cola; cada solicitud creada deja una entrada de auditoría sin contenido. |
 
 ## Precondiciones
 
@@ -110,9 +111,9 @@ Una aplicación tiene segmentos con tiempos, un documento o muchos textos que tr
 | ID | Camino | Resultado esperado | Cubierto por |
 | --- | --- | --- | --- |
 | S1 | Flujo principal | Segmentos traducidos a varios idiomas, conservando sus tiempos | `tests/integration/translations.spec.ts:55` |
-| S2 | A1 y E5 | `201`, `200`, `409 request_uuid_taken`; una sola planificación | `tests/integration/translations.spec.ts:237` |
+| S2 | A1 y E5 | `201`, `200`, `409 request_uuid_taken`; una sola planificación | `tests/integration/translations.spec.ts:249` |
 | S3 | A2 | Una sola solicitud cuando se pide el mismo `request.uuid` a la vez | `tests/integration/api-edges.spec.ts:276` |
-| S4 | E2 y E4 | Contenido por encima de sus límites y cuerpos fuera del esquema rechazados | `tests/integration/translations.spec.ts:247`, `tests/integration/api-edges.spec.ts:60` |
+| S4 | E2 y E4 | Contenido por encima de sus límites y cuerpos fuera del esquema rechazados | `tests/integration/translations.spec.ts:259`, `tests/integration/api-edges.spec.ts:60` |
 | S5 | E2 | `415`, `400` para JSON roto y `413` por encima del límite | `tests/integration/api-edges.spec.ts:111` |
 | S6 | E3 | Contenido que no se puede guardar rechazado con `422 content_invalid`, nunca `500` | `tests/integration/request-lifecycle.spec.ts:50`, `tests/integration/api-edges.spec.ts:367` |
 | S7 | E1 | `401` y `403` | `tests/integration/api-edges.spec.ts:194` |

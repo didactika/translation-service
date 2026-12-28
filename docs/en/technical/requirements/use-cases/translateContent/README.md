@@ -2,11 +2,12 @@
 id: UC-004
 name: translateContent
 title: Translate content
-actor: Requester, Ordering service
+actor: Requester, OrderingService
 package: Translation
 status: draft
 origin: code
 sourceOfTruth: code
+entryPoints: TRANSLATION_PLAN, TRANSLATION_BLOCK, TRANSLATION_ASSEMBLY, main.worker
 requirement: RF-003, RF-004, RF-014
 includes: 
 extends: 
@@ -143,12 +144,12 @@ Once a request is stored, the `worker` and the translation engine do the work. E
 | S7 | A3 and A4 | Broken items the engine names kept empty and listed for review; nothing listed when every item is translated | `tests/integration/engine-answers.spec.ts:93`, `tests/integration/engine-answers.spec.ts:110` |
 | S8 | A3 | A text that stays broken left empty and its position returned; broken sentences name every segment they cover | `engine/tests/test_server.py:100`, `engine/tests/test_server.py:109` |
 | S9 | RN-024 | A repetition the source already has is not broken; loops and debris are | `engine/tests/test_text.py:66`, `engine/tests/test_text.py:12` |
-| S10 | A5 and A7 | Waits while the engine is full; tries again when it fails | `tests/integration/translations.spec.ts:186` |
+| S10 | A5 and A7 | Waits while the engine is full; tries again when it fails | `tests/integration/translations.spec.ts:198` |
 | S11 | A5, E4 | Waits for a model being loaded; fails with `model_not_resident` when said too often | `tests/integration/engine-answers.spec.ts:129` |
 | S12 | A6 | Waits for an engine that hangs; never spends an attempt on an engine that does not answer | `tests/integration/engine-answers.spec.ts:144`, `tests/integration/engine-answers.spec.ts:179` |
 | S13 | A8 and E3 | No short answer nor unnamed broken items kept; asked again, then the target fails | `tests/integration/engine-answers.spec.ts:78` |
 | S14 | A9 | The answer of a block whose request was canceled is dropped | `tests/integration/api-edges.spec.ts:302` |
-| S15 | E2 | A call whose every text is broken fails; a target none of whose texts can be translated fails without holding back the others | `engine/tests/test_server.py:123`, `tests/integration/translations.spec.ts:205` |
+| S15 | E2 | A call whose every text is broken fails; a target none of whose texts can be translated fails without holding back the others | `engine/tests/test_server.py:123`, `tests/integration/translations.spec.ts:217` |
 | S16 | E4 | A refusal for good fails the target at once, whatever the code | `tests/integration/engine-answers.spec.ts:119` |
 | S17 | E4 | A block out of attempts fails its language and raises the alert; a wait past the worker's limit fails it with `engine_unavailable` | `tests/integration/worker.spec.ts:67`, `tests/integration/worker.spec.ts:85` |
 | S18 | E1 | A plan out of attempts fails the whole request | `tests/integration/worker.spec.ts:98` |
@@ -161,4 +162,14 @@ Once a request is stored, the `worker` and the translation engine do the work. E
 
 Behaviour source of truth: [specification.puml](./specification.puml)
 
-![Specification](./specification.svg)
+### The plan
+
+![The plan](./specification.svg)
+
+### The blocks
+
+![The blocks](./specification-blocks.svg)
+
+### The assembly
+
+![The assembly](./specification-assembly.svg)

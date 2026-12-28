@@ -1,29 +1,26 @@
 @startuml
 !theme plain
-hide empty members
 skinparam linetype polyline
+hide empty members
 top to bottom direction
 
 class "Ordering service" as user <<actor>>
 class "Order consumer" as consumer <<boundary>>
 class "Message guard" as guard <<control>>
 class "Worker" as worker <<boundary>>
-class "Request intake" as intake <<control>>
-class "Request ledger" as ledger <<control>>
-class "Event outbox" as outbox <<control>>
-class "Event relay" as relay <<boundary>>
+class "RequestController" as ctrl <<control>>
 class "Request" as request <<entity>>
 class "Job" as job <<entity>>
 class "Message" as message <<entity>>
 
-user --> consumer : 1: translate_content
-consumer --> message : 2: inbox: seen before?
-consumer --> guard : 3: signature
-consumer --> job : 4: valid order recorded as ORDER_INTAKE
-worker --> intake : 5: a batch, cancellations first
-intake --> intake : 6: each order in its own savepoint
-intake --> request : 7: QUEUED with targets and plan,\nor FAILED with its failure
-ledger --> outbox : 8: translation_* events of every change
-outbox --> message : 9: saved with the change
-relay ..> user : 10: events, translation_completed\nwith target.review
+user -down-> consumer : 1: translate_content
+consumer -down-> message : 2: [A1]\nfindInInbox()
+consumer -down-> guard : 3: [E1]\ncheckSignature()
+consumer -down-> job : 4: [E2, E3, E4]\nrecordOrderIntake()
+worker -down-> ctrl : 5: applyBatch(orders)
+ctrl -down-> ctrl : 6: [E6, E7]\napplyInSavepoint()
+ctrl -down-> request : 7: [A2, E5]\ncreateQueued() | createFailed()
+legend
+  Not drawn: the events, in their own view
+end legend
 @enduml

@@ -7,6 +7,7 @@ package: Catalogue
 status: draft
 origin: code
 sourceOfTruth: code
+entryPoints: GET /v1/routes, GET /v1/languages
 requirement: RF-010
 includes: 
 extends: 
@@ -93,7 +94,7 @@ None.
 
 | ID | Path | Expected outcome | Covered by |
 | --- | --- | --- | --- |
-| S1 | Main flow, A1 | The routes, the languages and the capacity of the engine | `tests/integration/translations.spec.ts:318` |
+| S1 | Main flow, A1 | The routes, the languages and the capacity of the engine | `tests/integration/translations.spec.ts:330` |
 | S2 | Step 2 | A routes file mixes models and the best score wins | `engine/tests/test_catalogue.py:42` |
 | S3 | E2 | `503 engine_unavailable` | not covered |
 

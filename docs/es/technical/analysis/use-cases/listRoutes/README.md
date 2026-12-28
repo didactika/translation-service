@@ -19,10 +19,10 @@ Requisitos: [README](../../../requirements/use-cases/listRoutes/README.md)
 
 | Clase | Estereotipo | Responsabilidad |
 | --- | --- | --- |
-| Requester | actor | Pide las rutas o los idiomas. |
-| Routes API | boundary | Comprueba la credencial y el permiso; responde con la lista. |
-| Engine client | control | Llama al motor y avisa cuando no responde. |
-| Translation engine | boundary | Conoce sus rutas. |
+| Solicitante | actor | Pide las rutas o los idiomas. |
+| API de rutas | boundary | Comprueba la credencial y el permiso; responde con la lista. |
+| RouteController | control | Llama al motor y avisa cuando no responde. |
+| Motor de traducción | boundary | Conoce sus rutas. |
 | Route | entity | Un par con su modelo y su puntuación. |
 
 ## Colaboración
@@ -33,9 +33,10 @@ Requisitos: [README](../../../requirements/use-cases/listRoutes/README.md)
 
 | Camino de la especificación | Mensajes |
 | --- | --- |
-| Flujo principal, A1 | 1 a 5 |
-| E1 | 1 rechazado |
-| E2 | 3 falla; 5 responde `503` |
+| Flujo principal | 1 a 5 |
+| A1: idiomas | 5 |
+| E1: credencial, permiso, límite | 1 rechazado |
+| E2: motor ausente | 3 falla; 5 responde `503 engine_unavailable` |
 
 ## Notas
 

@@ -1,19 +1,19 @@
 @startuml
 !theme plain
-hide empty members
 skinparam linetype polyline
+hide empty members
 top to bottom direction
 
 class "Requester" as user <<actor>>
 class "Translations API" as api <<boundary>>
-class "Request reader" as reader <<control>>
+class "RequestController" as ctrl <<control>>
 class "Request views" as views <<control>>
 class "Request" as request <<entity>>
 class "Target" as target <<entity>>
 
-user --> api : 1: reads one by uuid, or lists
-api --> reader : 2: get(uuid) or list(filters, page or cursor)
-reader --> request : 3: only those of the requester,\nunless read_all; newest first
-reader --> target : 4: targets in alphabetical order
-reader --> views : 5: status, waiting_for, history and each target\nwith its counts, review, routes and failure
+user -down-> api : 1: reads one by uuid, or lists
+api -down-> ctrl : 2: [E1, E2, E4]\nget(uuid) | list(query)
+ctrl -down-> request : 3: [A1, E3]\nfindVisible(requester)
+ctrl -down-> target : 4: findTargets()
+ctrl -down-> views : 5: [A2]\ntranslation(request, targets)
 @enduml

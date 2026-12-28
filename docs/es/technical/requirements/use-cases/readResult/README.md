@@ -7,6 +7,7 @@ package: Requests
 status: draft
 origin: code
 sourceOfTruth: code
+entryPoints: GET /v1/translations/:uuid/targets/:language/result
 requirement: RF-006, RF-014
 includes: 
 extends: 
@@ -22,15 +23,15 @@ extends:
 
 | Campo | Valor |
 | --- | --- |
-| Actor | Requester |
+| Actor | Solicitante |
 | Actores secundarios | Ninguno. |
-| Paquete | Requests |
+| Paquete | Solicitudes |
 | Objetivo | Obtener el contenido de un idioma en cuanto termina, en el formato necesario, y saber qué piezas hay que revisar. |
 | Tipo | Principal, esencial |
 | Nivel | Objetivo de usuario |
 | Disparador | `GET /v1/translations/{uuid}/targets/{language}/result` |
 | Requisito | RF-006, RF-014 |
-| Entidades del dominio | Result, Target, Content |
+| Entidades del dominio | Resultado, Destino, Contenido |
 
 ## Contexto
 
@@ -40,7 +41,7 @@ Cada idioma se puede leer en cuanto termina, aunque los demás sigan traduciénd
 
 | Interesado | Interés |
 | --- | --- |
-| Requester | Cada idioma al momento, en su formato, con la misma huella que los eventos, y las piezas que hay que revisar antes de publicar. |
+| Solicitante | Cada idioma al momento, en su formato, con la misma huella que los eventos, y las piezas que hay que revisar antes de publicar. |
 | Persona que lee los subtítulos o el documento | Los tiempos y las marcas del original. |
 | Otros solicitantes | Sus resultados siguen siendo invisibles. |
 
@@ -116,7 +117,7 @@ Ninguno.
 | S2 | A1 | Segmentos como WebVTT, SubRip y texto | `tests/integration/translations.spec.ts:91` |
 | S3 | A2 | Un documento Markdown en su propio formato | `tests/integration/translations.spec.ts:150` |
 | S4 | A4 | `review` en el resultado de un idioma con piezas rotas | `tests/integration/engine-answers.spec.ts:93` |
-| S5 | E3, E6, E7 | `409` no listo, `404` idioma no pedido, `410` pasada su retención | `tests/integration/translations.spec.ts:284` |
+| S5 | E3, E6, E7 | `409` no listo, `404` idioma no pedido, `410` pasada su retención | `tests/integration/translations.spec.ts:296` |
 | S6 | E7 | `410` en cuanto pasa `expires_at`, antes del trabajo de retención | `tests/integration/api-edges.spec.ts:342` |
 
 ## Especificación

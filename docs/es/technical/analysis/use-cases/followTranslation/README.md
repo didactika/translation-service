@@ -19,10 +19,10 @@ Requisitos: [README](../../../requirements/use-cases/followTranslation/README.md
 
 | Clase | Estereotipo | Responsabilidad |
 | --- | --- | --- |
-| Requester | actor | Lee una solicitud o una página de solicitudes. |
-| Translations API | boundary | Comprueba la credencial, el permiso y la consulta. |
-| Request reader | control | Aplica la visibilidad, los filtros y la paginación por número o por cursor. |
-| Request views | control | Convierte una solicitud y sus destinos en lo que muestra la API, `review` incluido. |
+| Solicitante | actor | Lee una solicitud o una página de solicitudes. |
+| API de traducciones | boundary | Comprueba la credencial, el permiso y la consulta. |
+| RequestController | control | Aplica la visibilidad, los filtros y la paginación por número o por cursor. |
+| Vistas de la solicitud | control | Convierte una solicitud y sus destinos en lo que muestra la API, `review` incluido. |
 | Request, Target | entity | La solicitud guardada y sus idiomas. |
 
 ## Colaboración
@@ -34,9 +34,10 @@ Requisitos: [README](../../../requirements/use-cases/followTranslation/README.md
 | Camino de la especificación | Mensajes |
 | --- | --- |
 | Flujo principal | 1 a 5 |
-| A1: `translations:read_all` | 3 sin el filtro del propietario |
-| A2: review | 5 muestra el `review` de cada destino |
-| E1-E4 | 1, 2 o 3 rechazan |
+| A1: `translations:read_all` | 3 sin filtrar por dueño |
+| A2: revisión | 5 muestra el `review` de cada destino |
+| E1, E2, E4: credencial, límite, uuid, consulta | 1 o 2 rechazados |
+| E3: solicitud de otro solicitante | 3 no encuentra nada; `404` |
 
 ## Notas
 

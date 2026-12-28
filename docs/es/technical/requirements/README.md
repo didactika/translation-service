@@ -14,41 +14,43 @@ sourceOfTruth: code
 
 ## Casos de uso
 
-<!-- rup-flow:use-cases:start -->
+<!-- use-cases:start -->
 
-| ID | Use case | Actor | Package | Requirement | Analysis | Design | Implementation | Status |
+11 casos de uso, 3 actores.
+
+| ID | Caso de uso | Actor | Paquete | Requisito | Análisis | Diseño | Implementación | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| UC-001 | [Traducir textos cortos al momento](./use-cases/translateNow/README.md) | Requester | Immediate | RF-001 | [card](../analysis/use-cases/translateNow/README.md) | [card](../design/use-cases/translateNow/README.md) | [card](../implementation/use-cases/translateNow/README.md) | draft |
-| UC-002 | [Pedir una traducción](./use-cases/requestTranslation/README.md) | Requester | Requests | RF-002 | [card](../analysis/use-cases/requestTranslation/README.md) | [card](../design/use-cases/requestTranslation/README.md) | [card](../implementation/use-cases/requestTranslation/README.md) | draft |
-| UC-003 | [Pedir una traducción por el bus](./use-cases/orderTranslation/README.md) | Ordering service | Messaging | RF-007, RF-008, RF-014 | [card](../analysis/use-cases/orderTranslation/README.md) | [card](../design/use-cases/orderTranslation/README.md) | [card](../implementation/use-cases/orderTranslation/README.md) | draft |
-| UC-004 | [Traducir el contenido](./use-cases/translateContent/README.md) | Requester, Ordering service | Translation | RF-003, RF-004, RF-014 | [card](../analysis/use-cases/translateContent/README.md) | [card](../design/use-cases/translateContent/README.md) | [card](../implementation/use-cases/translateContent/README.md) | draft |
-| UC-005 | [Seguir las traducciones](./use-cases/followTranslation/README.md) | Requester | Requests | RF-005, RF-014 | [card](../analysis/use-cases/followTranslation/README.md) | [card](../design/use-cases/followTranslation/README.md) | [card](../implementation/use-cases/followTranslation/README.md) | draft |
-| UC-006 | [Leer un resultado traducido](./use-cases/readResult/README.md) | Requester | Requests | RF-006, RF-014 | [card](../analysis/use-cases/readResult/README.md) | [card](../design/use-cases/readResult/README.md) | [card](../implementation/use-cases/readResult/README.md) | draft |
-| UC-007 | [Cancelar una traducción](./use-cases/cancelTranslation/README.md) | Requester, Ordering service | Requests | RF-009, RF-007 | [card](../analysis/use-cases/cancelTranslation/README.md) | [card](../design/use-cases/cancelTranslation/README.md) | [card](../implementation/use-cases/cancelTranslation/README.md) | draft |
-| UC-008 | [Consultar las rutas y los idiomas](./use-cases/listRoutes/README.md) | Requester | Catalogue | RF-010 | [card](../analysis/use-cases/listRoutes/README.md) | [card](../design/use-cases/listRoutes/README.md) | [card](../implementation/use-cases/listRoutes/README.md) | draft |
-| UC-009 | [Operar el servicio](./use-cases/operateService/README.md) | Operator | Operations | RF-011, RF-012, RF-014 | [card](../analysis/use-cases/operateService/README.md) | [card](../design/use-cases/operateService/README.md) | [card](../implementation/use-cases/operateService/README.md) | draft |
-| UC-010 | [Crear claves](./use-cases/createKeys/README.md) | Operator | Operations | RF-013 | [card](../analysis/use-cases/createKeys/README.md) | [card](../design/use-cases/createKeys/README.md) | [card](../implementation/use-cases/createKeys/README.md) | draft |
-| UC-011 | [Leer los contratos](./use-cases/readContracts/README.md) | Requester | Catalogue | RF-015 | [card](../analysis/use-cases/readContracts/README.md) | [card](../design/use-cases/readContracts/README.md) | [card](../implementation/use-cases/readContracts/README.md) | draft |
+| UC-001 | [Traducir textos cortos al momento](./use-cases/translateNow/README.md) | [Solicitante](./context-requester.svg) | Inmediata | RF-001 | [ficha](../analysis/use-cases/translateNow/README.md) | [ficha](../design/use-cases/translateNow/README.md) | [ficha](../implementation/use-cases/translateNow/README.md) | borrador |
+| UC-002 | [Pedir una traducción](./use-cases/requestTranslation/README.md) | [Solicitante](./context-requester.svg) | Solicitudes | RF-002 | [ficha](../analysis/use-cases/requestTranslation/README.md) | [ficha](../design/use-cases/requestTranslation/README.md) | [ficha](../implementation/use-cases/requestTranslation/README.md) | borrador |
+| UC-003 | [Pedir una traducción por el bus](./use-cases/orderTranslation/README.md) | [Servicio que ordena](./context-ordering-service.svg) | Mensajería | RF-007, RF-008, RF-014 | [ficha](../analysis/use-cases/orderTranslation/README.md) | [ficha](../design/use-cases/orderTranslation/README.md) | [ficha](../implementation/use-cases/orderTranslation/README.md) | borrador |
+| UC-004 | [Traducir el contenido](./use-cases/translateContent/README.md) | [Solicitante](./context-requester.svg), [Servicio que ordena](./context-ordering-service.svg) | Traducción | RF-003, RF-004, RF-014 | [ficha](../analysis/use-cases/translateContent/README.md) | [ficha](../design/use-cases/translateContent/README.md) | [ficha](../implementation/use-cases/translateContent/README.md) | borrador |
+| UC-005 | [Seguir las traducciones](./use-cases/followTranslation/README.md) | [Solicitante](./context-requester.svg) | Solicitudes | RF-005, RF-014 | [ficha](../analysis/use-cases/followTranslation/README.md) | [ficha](../design/use-cases/followTranslation/README.md) | [ficha](../implementation/use-cases/followTranslation/README.md) | borrador |
+| UC-006 | [Leer un resultado traducido](./use-cases/readResult/README.md) | [Solicitante](./context-requester.svg) | Solicitudes | RF-006, RF-014 | [ficha](../analysis/use-cases/readResult/README.md) | [ficha](../design/use-cases/readResult/README.md) | [ficha](../implementation/use-cases/readResult/README.md) | borrador |
+| UC-007 | [Cancelar una traducción](./use-cases/cancelTranslation/README.md) | [Solicitante](./context-requester.svg), [Servicio que ordena](./context-ordering-service.svg) | Solicitudes | RF-009, RF-007 | [ficha](../analysis/use-cases/cancelTranslation/README.md) | [ficha](../design/use-cases/cancelTranslation/README.md) | [ficha](../implementation/use-cases/cancelTranslation/README.md) | borrador |
+| UC-008 | [Consultar las rutas y los idiomas](./use-cases/listRoutes/README.md) | [Solicitante](./context-requester.svg) | Catálogo | RF-010 | [ficha](../analysis/use-cases/listRoutes/README.md) | [ficha](../design/use-cases/listRoutes/README.md) | [ficha](../implementation/use-cases/listRoutes/README.md) | borrador |
+| UC-009 | [Operar el servicio](./use-cases/operateService/README.md) | [Operador](./context-operator.svg) | Operaciones | RF-011, RF-012, RF-014 | [ficha](../analysis/use-cases/operateService/README.md) | [ficha](../design/use-cases/operateService/README.md) | [ficha](../implementation/use-cases/operateService/README.md) | borrador |
+| UC-010 | [Crear claves](./use-cases/createKeys/README.md) | [Operador](./context-operator.svg) | Operaciones | RF-013 | [ficha](../analysis/use-cases/createKeys/README.md) | [ficha](../design/use-cases/createKeys/README.md) | [ficha](../implementation/use-cases/createKeys/README.md) | borrador |
+| UC-011 | [Leer los contratos](./use-cases/readContracts/README.md) | [Solicitante](./context-requester.svg) | Catálogo | RF-015 | [ficha](../analysis/use-cases/readContracts/README.md) | [ficha](../design/use-cases/readContracts/README.md) | [ficha](../implementation/use-cases/readContracts/README.md) | borrador |
 
-### Use-case diagram
+### Diagrama de casos de uso
 
-![Use cases](./use-case-overview.svg)
+![Casos de uso](./use-case-overview.svg)
 
-### By actor
+### Por actor
 
-#### Operator
+#### Operador
 
-![Operator](./use-cases-operator.svg)
+![Operador](./use-cases-operator.svg)
 
-#### Ordering service
+#### Servicio que ordena
 
-![Ordering service](./use-cases-ordering_service.svg)
+![Servicio que ordena](./use-cases-orderingservice.svg)
 
-#### Requester
+#### Solicitante
 
-![Requester](./use-cases-requester.svg)
+![Solicitante](./use-cases-requester.svg)
 
-<!-- rup-flow:use-cases:end -->
+<!-- use-cases:end -->
 
 El índice y sus diagramas se generan a partir de las fichas de los casos de uso con el comando `index`. Se editan las fichas (front matter: `actor`, `package`, `includes`, `extends`), no este bloque.
 

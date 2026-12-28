@@ -1,0 +1,40 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam maxMessageSize 90
+autonumber
+participant "ServiceWorker" as W
+participant "BlockRunner" as BR
+participant "EngineClient" as EC
+participant "translation\nengine" as E
+participant "RequestLedger" as L
+database "PostgreSQL" as D
+
+W -> BR : TRANSLATION_BLOCK
+note right of BR : A9: request canceled or\nlanguage ended, skipped
+BR -> D : first block: started_at,\ntranslation_started
+BR -> EC : translate(source, target, kind, items)
+EC -> E : POST /engine/v1/translate
+E -> E : translate again what looks broken
+alt E2: every text broken
+  E --> EC : 422 translation_broken
+  BR -> L : failTarget(translation_broken)
+else A5, A6: full, loading or away
+  E --> EC : 429, 409 model_not_resident, no answer
+  BR -> L : block PENDING, waiting; no attempt spent
+else A7: failed for now
+  BR -> D : block PENDING; retry, one attempt spent
+else E4: refused for good
+  E --> EC : 4xx
+  BR -> L : failTarget(code of the engine)
+else answer
+  E --> EC : items, route, broken, broken_items
+  BR -> BR : problemOf(items, answer)
+  alt A8: an answer it cannot keep
+    BR -> D : block PENDING; ask again
+    BR -> L : E3: past BLOCK_BROKEN_RETRIES,\nfailTarget(translation_broken)
+  else kept (A3: with broken positions)
+    BR -> D : block DONE; last block: target ASSEMBLING\nand TRANSLATION_ASSEMBLY
+  end
+end
+@enduml

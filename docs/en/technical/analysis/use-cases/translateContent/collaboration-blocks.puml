@@ -1,0 +1,21 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty members
+top to bottom direction
+
+class "Worker" as worker <<boundary>>
+class "Block runner" as block <<control>>
+class "Request ledger" as ledger <<control>>
+class "Translation engine" as engine <<boundary>>
+class "Engine outcomes" as outcomes <<control>>
+class "Broken check" as check <<control>>
+class "Block" as blk <<entity>>
+
+worker -down-> block : 1: [A9]\nrunBlock()
+block -down-> ledger : 2: startTranslation()
+block -down-> engine : 3: translate(items)
+block -down-> outcomes : 4: [A5, A6, A7, E4]\njudge(error)
+engine -down-> check : 5: [A3, E2]\ntranslateAgain(broken)
+block -down-> blk : 6: [A8, E3]\nkeepTranslations()
+@enduml

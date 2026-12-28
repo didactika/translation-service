@@ -2,11 +2,12 @@
 id: UC-007
 name: cancelTranslation
 title: Cancel a translation
-actor: Requester, Ordering service
+actor: Requester, OrderingService
 package: Requests
 status: draft
 origin: code
 sourceOfTruth: code
+entryPoints: DELETE /v1/translations/:uuid, {namespace}.cancel_translation
 requirement: RF-009, RF-007
 includes: 
 extends: 
@@ -109,7 +110,7 @@ None. A cancellation may arrive at any step of [Translate content](../translateC
 
 | ID | Path | Expected outcome | Covered by |
 | --- | --- | --- | --- |
-| S1 | Main flow | Request canceled, what is left erased, blocks not started skipped | `tests/integration/translations.spec.ts:218` |
+| S1 | Main flow | Request canceled, what is left erased, blocks not started skipped | `tests/integration/translations.spec.ts:230` |
 | S2 | A2 | An ended translation left as it is, results included | `tests/integration/api-edges.spec.ts:328`, `tests/integration/request-lifecycle.spec.ts:69` |
 | S3 | A1 and A3 | Canceled whichever order arrives first | `tests/integration/orders.spec.ts:126` |
 | S4 | A3 | One `translation_canceled` and no work left, whatever the order and `fired_at` | `tests/integration/order-permutations.spec.ts:40` |

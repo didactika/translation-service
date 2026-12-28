@@ -1,0 +1,48 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty members
+top to bottom direction
+skinparam nodesep 25
+
+class PlanRunner {
+  run()
+}
+class BlockRunner {
+  run()
+  problemOf()
+  brokenOf()
+}
+class AssemblyRunner {
+  run()
+}
+class EngineOutcomes {
+  judge()
+}
+class ContentUnitsBuilder {
+  of()
+  assemble()
+}
+class DocumentCodec {
+  parse()
+  render()
+}
+class BlockPlanner {
+  plan()
+}
+class ContentParts {
+  fingerprint()
+  split()
+}
+
+PlanRunner -down-> ContentUnitsBuilder
+PlanRunner -down-> BlockPlanner
+PlanRunner -down-> EngineOutcomes
+BlockRunner -down-> EngineOutcomes
+AssemblyRunner -down-> ContentUnitsBuilder
+AssemblyRunner -down-> ContentParts
+ContentUnitsBuilder -down-> DocumentCodec
+legend
+  Not drawn: the engine client, the ledger and the outbox, in other views
+end legend
+@enduml

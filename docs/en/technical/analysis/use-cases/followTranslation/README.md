@@ -21,7 +21,7 @@ Requirements: [README](../../../requirements/use-cases/followTranslation/README.
 | --- | --- | --- |
 | Requester | actor | Reads one request or a page of them. |
 | Translations API | boundary | Checks the credential, the scope and the query. |
-| Request reader | control | Applies visibility, filters and pagination by number or by cursor. |
+| RequestController | control | Applies visibility, filters and pagination by number or by cursor. |
 | Request views | control | Turns a request and its targets into what the API shows, `review` included. |
 | Request, Target | entity | The stored request and its languages. |
 
@@ -35,8 +35,9 @@ Requirements: [README](../../../requirements/use-cases/followTranslation/README.
 | --- | --- |
 | Main flow | 1 to 5 |
 | A1: `translations:read_all` | 3 without the filter of the owner |
-| A2: review | 5 shows `review` of each target |
-| E1-E4 | 1, 2 or 3 refused |
+| A2: review | 5 shows the `review` of each target |
+| E1, E2, E4: credential, rate, uuid, query | 1 or 2 refused |
+| E3: request of another requester | 3 finds nothing; `404` |
 
 ## Notes
 

@@ -34,7 +34,17 @@ Analysis: [README](../../../analysis/use-cases/translateContent/README.md)
 
 ## Sequence
 
-![Sequence](./sequence.svg)
+### The plan
+
+![The plan](./sequence.svg)
+
+### The blocks
+
+![The blocks](./sequence-blocks.svg)
+
+### The assembly
+
+![The assembly](./sequence-assembly.svg)
 
 ## Contracts
 

@@ -1,0 +1,23 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
+
+state "translateContent" as translateContent {
+  state "Assembling" as Assembling
+  state "Language done" as Done
+  state "Language failed" as LanguageFailed
+  state "Request closed" as Closed
+
+  [*] --> Assembling
+  Assembling --> Done : System stores the\nresult with its review\n (A4) and publishes\ntranslation_completed
+  Assembling --> LanguageFailed : E5, E6: System fails\nthe language\n(content_too_large,\ntranslation_broken)
+  Done --> Closed : System closes the\nrequest when its last\nlanguage ends
+  LanguageFailed --> Closed : System publishes\ntranslation_failed and\ncloses the request\nwhen its last language\nends
+  Closed --> [*] : System publishes\ntranslation_request_completed\n(completed,\npartially_completed or\nfailed)
+}
+note "Worker: TRANSLATION_ASSEMBLY" as N
+@enduml

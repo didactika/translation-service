@@ -1,0 +1,27 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty description
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
+
+state "translateContent" as translateContent {
+  state "Bloques en cola" as Blocks
+  state "Respuesta recibida" as Answered
+  state "Ensamblando" as Assembling
+  state "Idioma fallido" as LanguageFailed
+
+  [*] --> Blocks
+  Blocks --> Blocks : A5, A6, A7: Sistema\nespera o reintenta
+  Blocks --> Answered : Sistema envía un\nbloque al motor; el\nmotor revisa y traduce\notra vez lo que parece\nroto
+  Answered --> Blocks : A8: Sistema vuelve a\npedir una respuesta\nque no puede conservar
+  Answered --> LanguageFailed : E2, E3, E4: Sistema\nfalla el idioma\n(translation_broken,\nmodel_not_resident,\nengine_unavailable)
+  Answered --> Blocks : Sistema guarda las\ntraducciones; A3: los\nelementos rotos quedan\nvacíos y anotados en\nel bloque
+  Blocks --> Assembling : Sistema pasa el idioma\na assembling al\nterminar su último\nbloque
+  Blocks --> [*] : A9: Sistema omite el\ntrabajo de una\nsolicitud cancelada o\nun idioma terminado
+  Assembling --> [*]
+  LanguageFailed --> [*]
+}
+note "Worker: TRANSLATION_BLOCK\nMotor: traducir" as N
+@enduml

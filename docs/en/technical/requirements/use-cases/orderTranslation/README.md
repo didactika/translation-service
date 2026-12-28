@@ -2,11 +2,12 @@
 id: UC-003
 name: orderTranslation
 title: Order a translation on the bus
-actor: Ordering service
+actor: OrderingService
 package: Messaging
 status: draft
 origin: code
 sourceOfTruth: code
+entryPoints: "{namespace}.translate_content, ORDER_INTAKE, main.subscriber, main.publisher"
 requirement: RF-007, RF-008, RF-014
 includes: translateContent
 extends: 
@@ -126,7 +127,7 @@ Another service, for example `example-requester`, works on the message bus. It s
 | --- | --- | --- | --- |
 | S1 | Main flow, A1 | One request and one plan however often the order arrives | `tests/integration/orders.spec.ts:107` |
 | S2 | A2 | The first request of a `request.uuid` kept, whatever the order of delivery | `tests/integration/order-permutations.spec.ts:70` |
-| S3 | A3 | A result too large for one event cut into ordered parts | `tests/integration/translations.spec.ts:296` |
+| S3 | A3 | A result too large for one event cut into ordered parts | `tests/integration/translations.spec.ts:308` |
 | S4 | A4 | An answer whose broken items the engine names kept and listed for review | `tests/integration/engine-answers.spec.ts:93` |
 | S5 | E1 | Only an order signed by a key trusted for its type is taken | `tests/integration/order-signatures.spec.ts:81` |
 | S6 | E2 | An order off its schema acknowledged and ignored | `tests/integration/orders.spec.ts:157` |
@@ -142,4 +143,10 @@ Another service, for example `example-requester`, works on the message bus. It s
 
 Behaviour source of truth: [specification.puml](./specification.puml)
 
-![Specification](./specification.svg)
+### The order
+
+![The order](./specification.svg)
+
+### The outcome
+
+![The outcome](./specification-outcome.svg)

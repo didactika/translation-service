@@ -7,6 +7,7 @@ package: Immediate
 status: draft
 origin: code
 sourceOfTruth: code
+entryPoints: POST /v1/translate
 requirement: RF-001
 includes: 
 extends: 
@@ -22,15 +23,15 @@ extends:
 
 | Campo | Valor |
 | --- | --- |
-| Actor | Requester |
+| Actor | Solicitante |
 | Actores secundarios | Ninguno: el motor forma parte del sistema. |
-| Paquete | Immediate |
+| Paquete | Inmediata |
 | Objetivo | Obtener unos pocos textos traducidos en la misma llamada, sin guardar nada. |
 | Tipo | Principal, esencial |
 | Nivel | Objetivo de usuario |
 | Disparador | `POST /v1/translate` |
 | Requisito | RF-001 |
-| Entidades del dominio | Route |
+| Entidades del dominio | Ruta |
 
 ## Contexto
 
@@ -40,9 +41,9 @@ Una aplicación necesita una etiqueta, una frase o una lista corta en otro idiom
 
 | Interesado | Interés |
 | --- | --- |
-| Requester | Una traducción por texto, en orden y al momento; un rechazo claro cuando el motor no puede atenderla. |
+| Solicitante | Una traducción por texto, en orden y al momento; un rechazo claro cuando el motor no puede atenderla. |
 | Persona que espera ante la pantalla | Una respuesta en segundos, nunca una cola. |
-| Operator | No se guarda nada ni se registra nada con contenido. |
+| Operador | No se guarda nada ni se registra nada con contenido. |
 
 ## Precondiciones
 

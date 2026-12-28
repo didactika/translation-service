@@ -2,19 +2,27 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
 
-[*] --> pending : pedido (UC-002, UC-003)
-pending --> translating : planificado, bloques en cola (UC-004)
-pending --> assembling : planificado, nada que traducir (UC-004)
-pending --> failed : sin ruta desde el idioma principal,\no su solicitud ha fallado (UC-004)
-translating --> assembling : último bloque hecho (UC-004)
-translating --> failed : un bloque no se puede traducir (todos los textos\nrotos, translation_broken), el motor lo rechaza para siempre\no se agotan sus intentos o esperas (UC-004, UC-009)
-assembling --> done : resultado guardado con review,\ntranslation_completed (UC-004)
-assembling --> failed : resultado demasiado grande para los eventos\no se agotan los intentos (UC-004)
-pending --> canceled : solicitud cancelada (UC-007)
-translating --> canceled : solicitud cancelada (UC-007)
-assembling --> canceled : solicitud cancelada (UC-007)
-done --> [*]
-failed --> [*]
-canceled --> [*]
+state "pending" as Pending
+state "translating" as Translating
+state "assembling" as Assembling
+state "done" as Done
+state "failed" as Failed
+state "canceled" as Canceled
+
+[*] -down-> Pending : pedido (UC-002, UC-003)
+Pending -down-> Translating : bloques en cola (UC-004)
+Pending -down-> Assembling : nada que\ntraducir (UC-004)
+Pending -down-> Failed : sin ruta, o falló su\nsolicitud (UC-004)
+Translating -down-> Assembling : último bloque hecho (UC-004)
+Translating -down-> Failed : un bloque no se puede traducir,\nse rechaza o agota intentos\no esperas\n(UC-004, UC-009)
+Assembling -down-> Done : resultado guardado con review,\ntranslation_completed (UC-004)
+Assembling -down-> Failed : resultado demasiado grande,\no sin intentos (UC-004)
+Pending -down-> Canceled : cancelado (UC-007)
+Translating -down-> Canceled
+Assembling -down-> Canceled
+Done -down-> [*]
+Failed -down-> [*]
+Canceled -down-> [*]
 @enduml

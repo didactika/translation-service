@@ -7,6 +7,7 @@ package: Requests
 status: draft
 origin: code
 sourceOfTruth: code
+entryPoints: GET /v1/translations, GET /v1/translations/:uuid
 requirement: RF-005, RF-014
 includes: 
 extends: 
@@ -102,7 +103,7 @@ None.
 | ID | Path | Expected outcome | Covered by |
 | --- | --- | --- | --- |
 | S1 | Main flow | The request says what it waits for; a list read by cursor is not counted | `tests/integration/request-lifecycle.spec.ts:118` |
-| S2 | Steps 4 and 5, E3, A1 | Lists by status and by reference, page by page; each requester only its own | `tests/integration/translations.spec.ts:258` |
+| S2 | Steps 4 and 5, E3, A1 | Lists by status and by reference, page by page; each requester only its own | `tests/integration/translations.spec.ts:270` |
 | S3 | A2 | `review` of a target with broken pieces | `tests/integration/engine-answers.spec.ts:93` |
 | S4 | E4 | Pages, limits, filters and cursors outside the contract refused | `tests/integration/api-edges.spec.ts:145` |
 | S5 | Steps 4 and 5 | The HAL shape on every page, past the end and by cursor | `tests/integration/api-edges.spec.ts:168` |

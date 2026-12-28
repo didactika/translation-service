@@ -2,23 +2,26 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
 
 state "followTranslation" as followTranslation {
-  state " " as Start
-  state " " as Allowed
-  state " " as Shown
-  state " " as Listed
-  state " " as Refused
+  state "Query received" as Start
+  state "Caller accepted" as Allowed
+  state "Request shown" as Shown
+  state "Page shown" as Listed
+  state "Refused" as Refused
 
   [*] --> Start
-  Start --> Allowed : Requester reads a request or lists; System checks credential and translations:read
-  Start --> Refused : E1: System answers 401, 403 or 429
-  Allowed --> Shown : System finds the request among those the requester may see (A1: read_all sees every one)
-  Allowed --> Refused : E2-E3: System answers 400, or 404 for a request of another requester
-  Allowed --> Listed : System answers the first page in HAL, newest first
-  Allowed --> Refused : E4: System answers 400 for a query or a cursor that is not valid
-  Listed --> Listed : Requester asks for the next page with the cursor; System reads past it without counting
-  Shown --> [*] : System answers the status, waiting_for, history and each target with its review (A2)
+  Start --> Allowed : Requester reads a\nrequest or lists;\nSystem checks\ncredential and\ntranslations:read
+  Start --> Refused : E1: System answers\n401, 403 or 429
+  Allowed --> Shown : System finds the\nrequest among those\nthe requester may see\n (A1: read_all sees\nevery one)
+  Allowed --> Refused : E2, E3: System answers\n400, or 404 for a\nrequest of another\nrequester
+  Allowed --> Listed : System answers the\nfirst page in HAL,\nnewest first
+  Allowed --> Refused : E4: System answers 400\nfor a query or a\ncursor that is not\nvalid
+  Listed --> Listed : Requester asks for the\nnext page with the\ncursor; System reads\npast it without\ncounting
+  Shown --> [*] : System answers status,\nwaiting_for, history\nand each target with\nits review (A2)
   Listed --> [*]
   Refused --> [*]
 }

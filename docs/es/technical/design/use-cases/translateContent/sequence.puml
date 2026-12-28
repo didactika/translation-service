@@ -1,62 +1,26 @@
 @startuml
 !theme plain
 skinparam linetype polyline
+skinparam maxMessageSize 90
 autonumber
-
 participant "ServiceWorker" as W
 participant "PlanRunner" as PL
-participant "BlockRunner" as BR
-participant "AssemblyRunner" as AS
-participant "RequestLedger" as L
 participant "EngineClient" as EC
-participant "motor de traducción" as E
+participant "motor de\ntraducción" as E
+participant "RequestLedger" as L
 database "PostgreSQL" as D
 
 W -> PL : TRANSLATION_PLAN
 PL -> L : move QUEUED -> PLANNING
 PL -> EC : routes()
 EC -> E : GET /engine/v1/routes
-alt lleno, cargando o ausente
-  PL -> L : waiting(engine_capacity o engine_unavailable); no se gasta intento
-else rechazado para siempre, o sin intentos
-  PL -> L : fail: solicitud y todos los idiomas FAILED, translation_failed
+alt A5, A6: lleno, cargando o ausente
+  PL -> L : waiting(engine_capacity |\nengine_unavailable)
+else E1: rechazo definitivo, o sin intentos
+  PL -> L : fail: solicitud y todos los idiomas\nFAILED, translation_failed
 else rutas
-  PL -> PL : piezas en su idioma; por destino, copiadas, dejadas, bloques de BLOCK_UNITS
-  PL -> D : lock; TRANSLATING; destinos TRANSLATING o ASSEMBLING;\nbloques con elementos; un trabajo por bloque (una transacción)
-  PL -> L : failTarget(pair_unsupported) para un destino sin ruta
-end
-loop cada bloque, en cualquier orden, según se reparten los huecos
-  W -> BR : TRANSLATION_BLOCK
-  BR -> D : primer bloque: started_at, translation_started
-  BR -> EC : translate(source, target, kind, items)
-  EC -> E : POST /engine/v1/translate
-  E -> E : traduce; vuelve a traducir lo que parece roto,\nprohibiendo la repetición
-  alt todos los textos que no están en blanco están rotos
-    E --> EC : 422 translation_broken
-    BR -> L : failTarget(translation_broken)
-  else lleno, cargando o ausente
-    E --> EC : 429, 409 model_not_resident, sin respuesta
-    BR -> L : bloque PENDING, waiting(...); no se gasta intento;\nmodel_not_resident demasiadas veces hace fallar el destino
-  else rechazado para siempre
-    E --> EC : 4xx no reintentable
-    BR -> L : failTarget(código del motor)
-  else respuesta
-    E --> EC : items, route, broken, broken_items
-    BR -> BR : problemOf(items, answer)
-    alt corta, no es texto, rotos sin nombrar, blanco no señalado
-      BR -> D : bloque PENDING; reintento gastando un intento
-      BR -> L : pasado BLOCK_BROKEN_RETRIES: failTarget(translation_broken)
-    else guardada
-      BR -> D : lock; bloque DONE con traducciones, posiciones rotas y ruta;\núltimo bloque: destino ASSEMBLING y TRANSLATION_ASSEMBLY
-    end
-  end
-end
-W -> AS : TRANSLATION_ASSEMBLY
-AS -> AS : contenido del mismo tipo; review = posiciones rotas,\nreason broken; huella; partes de EVENT_MAX_BYTES
-alt un bloque no encaja con sus piezas, o el resultado no cabe en eventos
-  AS -> L : failTarget(translation_broken o content_too_large)
-else partes
-  AS -> D : lock; destino DONE con review; resultado; textos de los bloques borrados;\ntranslation_completed en partes (una transacción)
-  AS -> L : closeIfDone: COMPLETED, PARTIALLY_COMPLETED o FAILED,\ncontenido borrado, translation_request_completed
+  PL -> PL : piezas en su idioma; por destino\ncopiadas, dejadas, bloques de BLOCK_UNITS
+  PL -> D : TRANSLATING; destinos TRANSLATING o,\n A2: ASSEMBLING; bloques y un trabajo por cada uno
+  PL -> L : A1: failTarget(pair_unsupported)
 end
 @enduml

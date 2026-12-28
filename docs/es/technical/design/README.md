@@ -55,6 +55,18 @@ El motor, en `engine/translation_engine`, tiene estas partes:
 
 ![Clases de diseño](./class-diagram.svg)
 
+![Clases de diseño: órdenes](./class-diagram-orders.svg)
+
+![Clases de diseño: operaciones y contratos](./class-diagram-operations.svg)
+
+![Clases de diseño: traducción](./class-diagram-translation.svg)
+
+![Clases de diseño: worker](./class-diagram-worker.svg)
+
+![Clases de diseño: eventos](./class-diagram-events.svg)
+
+![Clases de diseño: motor de traducción](./class-diagram-engine.svg)
+
 ## Componentes
 
 ![Componentes](./components/components.svg)
@@ -68,6 +80,8 @@ Las mismas imágenes se ejecutan con Docker Compose (`etc/compose/docker-compose
 ## Modelo de datos
 
 ![Modelo de datos](./data-model/data-model.svg)
+
+![Modelo de datos: tablas de apoyo](./data-model/data-model-supporting.svg)
 
 | Esquema | Tabla | Guarda | Hasta |
 | --- | --- | --- | --- |
@@ -87,13 +101,13 @@ En `public` solo vive la tabla de migraciones aplicadas, `_prisma_migrations`. L
 | ID | Caso de uso | Secuencia |
 | --- | --- | --- |
 | UC-001 | [Traducir textos cortos al momento](./use-cases/translateNow/README.md) | [secuencia](./use-cases/translateNow/sequence.svg) |
-| UC-002 | [Pedir una traducción](./use-cases/requestTranslation/README.md) | [secuencia](./use-cases/requestTranslation/sequence.svg) |
-| UC-003 | [Pedir una traducción por el bus](./use-cases/orderTranslation/README.md) | [secuencia](./use-cases/orderTranslation/sequence.svg) |
-| UC-004 | [Traducir el contenido](./use-cases/translateContent/README.md) | [secuencia](./use-cases/translateContent/sequence.svg) |
+| UC-002 | [Pedir una traducción](./use-cases/requestTranslation/README.md) | [secuencia](./use-cases/requestTranslation/sequence.svg), [el guardado](./use-cases/requestTranslation/sequence-store.svg) |
+| UC-003 | [Pedir una traducción por el bus](./use-cases/orderTranslation/README.md) | [secuencia](./use-cases/orderTranslation/sequence.svg), [la aplicación](./use-cases/orderTranslation/sequence-apply.svg), [los eventos](./use-cases/orderTranslation/sequence-events.svg) |
+| UC-004 | [Traducir el contenido](./use-cases/translateContent/README.md) | [secuencia](./use-cases/translateContent/sequence.svg), [los bloques](./use-cases/translateContent/sequence-blocks.svg), [el ensamblado](./use-cases/translateContent/sequence-assembly.svg) |
 | UC-005 | [Seguir las traducciones](./use-cases/followTranslation/README.md) | [secuencia](./use-cases/followTranslation/sequence.svg) |
 | UC-006 | [Leer un resultado traducido](./use-cases/readResult/README.md) | [secuencia](./use-cases/readResult/sequence.svg) |
 | UC-007 | [Cancelar una traducción](./use-cases/cancelTranslation/README.md) | [secuencia](./use-cases/cancelTranslation/sequence.svg) |
 | UC-008 | [Consultar las rutas y los idiomas](./use-cases/listRoutes/README.md) | [secuencia](./use-cases/listRoutes/sequence.svg) |
-| UC-009 | [Operar el servicio](./use-cases/operateService/README.md) | [secuencia](./use-cases/operateService/sequence.svg) |
+| UC-009 | [Operar el servicio](./use-cases/operateService/README.md) | [secuencia](./use-cases/operateService/sequence.svg), [en segundo plano](./use-cases/operateService/sequence-background.svg) |
 | UC-010 | [Crear claves](./use-cases/createKeys/README.md) | [secuencia](./use-cases/createKeys/sequence.svg) |
 | UC-011 | [Leer los contratos](./use-cases/readContracts/README.md) | [secuencia](./use-cases/readContracts/sequence.svg) |

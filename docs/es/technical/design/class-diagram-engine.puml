@@ -1,0 +1,54 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty members
+top to bottom direction
+skinparam nodesep 25
+
+class EngineInfoController {
+  routes()
+  languages()
+  capacity()
+}
+class ImmediateTranslationService {
+  translate()
+}
+class PlanRunner {
+  run()
+}
+class BlockRunner {
+  run()
+  problemOf()
+  brokenOf()
+}
+class EngineClient {
+  translate()
+  routes()
+  capacity()
+}
+class TranslationEngine {
+  translate()
+  _translate_checked()
+}
+class Catalogue {
+  route()
+  languages()
+}
+class "text" as text <<module>> {
+  looks_broken()
+  repeats_itself()
+  split_long()
+  distribute()
+}
+
+EngineInfoController -down-> EngineClient
+ImmediateTranslationService -down-> EngineClient
+PlanRunner -down-> EngineClient
+BlockRunner -down-> EngineClient
+EngineClient .down.> TranslationEngine : engine/v1, token
+TranslationEngine -down-> Catalogue
+TranslationEngine -down-> text
+legend
+  No dibujado: el resto de cada clase, en las otras vistas
+end legend
+@enduml

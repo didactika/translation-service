@@ -1,0 +1,21 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty members
+top to bottom direction
+
+class "Worker" as worker <<boundary>>
+class "ResultController" as ctrl <<control>>
+class "Unidades de contenido" as units <<control>>
+class "Registro de solicitudes" as ledger <<control>>
+class "Result" as result <<entity>>
+class "Target" as target <<entity>>
+class "Request" as request <<entity>>
+
+worker -down-> ctrl : 1: runAssembly()
+ctrl -down-> units : 2: [A4, E6]\nassemble(translations)
+ctrl -down-> result : 3: [E5]\nstoreResult()
+ctrl -down-> target : 4: markDone(review)
+ctrl -down-> ledger : 5: closeIfDone()
+ledger -down-> request : 6: close(status)
+@enduml

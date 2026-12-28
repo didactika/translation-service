@@ -1,23 +1,23 @@
 @startuml
 !theme plain
-hide empty members
 skinparam linetype polyline
+hide empty members
 top to bottom direction
 
-class "Requester" as user <<actor>>
-class "Translations API" as api <<boundary>>
-class "Request reader" as reader <<control>>
-class "Request views" as views <<control>>
-class "Timed text formats" as formats <<control>>
+class "Solicitante" as user <<actor>>
+class "API de traducciones" as api <<boundary>>
+class "RequestController" as ctrl <<control>>
+class "Vistas de la solicitud" as views <<control>>
+class "Formatos de texto con tiempos" as formats <<control>>
 class "Request" as request <<entity>>
 class "Target" as target <<entity>>
 class "Result" as result <<entity>>
 
-user --> api : 1: pide el resultado de un idioma
-api --> reader : 2: result(uuid, language, format)
-reader --> request : 3: ¿visible?
-reader --> target : 4: ¿pedido, terminado, ni cancelado ni fallido?
-reader --> result : 5: contenido vigente
-reader --> views : 6: JSON con review
-reader --> formats : 7: A1: WebVTT, SubRip o texto
+user -down-> api : 1: pide el resultado\nde un idioma
+api -down-> ctrl : 2: [E1, E2]\nresult(uuid, language, format)
+ctrl -down-> request : 3: [A5, E3]\nfindVisible(requester)
+ctrl -down-> target : 4: [E4, E5, E6]\ncheckDone(language)
+ctrl -down-> result : 5: [E7]\nfindLive()
+ctrl -down-> views : 6: [A4]\nresult(review)
+ctrl -down-> formats : 7: [A1, A2, A3, E8]\nwrite(format)
 @enduml

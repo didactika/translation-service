@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+hide empty members
+top to bottom direction
+
+class "Registro de solicitudes" as ledger <<control>>
+class "Bandeja de salida de eventos" as outbox <<control>>
+class "Message" as message <<entity>>
+class "Emisor de eventos" as relay <<boundary>>
+class "Servicio que ordena" as user <<actor>>
+
+ledger -down-> outbox : 1: [A5]\nrecord(event)
+outbox -down-> message : 2: saveWithTheChange()
+relay -left-> message : 3: claimPending()
+relay .down.> user : 4: [A3, A4, A6] eventos,\ntranslation_completed con\ntarget.review
+@enduml

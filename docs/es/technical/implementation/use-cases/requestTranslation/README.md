@@ -36,9 +36,9 @@ Diseño: [README](../../../design/use-cases/requestTranslation/README.md)
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
 | translates timed segments into several languages, block by block, keeping their times | S1, flujo principal | `tests/integration/translations.spec.ts:55` |
-| creates no new work for a repeated request.uuid, and refuses one used by another requester | S2, A1, E5, RN-001 | `tests/integration/translations.spec.ts:237` |
+| creates no new work for a repeated request.uuid, and refuses one used by another requester | S2, A1, E5, RN-001 | `tests/integration/translations.spec.ts:249` |
 | creates one request when the same request.uuid is asked for at once, and refuses it to a second requester racing the first | S3, A2 | `tests/integration/api-edges.spec.ts:276` |
-| refuses content over its limits and bodies that do not follow the schema | S4, E2, E4, RN-002 | `tests/integration/translations.spec.ts:247` |
+| refuses content over its limits and bodies that do not follow the schema | S4, E2, E4, RN-002 | `tests/integration/translations.spec.ts:259` |
 | refuses with 400 every body that does not follow the schema, and stores nothing | S4, E2 | `tests/integration/api-edges.spec.ts:60` |
 | takes a body only as JSON: 415 for any other content type, 400 for broken JSON and 413 above the limit | S5, E2 | `tests/integration/api-edges.spec.ts:111` |
 | refuses content it cannot store with 422 content_invalid, never 500, and stores nothing | S6, E3 | `tests/integration/request-lifecycle.spec.ts:50` |

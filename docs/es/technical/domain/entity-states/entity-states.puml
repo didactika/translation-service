@@ -2,23 +2,30 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
 
-state translating : waiting_for none,\nengine_capacity o\nengine_unavailable
+state "queued" as Queued
+state "planning" as Planning
+state "translating" as Translating : waiting_for none,\nengine_capacity |\nengine_unavailable
+state "completed" as Completed
+state "partially_completed" as PartiallyCompleted
+state "failed" as Failed
+state "canceled" as Canceled
 
-[*] --> queued : aceptada (UC-002, UC-003)
-[*] --> failed : orden por encima de los límites\no que no se puede guardar (UC-003)
-[*] --> canceled : cancelada antes de llegar (UC-007)
-queued --> planning : un worker toma la planificación (UC-004)
-planning --> translating : bloques en cola por idioma (UC-004)
-planning --> failed : la planificación agota sus intentos, o el motor\nrechaza sus rutas para siempre (UC-004, UC-009)
-translating --> completed : termina el último idioma,\ntodos hechos (UC-004)
-translating --> partially_completed : termina el último idioma,\nunos hechos, otros fallidos (UC-004)
-translating --> failed : termina el último idioma,\nninguno hecho (fallo resumido) (UC-004)
-queued --> canceled : cancelada (UC-007)
-planning --> canceled : cancelada (UC-007)
-translating --> canceled : cancelada (UC-007)
-completed --> [*]
-partially_completed --> [*]
-failed --> [*]
-canceled --> [*]
+[*] -down-> Queued : aceptada\n(UC-002, UC-003)
+[*] -down-> Failed : orden sobre los límites\no no almacenable (UC-003)
+[*] -down-> Canceled : cancelada antes de\nllegar (UC-007)
+Queued -down-> Planning : un worker toma la\nplanificación (UC-004)
+Planning -down-> Translating : bloques en cola\n(UC-004)
+Planning -down-> Failed : sin intentos, o rutas\nrechazadas (UC-004, UC-009)
+Translating -down-> Completed : todos los idiomas\nhechos (UC-004)
+Translating -down-> PartiallyCompleted : unos hechos, otros\nfallidos (UC-004)
+Translating -down-> Failed : ninguno hecho (UC-004)
+Queued -down-> Canceled : cancelada (UC-007)
+Planning -down-> Canceled
+Translating -down-> Canceled
+Completed -down-> [*]
+PartiallyCompleted -down-> [*]
+Failed -down-> [*]
+Canceled -down-> [*]
 @enduml

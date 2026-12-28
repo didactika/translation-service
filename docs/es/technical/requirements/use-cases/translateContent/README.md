@@ -2,11 +2,12 @@
 id: UC-004
 name: translateContent
 title: Traducir el contenido
-actor: Requester, Ordering service
+actor: Requester, OrderingService
 package: Translation
 status: draft
 origin: code
 sourceOfTruth: code
+entryPoints: TRANSLATION_PLAN, TRANSLATION_BLOCK, TRANSLATION_ASSEMBLY, main.worker
 requirement: RF-003, RF-004, RF-014
 includes: 
 extends: 
@@ -22,15 +23,15 @@ extends:
 
 | Campo | Valor |
 | --- | --- |
-| Actor | Requester, Ordering service |
+| Actor | Solicitante, Servicio que ordena |
 | Actores secundarios | Operator, que recibe `notification_generated` cuando un trabajo falla para siempre. |
-| Paquete | Translation |
+| Paquete | Traducción |
 | Objetivo | Traducir el contenido de una solicitud guardada a cada idioma de destino, conservando tiempos y formato, y enumerar las piezas que no se pudieron traducir en lugar de perder el idioma. |
 | Tipo | Secundario, esencial |
 | Nivel | Subfunción |
 | Disparador | El `worker` reclama el trabajo `TRANSLATION_PLAN` de una solicitud en `queued`. |
 | Requisito | RF-003, RF-004, RF-014 |
-| Entidades del dominio | Request, Content, Unit, Block, Target, Result, Route, Job |
+| Entidades del dominio | Solicitud, Contenido, Pieza, Bloque, Destino, Resultado, Ruta, Trabajo |
 
 ## Contexto
 
@@ -40,9 +41,9 @@ Una vez guardada la solicitud, el trabajo lo hacen el `worker` y el motor de tra
 
 | Interesado | Interés |
 | --- | --- |
-| Requester, Ordering service | Cada idioma en cuanto termina, con los tiempos y las marcas conservados, cada pieza desde su propio idioma y las piezas que hay que revisar enumeradas; un idioma que falla dice por qué. |
+| Solicitante, Servicio que ordena | Cada idioma en cuanto termina, con los tiempos y las marcas conservados, cada pieza desde su propio idioma y las piezas que hay que revisar enumeradas; un idioma que falla dice por qué. |
 | Persona que lee la traducción | Ningún bucle ni resto sin sentido de un modelo en el texto. |
-| Operator | El motor nunca se queda sin memoria; un motor en espera no gasta intentos; cada solicitud recibe su parte de los huecos. |
+| Operador | El motor nunca se queda sin memoria; un motor en espera no gasta intentos; cada solicitud recibe su parte de los huecos. |
 
 ## Precondiciones
 
@@ -143,12 +144,12 @@ Una vez guardada la solicitud, el trabajo lo hacen el `worker` y el motor de tra
 | S7 | A3 y A4 | Los elementos rotos que nombra el motor se guardan vacíos y se enumeran para revisión; no se enumera nada cuando todos los elementos se traducen | `tests/integration/engine-answers.spec.ts:93`, `tests/integration/engine-answers.spec.ts:110` |
 | S8 | A3 | Un texto que sigue roto se deja vacío y se devuelve su posición; las frases rotas nombran todos los segmentos que abarcan | `engine/tests/test_server.py:100`, `engine/tests/test_server.py:109` |
 | S9 | RN-024 | Una repetición que ya tiene el original no es una rotura; los bucles y los restos sin sentido sí | `engine/tests/test_text.py:66`, `engine/tests/test_text.py:12` |
-| S10 | A5 y A7 | Espera mientras el motor está lleno; vuelve a probar cuando falla | `tests/integration/translations.spec.ts:186` |
+| S10 | A5 y A7 | Espera mientras el motor está lleno; vuelve a probar cuando falla | `tests/integration/translations.spec.ts:198` |
 | S11 | A5, E4 | Espera a un modelo que se está cargando; falla con `model_not_resident` cuando se repite demasiadas veces | `tests/integration/engine-answers.spec.ts:129` |
 | S12 | A6 | Espera a un motor que se queda colgado; nunca gasta un intento en un motor que no responde | `tests/integration/engine-answers.spec.ts:144`, `tests/integration/engine-answers.spec.ts:179` |
 | S13 | A8 y E3 | No se guardan respuestas cortas ni elementos rotos sin nombrar; se vuelven a pedir y después el destino falla | `tests/integration/engine-answers.spec.ts:78` |
 | S14 | A9 | Se descarta la respuesta de un bloque cuya solicitud se ha cancelado | `tests/integration/api-edges.spec.ts:302` |
-| S15 | E2 | Una llamada con todos sus textos rotos falla; un destino en el que no se puede traducir ninguno de sus textos falla sin frenar a los demás | `engine/tests/test_server.py:123`, `tests/integration/translations.spec.ts:205` |
+| S15 | E2 | Una llamada con todos sus textos rotos falla; un destino en el que no se puede traducir ninguno de sus textos falla sin frenar a los demás | `engine/tests/test_server.py:123`, `tests/integration/translations.spec.ts:217` |
 | S16 | E4 | Un rechazo para siempre hace fallar el destino de inmediato, sea cual sea el código | `tests/integration/engine-answers.spec.ts:119` |
 | S17 | E4 | Un bloque que agota sus intentos hace fallar su idioma y lanza la alerta; una espera que pasa del límite del worker lo hace fallar con `engine_unavailable` | `tests/integration/worker.spec.ts:67`, `tests/integration/worker.spec.ts:85` |
 | S18 | E1 | Una planificación que agota sus intentos hace fallar toda la solicitud | `tests/integration/worker.spec.ts:98` |
@@ -161,4 +162,14 @@ Una vez guardada la solicitud, el trabajo lo hacen el `worker` y el motor de tra
 
 Fuente de verdad del comportamiento: [specification.puml](./specification.puml)
 
-![Especificación](./specification.svg)
+### La planificación
+
+![La planificación](./specification.svg)
+
+### Los bloques
+
+![Los bloques](./specification-blocks.svg)
+
+### El ensamblado
+
+![El ensamblado](./specification-assembly.svg)

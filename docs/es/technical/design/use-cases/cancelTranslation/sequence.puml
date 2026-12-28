@@ -1,46 +1,48 @@
 @startuml
 !theme plain
 skinparam linetype polyline
+skinparam maxMessageSize 90
 autonumber
-
-actor "Requester" as R
-actor "Ordering service" as O
-participant "TranslationsController" as C
-participant "OrderIntakeRunner" as W
+actor "Solicitante" as R
+actor "Servicio\nque ordena" as O
+participant "Translations\nController" as C
+participant "OrderIntake\nRunner" as W
 participant "RequestsService" as S
 participant "RequestLedger" as L
 database "PostgreSQL" as D
 
 alt por HTTP
   R -> C : DELETE /v1/translations/{uuid}
+  note right of C : E1: 401, 403, 429\n E2: 400
   C -> S : cancel(requester, uuid)
-  S -> D : solicitud por uuid, de quien llama
-  alt no existe o no la pidió quien llama
+  S -> D : solicitud de quien llama
+  alt E3: no existe o no es suya
     S --> C : 404 not_found
-  else propia
+  else suya
     S -> L : cancel(uuid)
   end
-else por orden
-  O -> W : cancel_translation (anotada por el subscriber)
-  W -> S : cancelOrder(order), la primera de su lote
-  alt solicitud aún no conocida
+else A1: por orden
+  O -> W : cancel_translation
+  note right of W : E4: una orden ilegible\nsolo se confirma
+  W -> S : cancelOrder(order),\nla primera del lote
+  alt A3: solicitud aún desconocida
     S -> D : insert CANCELED, translation_canceled
-  else
+  else conocida
     S -> L : cancel(uuid)
   end
 end
 group una transacción
   L -> D : bloquea la solicitud
-  alt en curso
-    L -> D : CANCELED, contenido borrado, historial cancelado
-    L -> D : destinos y bloques abiertos CANCELED, textos de los bloques borrados,\nllamadas fallidas, trabajos en cola retirados, resultados borrados
+  alt en curso (A4: gana una)
+    L -> D : CANCELED, contenido borrado
+    L -> D : destinos y bloques abiertos CANCELED,\ntextos borrados, llamadas fallidas,\ntrabajos retirados, resultados borrados
     L -> D : translation_canceled
-  else ya terminada
-    L -> L : la deja como está, no publica nada
+  else A2: ya terminada
+    L -> L : la deja como está,\nno publica nada
   end
 end
 opt por HTTP
-  C -> C : auditoría cancel_translation
-  C --> R : 202 la solicitud tal como está
+  C -> C : audit cancel_translation
+  C --> R : 202 la solicitud como está
 end
 @enduml

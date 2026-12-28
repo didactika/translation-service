@@ -9,13 +9,13 @@ sourceOfTruth: code
 
 | Elemento del modelo | Tipo | Ubicación en el código | Verificado |
 | --- | --- | --- | --- |
-| Request, Target, Block, Result | tablas | `src/database/prisma/schemas/translation.prisma` (`target.review` y `block.broken` incluidos) | sí |
+| Solicitud, Destino, Bloque, Resultado | tablas | `src/database/prisma/schemas/translation.prisma` (`target.review` y `block.broken` incluidos) | sí |
 | Piezas pendientes de revisión | tipo | `src/types/translation/translation.types.d.ts` (`ReviewItem`) | sí |
-| Job | tabla | `src/database/prisma/schemas/operations.prisma` (`process_queue`) | sí |
-| Message | tablas | `src/database/prisma/schemas/resilientmq.prisma` | sí |
+| Trabajo | tabla | `src/database/prisma/schemas/operations.prisma` (`process_queue`) | sí |
+| Mensaje | tablas | `src/database/prisma/schemas/resilientmq.prisma` | sí |
 | Cambios de estado de solicitudes e idiomas | clase | `src/modules/requests/request-ledger.ts:40` | sí |
 | Entrada y lectura de solicitudes | clase | `src/modules/requests/requests.service.ts:36` | sí |
-| Traducción inmediata | clase | `src/modules/requests/immediate-translation.service.ts:18` | sí |
+| Traducción inmediata | clase | `src/modules/requests/immediate-translation.service.ts:21` | sí |
 | Vistas de las solicitudes | clase | `src/modules/requests/request.views.ts:9` | sí |
 | API HTTP | controladores | `src/modules/requests/translations.controller.ts:22`, `src/modules/requests/engine-info.controller.ts:10`, `src/modules/operations/operations.controller.ts:10`, `src/modules/contracts/contracts.controller.ts:12` | sí |
 | Órdenes | clases | `src/modules/orders/order-subscriber.service.ts:29`, `src/modules/orders/order-intake.ts:26`, `src/modules/events/storable-inbox.ts:16`, `src/modules/requests/order-intake.runner.ts:29` | sí |
@@ -34,7 +34,7 @@ sourceOfTruth: code
 | Credenciales y permisos | clases | `src/modules/auth/` | sí |
 | Configuración por proceso | esquemas | `src/config/schemas/` | sí |
 | Motor de traducción | clase | `engine/translation_engine/engine.py:40` | sí |
-| Traducciones rotas | funciones | `engine/translation_engine/text.py:55` (`looks_broken`), `engine/translation_engine/engine.py:99` (`_translate_checked`) | sí |
+| Traducciones rotas | funciones | `engine/translation_engine/text.py:55` (`looks_broken`), `engine/translation_engine/engine.py:103` (`_translate_checked`) | sí |
 | Catálogo de modelos y rutas | módulos | `engine/translation_engine/library.py`, `engine/translation_engine/catalogue.py:89` | sí |
 | Interfaz del motor | módulo | `engine/translation_engine/server.py:27` | sí |
 | Contrato de la API HTTP | fichero | `docs/api/openapi.yaml` | sí |

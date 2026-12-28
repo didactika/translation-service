@@ -7,6 +7,7 @@ package: Requests
 status: draft
 origin: code
 sourceOfTruth: code
+entryPoints: GET /v1/translations/:uuid/targets/:language/result
 requirement: RF-006, RF-014
 includes: 
 extends: 
@@ -116,7 +117,7 @@ None.
 | S2 | A1 | Segments as WebVTT, SubRip and text | `tests/integration/translations.spec.ts:91` |
 | S3 | A2 | A Markdown document in its own format | `tests/integration/translations.spec.ts:150` |
 | S4 | A4 | `review` in the result of a language with broken pieces | `tests/integration/engine-answers.spec.ts:93` |
-| S5 | E3, E6, E7 | `409` not ready, `404` language not asked for, `410` past its retention | `tests/integration/translations.spec.ts:284` |
+| S5 | E3, E6, E7 | `409` not ready, `404` language not asked for, `410` past its retention | `tests/integration/translations.spec.ts:296` |
 | S6 | E7 | `410` at once past `expires_at`, before the retention job | `tests/integration/api-edges.spec.ts:342` |
 
 ## Specification

@@ -2,30 +2,27 @@
 !theme plain
 skinparam linetype polyline
 hide empty description
+top to bottom direction
+skinparam nodesep 30
+skinparam ranksep 40
 
 state "cancelTranslation" as cancelTranslation {
-  state " " as Start
-  state " " as Found
-  state " " as Canceled
-  state " " as Unchanged
-  state " " as Refused
+  state "Cancelación recibida" as Start
+  state "Solicitud identificada" as Found
+  state "Cancelada" as Canceled
+  state "Sin cambios" as Unchanged
+  state "Rechazada" as Refused
 
   [*] --> Start
-  Start --> Found : Solicitante envía DELETE; Sistema comprueba credencial, permiso y que la pidió quien llama
-  Start --> Refused : E1-E3: Sistema responde 401, 403, 429, 400 o 404
-  Start --> Found : A1: Servicio que ordena publica cancel_translation; Sistema la aplica la primera de su lote
-  Start --> Refused : E4: Sistema confirma una orden que no puede leer
-  Found --> Canceled : Sistema cancela una solicitud aún en curso, sus idiomas, bloques, trabajos y resultados; guarda translation_canceled
-  Found --> Unchanged : A2, A4: Sistema deja como está una solicitud que ya terminó
-  Found --> Canceled : A3: Sistema guarda como cancelada una solicitud que aún no conoce
-  Canceled --> [*] : Sistema responde 202 por HTTP; la respuesta de un bloque en curso se descarta
-  Unchanged --> [*] : Sistema responde 202 con la solicitud tal como está; no publica nada
+  Start --> Found : Solicitante envía\nDELETE; Sistema\ncomprueba credencial,\npermiso y que la pidió\nquien llama
+  Start --> Found : A1: Servicio que\nordena publica\ncancel_translation;\nSistema la aplica la\nprimera de su lote
+  Start --> Refused : E1, E2, E3: Sistema\nresponde 401, 403,\n429, 400 o 404; E4:\nconfirma una orden que\nno puede leer
+  Found --> Canceled : Sistema cancela una\nsolicitud en curso,\nsus idiomas, bloques,\ntrabajos y resultados;\nguarda\ntranslation_canceled
+  Found --> Unchanged : A2, A4: Sistema deja\ncomo está una\nsolicitud ya terminada
+  Found --> Canceled : A3: Sistema guarda\ncomo cancelada una\nsolicitud aún\ndesconocida
+  Canceled --> [*] : Sistema responde 202\npor HTTP; se descarta\nla respuesta de un\nbloque en curso
+  Unchanged --> [*] : Sistema responde 202\ncon la solicitud como\nestá; no publica nada
   Refused --> [*]
-
-  note on link
-    Solicitante: DELETE /v1/translations/{uuid}
-    Servicio que ordena: cancel_translation
-  end note
 }
-
+note "Solicitante: DELETE /v1/translations/{uuid}\nServicio que ordena: cancel_translation" as N
 @enduml

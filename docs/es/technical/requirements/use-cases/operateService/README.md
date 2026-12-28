@@ -7,6 +7,7 @@ package: Operations
 status: draft
 origin: code
 sourceOfTruth: code
+entryPoints: main.api, RETENTION_CLEANUP, GET /v1/operations/queue, GET /v1/operations/metrics, GET /v1/operations/engine, GET /health/live, GET /health/ready
 requirement: RF-011, RF-012, RF-014
 includes: 
 extends: 
@@ -22,15 +23,15 @@ extends:
 
 | Campo | Valor |
 | --- | --- |
-| Actor | Operator |
+| Actor | Operador |
 | Actores secundarios | El orquestador que sondea las rutas de salud; quien escuche `notification_generated`. |
-| Paquete | Operations |
+| Paquete | Operaciones |
 | Objetivo | Vigilar la cola, el motor y la salud, atender las alertas y mantener los datos dentro de su retención. |
 | Tipo | Principal, de apoyo |
 | Nivel | Objetivo de usuario |
 | Disparador | El operador lee una ruta de operaciones; el `worker` se queda sin trabajo (retención cada `RETENTION_INTERVAL_MS`); un trabajo termina en `FAILED`; una orden de la bandeja de salida que nadie recoge se hace demasiado antigua. |
 | Requisito | RF-011, RF-012, RF-014 |
-| Entidades del dominio | Job, Request, Result, Message |
+| Entidades del dominio | Trabajo, Solicitud, Resultado, Mensaje |
 
 ## Contexto
 
@@ -40,7 +41,7 @@ Quien opera el servicio comprueba que está vivo y listo, cuánto trabajo espera
 
 | Interesado | Interés |
 | --- | --- |
-| Operator | Cifras baratas de leer; una alerta por cada trabajo que falla para siempre; datos borrados a tiempo. |
+| Operador | Cifras baratas de leer; una alerta por cada trabajo que falla para siempre; datos borrados a tiempo. |
 | Solicitantes | Los resultados y el contenido no se guardan más tiempo del prometido. |
 | Orquestador | Respuestas de salud que nunca esperan por el límite de frecuencia. |
 
@@ -106,7 +107,7 @@ Ninguno.
 
 | ID | Camino | Resultado esperado | Cubierto por |
 | --- | --- | --- | --- |
-| S1 | Paso 4 | La capacidad del motor | `tests/integration/translations.spec.ts:318` |
+| S1 | Paso 4 | La capacidad del motor | `tests/integration/translations.spec.ts:330` |
 | S2 | Paso 6 | Todos los destinos barridos pasada su retención | `tests/integration/worker.spec.ts:31` |
 | S3 | A1 | Un bloque que agota sus intentos hace fallar su idioma, cierra la solicitud y lanza la alerta | `tests/integration/worker.spec.ts:67` |
 | S4 | A1 | Una planificación que agota sus intentos hace fallar toda la solicitud | `tests/integration/worker.spec.ts:98` |
@@ -121,4 +122,10 @@ Ninguno.
 
 Fuente de verdad del comportamiento: [specification.puml](./specification.puml)
 
-![Especificación](./specification.svg)
+### Lo que consulta el operador
+
+![Lo que consulta el operador](./specification-watch.svg)
+
+### Lo que hace el servicio por su cuenta
+
+![Lo que hace el servicio por su cuenta](./specification.svg)
